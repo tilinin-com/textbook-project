@@ -8,6 +8,7 @@ Project implements different textbook operations whereof results can be plotted,
 # Mandatory concepts to follow
 * Lightweight. Each microservice must be as light in terms of resources consumption as possible.
 * deployment from scratch should preserve sequence given in microservices list
+* programming language is python
 
 
 # Basic architecture
@@ -57,5 +58,5 @@ Project consists of microservices:
     - "processing\_stop": current timestamp
     - "status": "done"
     - "result": json document that represents results for current "type"
-* housekeeper service periodically removes all database records from "data" table where "processing\_stop" time is more than X seconds old or its number exeeds Y last data requests, where X is consumed from environment variable "MAX\_DATA\_AGE" and equals to 3600 seconds by default and Y is taken from "MAX\_DATA\_COUNT" and is 10 by default. Data polling interval is consumed from "DATA\_POLL\_INTERVAL" environment variable and is 300 seconds by default.
+* housekeeper service periodically removes all database records from "data" table where "processing\_stop" time is more than X seconds OR record is not in Y most recent rows, where X is consumed from environment variable "MAX\_DATA\_AGE" and equals to 3600 seconds by default and Y is taken from "MAX\_DATA\_COUNT" and is 10 by default. Data polling interval is consumed from "DATA\_POLL\_INTERVAL" environment variable and is 300 seconds by default. It is absolutely possible that after a while there will be 0 rows in `data table`
 * while any of the above operations is in progress - hall UI periodically refreshes entire content of "data" database table in own html table below input form. If user clicks "view result" - show json in popup DIV.
