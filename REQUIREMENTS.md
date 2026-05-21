@@ -10,10 +10,10 @@ Project implements different textbook operations whereof results can be plotted,
 * **Lightweight.** Each microservice must be as light on resource consumption as possible.
 * **Deployment order.** Deployment from scratch must preserve the order in which microservices are listed below.
 * **Language.** Python (with `asyncio`) for every custom service.
-* **HTTP framework.** `aiohttp` for both `gate` and `hall`. No ASGI layer, no extra frameworks.
+* **HTTP framework.** `aiohttp` for both `gate` and `reception`. No ASGI layer, no extra frameworks.
 * **DB driver.** `asyncpg`. No ORM.
-* **Visualization stack.** Plotly. `workhorse` builds figures with the `plotly` Python package and stores them as figure JSON; `hall` renders them in-browser with `plotly.js`. No server-side image rendering.
-* **No third-party CDNs.** `plotly.min.js` is vendored into the repository under `services/hall/static/`.
+* **Visualization stack.** Plotly. `workhorse` builds figures with the `plotly` Python package and stores them as figure JSON; `reception` renders them in-browser with `plotly.js`. No server-side image rendering.
+* **No third-party CDNs.** `plotly.min.js` is vendored into the repository under `services/reception/static/`.
 
 # Basic architecture
 
@@ -24,7 +24,7 @@ The project consists of the following microservices, listed in **mandatory deplo
 3. **housekeeper** — performs data-maintenance jobs on a fixed interval.
 4. **workhorse** — consumes work from the pgmq `new` queue and performs data transformations.
 5. **gate** — HTTP API service. Accepts, validates, and queues input data.
-6. **hall** — human interface. Serves a single HTML page (submission form, dashboard, result viewer) plus a small JSON API.
+6. **reception** — human interface. Serves a single HTML page (submission form, dashboard, result viewer) plus a small JSON API.
 
 ## Networking and host exposure
 
@@ -36,9 +36,9 @@ For development debuggability, **every service that listens on a TCP port publis
 |---|---|
 | postgres | `5432:5432` |
 | gate | `8080:8080` |
-| hall | `8000:8000` |
+| reception | `8000:8000` |
 
-Despite gate being reachable on the host, the **browser only ever talks to hall**. Submissions enter via hall's `PUT /api/submit`, which proxies to gate internally. Direct browser-to-gate use is out of scope for the current scope of work and is tracked separately in `future.md`.
+Despite gate being reachable on the host, the **browser only ever talks to reception**. Submissions enter via reception's `PUT /api/submit`, which proxies to gate internally. Direct browser-to-gate use is out of scope for the current scope of work and is tracked separately in `future.md`.
 
 ## Project layout
 
@@ -48,14 +48,14 @@ textbook-project/
   future.md
   docker-compose.yml
   services/
-    _shared/            # Python package shared by gate/workhorse/housekeeper/hall
+    _shared/            # Python package shared by gate/workhorse/housekeeper/reception
                         # (DB helpers, YAML schema definitions, env-var helpers)
     postgres/           # Dockerfile building postgres:16 + pgmq from source
     migrator/           # Alembic env, versions/, Dockerfile
     gate/               # aiohttp service, app/, Dockerfile, requirements.txt
     workhorse/          # asyncio loop, app/, Dockerfile, requirements.txt
     housekeeper/        # asyncio loop, app/, Dockerfile, requirements.txt
-    hall/
+    reception/
       app/              # aiohttp service
       static/
         plotly.min.js   # vendored from plotly.js v2.35.2, no CDN
@@ -95,15 +95,15 @@ The message-body column type is not a project decision: pgmq itself hardcodes ea
 
 ## General workflow
 
-* User opens hall in a browser. The page contains:
+* User opens reception in a browser. The page contains:
   - a file submission form element with a `50×200` px submit button to the right of the file-input element;
   - below the input elements, a table listing previous data-processing requests with the columns:
-    - submission date,
+    - submission date (formatted in the browser via JavaScript's `Date.toLocaleString()`, i.e. the user's locale and timezone),
     - name of the data transaction,
     - processing status (`new`, `processing`, `done`, or `error`),
     - "view result" clickable text when status is `done` or `error`.
-* User picks a local YAML file and submits it. The browser sends the file's raw bytes as the request body via `XMLHttpRequest` `PUT /api/submit` with `Content-Type: application/x-yaml`.
-* Hall forwards the request body unchanged to gate via `PUT /submit`, preserving the `Content-Type` header. Hall is the only entry point exposed to the browser.
+* User picks a local YAML file and submits it. The browser sends the file's raw bytes as the request body via `fetch('/api/submit', { method: 'PUT', body: file, headers: { 'Content-Type': 'application/x-yaml' } })`.
+* Reception forwards the request body unchanged to gate via `PUT /submit`, preserving the `Content-Type` header. Reception is the only entry point exposed to the browser.
 * Gate, on receiving the submission:
   - validates the YAML (known `type`; all required fields present and well-typed; `max_processing_time`, if present, is a positive number with no upper bound);
   - in a **single database transaction**:
@@ -138,14 +138,15 @@ The message-body column type is not a project decision: pgmq itself hardcodes ea
   - is not among the `MAX_DATA_COUNT` rows with the latest `received_at`
 
   Rows with `processing_stop IS NULL` (status `new` or `processing`) are never deleted by housekeeper — SQL's NULL semantics naturally exclude them from the predicate. They become eligible only after workhorse finalizes them (success, failure, or abandonment). It is entirely normal for the table to end up with zero rows.
-* Hall's frontend periodically (`HALL_REFRESH_INTERVAL_MS`) fetches `GET /api/data` and re-renders the table. Clicking "view result":
-  - opens a popup `DIV` and issues `GET /api/data/{id}/result`;
-  - if `status` was `done`: calls `Plotly.newPlot(div, result.data, result.layout)` to render the interactive plot;
+* Reception's frontend periodically (`RECEPTION_REFRESH_INTERVAL_MS`) fetches `GET /api/data` and re-renders the table. Clicking "view result":
+  - opens a **modal popup** (centered `DIV` over a semi-transparent backdrop) and issues `GET /api/data/{id}/result`. Only one popup is open at a time; opening another closes the previous. The popup is closed by any of: pressing `Esc`, clicking the backdrop outside the popup, or clicking the explicit `×` close button in the popup corner;
+  - the popup container is sized in CSS using viewport units (e.g. `width: 90vw; height: 85vh`) so it adapts to screen size;
+  - if `status` was `done`: calls `Plotly.newPlot(div, result.data, result.layout, { responsive: true })` to render the interactive plot. The `responsive: true` flag makes the chart resize live as the popup/window resizes;
   - if `status` was `error`: displays `result.error` as plain text in the popup.
 
 The general workflow above is identical for every job type. What differs across types is yaml schema and the computation performed by workhorse.
 
-## Hall HTTP API
+## Reception HTTP API
 
 All endpoints return JSON unless noted.
 
@@ -161,15 +162,15 @@ All endpoints return JSON unless noted.
 
 | Method | Path | Behaviour |
 |---|---|---|
-| `PUT` | `/submit` | Body is the raw YAML bytes received from hall verbatim. Validates YAML and performs the insert + enqueue in one transaction. **201** with `{"id": <new_id>}` on success; **400** with `{"error": "<description>"}` on any validation failure (malformed YAML, unknown `type`, missing or ill-typed required field, non-positive `max_processing_time`). |
+| `PUT` | `/submit` | Body is the raw YAML bytes received from reception verbatim. Validates YAML and performs the insert + enqueue in one transaction. **201** with `{"id": <new_id>}` on success; **400** with `{"error": "<description>"}` on any validation failure (malformed YAML, unknown `type`, missing or ill-typed required field, non-positive `max_processing_time`). |
 
 # Result document format
 
-Every successful computation in workhorse produces the same shape of `result`: a Plotly figure JSON document, i.e. `{"data": [...], "layout": {...}}`. This shape is exactly what `plotly.js` accepts directly in the browser, so hall does not need to interpret or transform it.
+Every successful computation in workhorse produces the same shape of `result`: a Plotly figure JSON document, i.e. `{"data": [...], "layout": {...}}`. This shape is exactly what `plotly.js` accepts directly in the browser, so reception does not need to interpret or transform it.
 
-Server side: workhorse builds the figure with `plotly.graph_objects` and stores `fig.to_dict()` in the `result` column. Hall serves the vendored `plotly.min.js` and renders the result with a single `Plotly.newPlot` call inside the popup `DIV`.
+Server side: workhorse builds the figure with `plotly.graph_objects` and stores `fig.to_dict()` in the `result` column. Reception serves the vendored `plotly.min.js` and renders the result with a single `Plotly.newPlot` call inside the popup `DIV`.
 
-Failure case: when `status == 'error'`, `result` is instead `{"error": "<description>"}` and hall displays the message as plain text in the popup. The error result is **not** a Plotly figure.
+Failure case: when `status == 'error'`, `result` is instead `{"error": "<description>"}` and reception displays the message as plain text in the popup. The error result is **not** a Plotly figure.
 
 # Job types
 
@@ -181,7 +182,9 @@ YAML submission format:
 type: complex_exponent
 name: some name
 magnitude: 1.5             # real
-shift: "1+2j"              # complex; parsed with Python's complex() constructor
+shift: "1+2j"              # complex; either a quoted string parseable by Python's
+                           # complex() (e.g. "1+2j", "1.5", "-3-4j"), OR a bare YAML
+                           # number (treated as the real part, imaginary part = 0)
 frequency: 2.0             # positive
 phase: 0.5                 # real, radians
 t_min: 0.0                 # mandatory; real
@@ -197,7 +200,7 @@ Computation:
 
 \[ f(t) = \text{magnitude} \cdot e^{\,i\,(2\pi \cdot \text{frequency} \cdot t + \text{phase})} + \text{shift} \]
 
-sampled at `t = t_min, t_min + t_step, t_min + 2*t_step, …, t_max`.
+sampled at `t = t_min, t_min + t_step, t_min + 2*t_step, …, t_max`. Implemented with `numpy.arange(t_min, t_max + 0.5*t_step, t_step)` so the final sample at `t_max` is always included up to floating-point tolerance.
 
 Result figure: a single Plotly `Scatter3d` trace with `mode = 'lines'`, axes mapped as:
 
@@ -215,8 +218,8 @@ All configuration is consumed from environment variables.
 
 | Variable | Default | Consumed by | Meaning |
 |---|---|---|---|
-| `PG_DSN` | `postgresql://app:app@postgres:5432/textbook` | migrator, gate, workhorse, housekeeper, hall | Postgres connection string |
-| `GATE_URL` | `http://gate:8080` | hall | Base URL used by hall to proxy `PUT /api/submit` to gate |
+| `PG_DSN` | `postgresql://app:app@postgres:5432/textbook` | migrator, gate, workhorse, housekeeper, reception | Postgres connection string |
+| `GATE_URL` | `http://gate:8080` | reception | Base URL used by reception to proxy `PUT /api/submit` to gate |
 
 ## Workhorse
 
@@ -236,11 +239,11 @@ Workhorse always reads one message per call (batch size hardcoded to `1`). Concu
 | `MAX_DATA_COUNT` | `10` | The N rows with the latest `received_at` are always retained, even if older than `MAX_DATA_AGE`. |
 | `DATA_POLL_INTERVAL` | `300` (seconds) | Interval between housekeeping sweeps. |
 
-## Hall
+## Reception
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `HALL_REFRESH_INTERVAL_MS` | `2000` | Injected into the served HTML; the frontend polls `GET /api/data` at this interval. |
+| `RECEPTION_REFRESH_INTERVAL_MS` | `2000` | Injected into the served HTML; the frontend polls `GET /api/data` at this interval. |
 
 # Scaling
 
@@ -248,6 +251,6 @@ Horizontal scaling is the only supported concurrency model:
 
 * workhorse: increase replicas to consume the queue faster.
 * gate: increase replicas behind any TCP load balancer.
-* hall: increase replicas behind any TCP load balancer.
+* reception: increase replicas behind any TCP load balancer.
 * housekeeper: run exactly one replica.
 * migrator: runs once per `docker compose up`, not scaled.

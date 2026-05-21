@@ -4,7 +4,7 @@ Items deliberately deferred out of the current scope of work. Tracked here so th
 
 ## Fourier transform job type
 
-A new `type: fourier` (exact YAML schema TBD). Same general workflow as `complex_exponent`: gate validates and queues, workhorse computes and stores a Plotly figure JSON in `result`, hall renders it with `Plotly.newPlot`.
+A new `type: fourier` (exact YAML schema TBD). Same general workflow as `complex_exponent`: gate validates and queues, workhorse computes and stores a Plotly figure JSON in `result`, reception renders it with `Plotly.newPlot`.
 
 Open design questions to resolve when picking this up:
 
@@ -15,9 +15,9 @@ Open design questions to resolve when picking this up:
 
 ## Gate exposed for external batch submissions
 
-Currently the browser only ever talks to hall, and gate is only reached by hall (even though gate is published on the host for debugging).
+Currently the browser only ever talks to reception, and gate is only reached by reception (even though gate is published on the host for debugging).
 
-The intent here is for gate to eventually become a first-class external API surface so that other systems can submit batches of YAML documents directly, without going through the hall UI. Expected work:
+The intent here is for gate to eventually become a first-class external API surface so that other systems can submit batches of YAML documents directly, without going through the reception UI. Expected work:
 
 * Define a batch endpoint (e.g. `PUT /submit/batch`) that accepts a list of YAML documents and inserts/enqueues them atomically or per-document (decide which).
 * Decide on authentication (API key? mTLS? deferred?).
