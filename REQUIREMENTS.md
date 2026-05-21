@@ -1,86 +1,253 @@
 # Textbook project
 
-This is a project which is intended to be as self-descriptive, as indicative and to have properties as obvious as it is only possible. It's name "textbook-project" emphasizes that it has classic and straight-forward microservices structure and most iconic implementations of every possible scenario. Idea is to use it during learning of different infrastructure technologies, e.g.: docker-compose, kubernetes, prometheus, graphana and later - AWS.
+This project is intended to be as self-descriptive, indicative, and obvious as possible. The name "textbook-project" emphasizes that it has a classic and straight-forward microservices structure and the most iconic implementation of every possible scenario. The intent is to use it as a learning playground for infrastructure technologies (docker-compose, Kubernetes, Prometheus, Grafana, and eventually AWS).
 
 # Functionality
-Project implements different textbook operations whereof results can be plotted, like evaluate complex exponent or compute Fourier Transform.
+Project implements different textbook operations whereof results can be plotted, like evaluating complex exponent.
 
 # Mandatory concepts to follow
-* Lightweight. Each microservice must be as light in terms of resources consumption as possible.
-* deployment from scratch should preserve sequence given in microservices list
-* programming language is python
-* visualization stack is Plotly: `workhorse` builds figures with the `plotly` Python package and stores them as figure JSON; `hall` renders them in-browser with `plotly.js`. No server-side image rendering.
 
+* **Lightweight.** Each microservice must be as light on resource consumption as possible.
+* **Deployment order.** Deployment from scratch must preserve the order in which microservices are listed below.
+* **Language.** Python (with `asyncio`) for every custom service.
+* **HTTP framework.** `aiohttp` for both `gate` and `hall`. No ASGI layer, no extra frameworks.
+* **DB driver.** `asyncpg`. No ORM.
+* **Visualization stack.** Plotly. `workhorse` builds figures with the `plotly` Python package and stores them as figure JSON; `hall` renders them in-browser with `plotly.js`. No server-side image rendering.
+* **No third-party CDNs.** `plotly.min.js` is vendored into the repository under `services/hall/static/`.
 
 # Basic architecture
-Project consists of microservices:
-  * 3rd-party: alpine build of postgresql database with the `pgmq` extension installed, which provides an in-database message queue
-  * housekeeper: microservice that performs data maintenance jobs on schedule in cron-like fashion.
-  * workhorse: microservice that performs data transformations
-  * gate: http API service, that accepts, validates and queues input data
-  * hall: human interface with data submission form, minimal dashboard and result viewer.
 
+The project consists of the following microservices, listed in **mandatory deployment order**:
+
+1. **postgres** — 3rd-party. PostgreSQL 16 on `debian:bookworm-slim` with the `pgmq` extension built from source at the pinned tag `v1.5.1`. Provides both the relational store and the in-database message queue. The official image's standard env vars `POSTGRES_USER=app`, `POSTGRES_PASSWORD=app`, `POSTGRES_DB=textbook` create the role and database on first boot; an init script in `/docker-entrypoint-initdb.d/` runs `CREATE EXTENSION pgmq;` against the `textbook` database. Health-checked with `pg_isready -U app -d textbook`.
+2. **migrator** — short-lived service based on **Alembic**. Runs to completion on startup. A single Alembic revision creates the `data` table and the pgmq `new` queue (the latter via `op.execute("SELECT pgmq.create('new')")`); both are idempotent. Exits 0 on success. All downstream services wait for it via `depends_on: condition: service_completed_successfully`.
+3. **housekeeper** — performs data-maintenance jobs on a fixed interval.
+4. **workhorse** — consumes work from the pgmq `new` queue and performs data transformations.
+5. **gate** — HTTP API service. Accepts, validates, and queues input data.
+6. **hall** — human interface. Serves a single HTML page (submission form, dashboard, result viewer) plus a small JSON API.
+
+## Networking and host exposure
+
+All services run on a single docker-compose user-defined network and reach each other by service name as hostname (e.g. `postgres`, `gate`). Within the compose network, every port a service listens on is reachable by every other service without an `expose:` or `ports:` declaration.
+
+For development debuggability, **every service that listens on a TCP port publishes that port to the host**:
+
+| Service | Host port → container port |
+|---|---|
+| postgres | `5432:5432` |
+| gate | `8080:8080` |
+| hall | `8000:8000` |
+
+Despite gate being reachable on the host, the **browser only ever talks to hall**. Submissions enter via hall's `PUT /api/submit`, which proxies to gate internally. Direct browser-to-gate use is out of scope for the current scope of work and is tracked separately in `future.md`.
+
+## Project layout
+
+```
+textbook-project/
+  REQUIREMENTS.md
+  future.md
+  docker-compose.yml
+  services/
+    _shared/            # Python package shared by gate/workhorse/housekeeper/hall
+                        # (DB helpers, YAML schema definitions, env-var helpers)
+    postgres/           # Dockerfile building postgres:16 + pgmq from source
+    migrator/           # Alembic env, versions/, Dockerfile
+    gate/               # aiohttp service, app/, Dockerfile, requirements.txt
+    workhorse/          # asyncio loop, app/, Dockerfile, requirements.txt
+    housekeeper/        # asyncio loop, app/, Dockerfile, requirements.txt
+    hall/
+      app/              # aiohttp service
+      static/
+        plotly.min.js   # vendored from plotly.js v2.35.2, no CDN
+        app.js
+        styles.css
+      Dockerfile
+      requirements.txt
+```
+
+Each service's image is built with the **repository root as Docker build context**, so its Dockerfile can `COPY services/_shared/ /app/_shared/` alongside its own source. No separate Python packaging is involved — `_shared` is imported as a top-level package within each image.
+
+# Database schema
+
+A single relational table plus one pgmq queue, both created by `migrator`.
+
+## `data` table
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `bigserial primary key` | |
+| `received_at` | `timestamptz not null default now()` | |
+| `processing_start` | `timestamptz` | nullable |
+| `processing_stop` | `timestamptz` | nullable |
+| `input` | `text not null` | original YAML converted to minified JSON. Stored as opaque text — no queries ever look inside. |
+| `name` | `text not null` | `name` field extracted from the YAML |
+| `type` | `text not null` | `type` field extracted from the YAML |
+| `status` | `text not null` | one of `new`, `processing`, `done`, `error` |
+| `result` | `text` | nullable; opaque JSON text (Plotly figure or `{"error": "..."}`). See *Result document format* below. |
+
+## pgmq queue
+
+A single queue named `new`, created via `pgmq.create('new')`. Each message payload is the `id` of the corresponding `data` row, encoded as a JSON number.
+
+The message-body column type is not a project decision: pgmq itself hardcodes each queue's table as `pgmq.q_<name>(msg_id bigint, read_ct int, enqueued_at timestamptz, vt timestamptz, message jsonb[, headers jsonb])`. The `jsonb` column type is baked into pgmq's `CREATE TABLE` template and is not configurable per queue. The smallest legal payload — a single JSON number — is what we use.
 
 # Workflows
+
 ## General workflow
-* user opens hall via browser and browser shows screen which has:
-  - file submission form element and 50x200px submit button to the right of file input element
-  - below input elements lies table that shows information about previous data-processing request with following information:
-    - submission date
-    - name of data transaction
-    - processing status (new, processing, done or error)
-    - "view result" clickable text if status is "done" or "error"
-* user enters data request by choosing local file with yaml content and submits it via xmlhttprequest object (put method)
-* hall sends document to gate which:
-  - validates yaml data, either it has known "type" and if all required fields are present
-  - inserts row into `data` table with columns:
-    - "id": bigserial
-    - "received\_at": current timestamp
-    - "processing\_start": null
-    - "processing\_stop": null
-    - "input": original yaml converted to minified json
-    - "name": name field extracted from original yaml
-    - "type": type field extracted from original yaml
-    - "status": "new"
-    - "result": null
-  - enqueues the just-assigned "id" onto the pgmq "new" queue in the **same database transaction** as the insert above (so the row and the queue message either both appear or neither does)
-* workhorse periodically reads from the pgmq "new" queue (using a visibility timeout so an in-flight message is hidden from other consumers) and upon receiving a message:
-  - gets "input" from database, parses it
-  - sets database fields:
-    - "processing\_start": current timestamp
-    - "status": "processing"
-  - performs necessary calculations
-  - if any error happened - sets database fields:
-    - "processing\_stop": current timestamp
-    - "status": "error"
-    - "result": json document with single "error" field containing comprehensive description of what went wrong (NOT a Plotly figure)
-  - if calculations completed without problems - sets database fields:
-    - "processing\_stop": current timestamp
-    - "status": "done"
-    - "result": Plotly figure JSON document of the form `{"data": [...], "layout": {...}}`, ready to be passed directly to `Plotly.newPlot` on the client; contents of `data`/`layout` depend on current "type"
-  - after the database update (whether "done" or "error"), acknowledges the queue message via `pgmq.delete` so it is not redelivered
-* housekeeper service periodically removes all database records from "data" table where "processing\_stop" time is more than X seconds OR record is not in Y most recent rows, where X is consumed from environment variable "MAX\_DATA\_AGE" and equals to 3600 seconds by default and Y is taken from "MAX\_DATA\_COUNT" and is 10 by default. Data polling interval is consumed from "DATA\_POLL\_INTERVAL" environment variable and is 300 seconds by default. It is absolutely possible that after a while there will be 0 rows in `data table`
-* hall UI periodically refreshes entire content of "data" database table in own html table below input form. If user clicks "view result":
-  - if row's "status" is "done": open popup DIV and call `Plotly.newPlot(div, result.data, result.layout)` to render the interactive plot.
-  - if row's "status" is "error": open popup DIV and display the `result.error` text.
-* for now this general workflow holds for all possible data types, what makes difference is exact input data.
 
-## Result document format
+* User opens hall in a browser. The page contains:
+  - a file submission form element with a `50×200` px submit button to the right of the file-input element;
+  - below the input elements, a table listing previous data-processing requests with the columns:
+    - submission date,
+    - name of the data transaction,
+    - processing status (`new`, `processing`, `done`, or `error`),
+    - "view result" clickable text when status is `done` or `error`.
+* User picks a local YAML file and submits it. The browser sends the file's raw bytes as the request body via `XMLHttpRequest` `PUT /api/submit` with `Content-Type: application/x-yaml`.
+* Hall forwards the request body unchanged to gate via `PUT /submit`, preserving the `Content-Type` header. Hall is the only entry point exposed to the browser.
+* Gate, on receiving the submission:
+  - validates the YAML (known `type`; all required fields present and well-typed; `max_processing_time`, if present, is a positive number with no upper bound);
+  - in a **single database transaction**:
+    - `INSERT INTO data (received_at, processing_start, processing_stop, input, name, type, status, result) VALUES (now(), NULL, NULL, <minified_json>, <name>, <type>, 'new', NULL) RETURNING id`,
+    - `pgmq.send('new', to_jsonb(<returned_id>))`.
+  - The row and the queue message either both appear or neither does.
+* Workhorse runs an infinite asyncio loop. Each iteration:
+  - calls `pgmq.read('new', WORKHORSE_DEFAULT_PROCESSING_TIMEOUT + WORKHORSE_VT_MARGIN, 1)`;
+  - if no message is returned, sleeps `WORKHORSE_POLL_INTERVAL` seconds and continues;
+  - if a message is returned:
+    - loads the corresponding `data` row;
+    - if the row no longer exists (housekeeper removed it, or it was never inserted): `pgmq.delete`s the message and continues;
+    - if `status` is already `done` or `error`: a previous attempt completed before pgmq redelivered the message; `pgmq.delete`s and continues (the existing row state is **never overwritten**);
+    - if `status` is `processing`: a previous attempt's visibility timeout expired without it acknowledging — this is an abandonment. Executes
+      `UPDATE data SET status='error', result='{"error":"abandoned after timeout"}', processing_stop=now() WHERE id=$1 AND status='processing'`,
+      then `pgmq.delete`s and continues;
+    - if `status` is `new`: this is a fresh attempt. Executes
+      `UPDATE data SET status='processing', processing_start=now() WHERE id=$1 AND status='new'`,
+      parses `input` and determines the **effective per-job timeout** (see below); if it differs from `WORKHORSE_DEFAULT_PROCESSING_TIMEOUT`, calls `pgmq.set_vt('new', <msg_id>, <effective_timeout> + WORKHORSE_VT_MARGIN)` to align the message's visibility timeout with the actual budget; then runs the computation appropriate to `type` wrapped in `asyncio.wait_for(..., timeout=<effective_timeout>)`:
+      - on `asyncio.TimeoutError`: prepares `result = {"error":"computation exceeded max_processing_time of <N>s"}` with `status='error'`;
+      - on any other exception: prepares `result = {"error":"<comprehensive description>"}` with `status='error'`;
+      - on normal completion: prepares `result = <Plotly figure JSON>` with `status='done'`;
+    - performs the final write as a **conditional** UPDATE:
+      `UPDATE data SET status=$1, result=$2, processing_stop=now() WHERE id=$3 AND status='processing'`.
+      If 0 rows are affected, another workhorse has already marked the row `error` via the abandonment path; the late workhorse **honors that existing state without modification** and proceeds to ack;
+    - acknowledges the message via `pgmq.delete('new', <msg_id>)`. `pgmq.delete` of a missing message is a no-op and is not treated as an error;
+    - immediately loops back to `pgmq.read` without sleeping (so a backlog drains as fast as possible).
 
-Every successful computation in `workhorse` produces the same shape of `result`: a Plotly figure JSON document, i.e. `{"data": [...], "layout": {...}}`. This shape is what `plotly.js` accepts directly in the browser, so `hall` does not need to interpret or transform it.
+  **Effective per-job timeout.** Each YAML submission may include an optional top-level field `max_processing_time` (positive number, seconds). If present, workhorse uses it. If absent, workhorse uses `WORKHORSE_DEFAULT_PROCESSING_TIMEOUT`. There is no separate visibility-timeout configuration: the pgmq `vt` for each in-flight message is always `<effective_timeout> + WORKHORSE_VT_MARGIN`. The margin exists so that after `asyncio.wait_for` raises `TimeoutError`, the workhorse still has `WORKHORSE_VT_MARGIN` seconds to write the timeout error to the DB and `pgmq.delete` the message before pgmq would otherwise redeliver it as abandoned.
+* Housekeeper runs an infinite asyncio loop. Every `DATA_POLL_INTERVAL` seconds it deletes from `data` every row that **both**:
+  - has `processing_stop` older than `MAX_DATA_AGE` seconds
+  - is not among the `MAX_DATA_COUNT` rows with the latest `received_at`
 
-Server side: `workhorse` builds the figure with `plotly.graph_objects` and stores `fig.to_dict()` in the `result` column. `hall` includes `plotly.js` from a CDN and renders the result with a single `Plotly.newPlot` call inside the popup DIV.
+  Rows with `processing_stop IS NULL` (status `new` or `processing`) are never deleted by housekeeper — SQL's NULL semantics naturally exclude them from the predicate. They become eligible only after workhorse finalizes them (success, failure, or abandonment). It is entirely normal for the table to end up with zero rows.
+* Hall's frontend periodically (`HALL_REFRESH_INTERVAL_MS`) fetches `GET /api/data` and re-renders the table. Clicking "view result":
+  - opens a popup `DIV` and issues `GET /api/data/{id}/result`;
+  - if `status` was `done`: calls `Plotly.newPlot(div, result.data, result.layout)` to render the interactive plot;
+  - if `status` was `error`: displays `result.error` as plain text in the popup.
 
-Failure case: when `status == "error"`, `result` is instead `{"error": "<description>"}` and `hall` shows the message as text in the popup.
+The general workflow above is identical for every job type. What differs across types is yaml schema and the computation performed by workhorse.
 
-## complex exponent workflow
-Document format will be:
-        type: complex_exponent
-        name: some name
-        magnitude: real number
-        shift: complex number
-        frequency: positive number
-        phase: real number
+## Hall HTTP API
 
-## Fourier transform
-TBD in release 2.
+All endpoints return JSON unless noted.
+
+| Method | Path | Behaviour |
+|---|---|---|
+| `GET` | `/` | Serves the single-page HTML. |
+| `GET` | `/static/*` | Serves vendored static assets, including `plotly.min.js`. |
+| `GET` | `/api/data` | Returns all rows from `data` ordered by `received_at DESC`, projecting `id, received_at, processing_start, processing_stop, name, type, status` (i.e. **without** `input` and `result`). Unbounded — table size is kept small by housekeeper. |
+| `GET` | `/api/data/{id}/result` | Returns the `result` JSON for a single row. 200 if `status` is `done` or `error`; **409** with `{"error": "not finalized"}` if `status` is `new` or `processing`; **404** if the row no longer exists. |
+| `PUT` | `/api/submit` | Forwards the request body (raw YAML bytes, `Content-Type: application/x-yaml`) to gate's `PUT /submit` and returns gate's response verbatim. |
+
+## Gate HTTP API
+
+| Method | Path | Behaviour |
+|---|---|---|
+| `PUT` | `/submit` | Body is the raw YAML bytes received from hall verbatim. Validates YAML and performs the insert + enqueue in one transaction. **201** with `{"id": <new_id>}` on success; **400** with `{"error": "<description>"}` on any validation failure (malformed YAML, unknown `type`, missing or ill-typed required field, non-positive `max_processing_time`). |
+
+# Result document format
+
+Every successful computation in workhorse produces the same shape of `result`: a Plotly figure JSON document, i.e. `{"data": [...], "layout": {...}}`. This shape is exactly what `plotly.js` accepts directly in the browser, so hall does not need to interpret or transform it.
+
+Server side: workhorse builds the figure with `plotly.graph_objects` and stores `fig.to_dict()` in the `result` column. Hall serves the vendored `plotly.min.js` and renders the result with a single `Plotly.newPlot` call inside the popup `DIV`.
+
+Failure case: when `status == 'error'`, `result` is instead `{"error": "<description>"}` and hall displays the message as plain text in the popup. The error result is **not** a Plotly figure.
+
+# Job types
+
+## `complex_exponent`
+
+YAML submission format:
+
+```yaml
+type: complex_exponent
+name: some name
+magnitude: 1.5             # real
+shift: "1+2j"              # complex; parsed with Python's complex() constructor
+frequency: 2.0             # positive
+phase: 0.5                 # real, radians
+t_min: 0.0                 # mandatory; real
+t_max: 5.0                 # mandatory; real, strictly greater than t_min
+t_step: 0.01               # mandatory; positive, strictly less than (t_max - t_min)
+max_processing_time: 10    # OPTIONAL; positive seconds. Falls back to
+                           # WORKHORSE_DEFAULT_PROCESSING_TIMEOUT if omitted.
+```
+
+The author of the YAML is responsible for choosing `t_min`, `t_max`, and `t_step` appropriately for the rendered plot, and for setting `max_processing_time` when the expected wall-time exceeds the default.
+
+Computation:
+
+\[ f(t) = \text{magnitude} \cdot e^{\,i\,(2\pi \cdot \text{frequency} \cdot t + \text{phase})} + \text{shift} \]
+
+sampled at `t = t_min, t_min + t_step, t_min + 2*t_step, …, t_max`.
+
+Result figure: a single Plotly `Scatter3d` trace with `mode = 'lines'`, axes mapped as:
+
+* `x = t`,
+* `y = Re(f(t))`,
+* `z = Im(f(t))`.
+
+Default Plotly 3D camera. With this mapping the trace appears on screen as a helix (which it literally is).
+
+# Configuration
+
+All configuration is consumed from environment variables.
+
+## Shared across services
+
+| Variable | Default | Consumed by | Meaning |
+|---|---|---|---|
+| `PG_DSN` | `postgresql://app:app@postgres:5432/textbook` | migrator, gate, workhorse, housekeeper, hall | Postgres connection string |
+| `GATE_URL` | `http://gate:8080` | hall | Base URL used by hall to proxy `PUT /api/submit` to gate |
+
+## Workhorse
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `WORKHORSE_POLL_INTERVAL` | `2` (seconds) | Sleep duration between `pgmq.read` calls **only when the previous call returned zero messages**. When messages are flowing, workhorse never sleeps between reads. |
+| `WORKHORSE_DEFAULT_PROCESSING_TIMEOUT` | `60` (seconds) | Per-job processing-time budget used when the submitted YAML does not specify `max_processing_time`. |
+| `WORKHORSE_VT_MARGIN` | `10` (seconds) | Headroom added to the pgmq visibility timeout on top of the effective processing budget (`vt = effective_timeout + WORKHORSE_VT_MARGIN`). It is the window between `asyncio.wait_for` raising `TimeoutError` and pgmq considering the message abandoned, during which the workhorse writes the timeout error to the DB and acknowledges the message. Make it bigger if your DB writes get slow under load; do not make it smaller. |
+
+Workhorse always reads one message per call (batch size hardcoded to `1`). Concurrency is achieved by running multiple workhorse replicas; pgmq's `SKIP LOCKED` semantics guarantee that each message is delivered to at most one consumer at a time.
+
+## Housekeeper
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MAX_DATA_AGE` | `3600` (seconds) | Rows whose `processing_stop` is older than this become eligible for deletion. |
+| `MAX_DATA_COUNT` | `10` | The N rows with the latest `received_at` are always retained, even if older than `MAX_DATA_AGE`. |
+| `DATA_POLL_INTERVAL` | `300` (seconds) | Interval between housekeeping sweeps. |
+
+## Hall
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `HALL_REFRESH_INTERVAL_MS` | `2000` | Injected into the served HTML; the frontend polls `GET /api/data` at this interval. |
+
+# Scaling
+
+Horizontal scaling is the only supported concurrency model:
+
+* workhorse: increase replicas to consume the queue faster.
+* gate: increase replicas behind any TCP load balancer.
+* hall: increase replicas behind any TCP load balancer.
+* housekeeper: run exactly one replica.
+* migrator: runs once per `docker compose up`, not scaled.
