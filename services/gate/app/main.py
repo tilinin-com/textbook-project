@@ -54,7 +54,7 @@ async def health(_: web.Request) -> web.Response:
 
 
 async def _on_startup(app: web.Application) -> None:
-    dsn = getenv_str("PG_DSN", "postgresql://app:app@postgres:5432/textbook")
+    dsn = getenv_str("PG_DSN", "postgresql://app:app@postgres:5432/textbookproject")
     app["pool"] = await make_pool(dsn, max_size=8)
     log.info("gate ready")
 

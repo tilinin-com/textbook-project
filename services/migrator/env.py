@@ -10,7 +10,7 @@ from sqlalchemy import engine_from_config, pool
 
 def _dsn() -> str:
     dsn = os.environ.get(
-        "PG_DSN", "postgresql://app:app@postgres:5432/textbook"
+        "PG_DSN", "postgresql://app:app@postgres:5432/textbookproject"
     )
     # Alembic/SQLAlchemy use the psycopg3 driver via the explicit prefix.
     if dsn.startswith("postgresql+asyncpg://"):

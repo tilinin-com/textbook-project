@@ -198,7 +198,7 @@ def _json_default(o: Any) -> Any:
 
 
 async def run() -> None:
-    dsn = getenv_str("PG_DSN", "postgresql://app:app@postgres:5432/textbook")
+    dsn = getenv_str("PG_DSN", "postgresql://app:app@postgres:5432/textbookproject")
     poll_interval = getenv_float("WORKHORSE_POLL_INTERVAL", 2.0)
     default_timeout = getenv_float("WORKHORSE_DEFAULT_PROCESSING_TIMEOUT", 60.0)
     vt_margin = getenv_float("WORKHORSE_VT_MARGIN", 10.0)

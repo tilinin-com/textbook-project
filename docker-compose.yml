@@ -1,7 +1,7 @@
 name: textbook
 
 x-pg-env: &pg-env
-  PG_DSN: postgresql://app:app@postgres:5432/textbook
+  PG_DSN: postgresql://app:app@postgres:5432/textbookproject
 
 services:
 
@@ -12,9 +12,9 @@ services:
     environment:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
-      POSTGRES_DB: textbook
+      POSTGRES_DB: textbookproject
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U app -d textbook"]
+      test: ["CMD-SHELL", "pg_isready -U app -d textbookproject"]
       interval: 2s
       timeout: 3s
       retries: 30

@@ -110,7 +110,7 @@ async def submit_proxy(request: web.Request) -> web.Response:
 
 
 async def _on_startup(app: web.Application) -> None:
-    dsn = getenv_str("PG_DSN", "postgresql://app:app@postgres:5432/textbook")
+    dsn = getenv_str("PG_DSN", "postgresql://app:app@postgres:5432/textbookproject")
     app["pool"] = await make_pool(dsn, max_size=4)
     app["http"] = aiohttp.ClientSession()
     log.info("reception ready (gate_url=%s)", app["gate_url"])

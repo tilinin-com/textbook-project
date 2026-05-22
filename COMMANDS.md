@@ -206,9 +206,9 @@ DOCKER_CONTEXT=localhost-tcp docker compose logs --tail=200 workhorse
 DOCKER_CONTEXT=localhost-tcp docker compose logs --tail=200 reception
 DOCKER_CONTEXT=localhost-tcp docker compose logs --tail=200 housekeeper
 # Raw DB state.
-DOCKER_CONTEXT=localhost-tcp docker compose exec -T postgres psql -U app -d textbook -c "SELECT id, status, name, type, received_at, processing_start, processing_stop FROM data ORDER BY id;"
+DOCKER_CONTEXT=localhost-tcp docker compose exec -T postgres psql -U app -d textbookproject -c "SELECT id, status, name, type, received_at, processing_start, processing_stop FROM data ORDER BY id;"
 # Queue metrics.
-DOCKER_CONTEXT=localhost-tcp docker compose exec -T postgres psql -U app -d textbook -c "SELECT * FROM pgmq.metrics('new');"
+DOCKER_CONTEXT=localhost-tcp docker compose exec -T postgres psql -U app -d textbookproject -c "SELECT * FROM pgmq.metrics('new');"
 ```
 
 ---

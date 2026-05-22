@@ -28,7 +28,7 @@ WHERE processing_stop IS NOT NULL
 
 
 async def run() -> None:
-    dsn = getenv_str("PG_DSN", "postgresql://app:app@postgres:5432/textbook")
+    dsn = getenv_str("PG_DSN", "postgresql://app:app@postgres:5432/textbookproject")
     max_age = getenv_int("MAX_DATA_AGE", 3600)
     max_count = getenv_int("MAX_DATA_COUNT", 10)
     interval = getenv_int("DATA_POLL_INTERVAL", 300)

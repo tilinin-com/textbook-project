@@ -19,7 +19,7 @@ Project implements different textbook operations whereof results can be plotted,
 
 The project consists of the following microservices, listed in **mandatory deployment order**:
 
-1. **postgres** — 3rd-party. Built `FROM postgres:17-trixie` (the official PostgreSQL 17 image on Debian 13 "trixie"); the only extra work in the Dockerfile is to `apt-get install` the pgmq build dependencies (`build-essential`, `git`, `postgresql-server-dev-17`), `git clone` the pgmq repo at the pinned tag `v1.11.0` from `https://github.com/pgmq/pgmq.git`, `make && make install` the extension into the image, and drop a one-line init script `/docker-entrypoint-initdb.d/01_pgmq.sql` containing `CREATE EXTENSION pgmq;`. Provides both the relational store and the in-database message queue. The official image's standard env vars `POSTGRES_USER=app`, `POSTGRES_PASSWORD=app`, `POSTGRES_DB=textbook` create the role and database on first boot; the init script runs `CREATE EXTENSION pgmq;` against the `textbook` database. Health-checked with `pg_isready -U app -d textbook`.
+1. **postgres** — 3rd-party. Built `FROM postgres:17-trixie` (the official PostgreSQL 17 image on Debian 13 "trixie"); the only extra work in the Dockerfile is to `apt-get install` the pgmq build dependencies (`build-essential`, `git`, `postgresql-server-dev-17`), `git clone` the pgmq repo at the pinned tag `v1.11.0` from `https://github.com/pgmq/pgmq.git`, `make && make install` the extension into the image, and drop a one-line init script `/docker-entrypoint-initdb.d/01_pgmq.sql` containing `CREATE EXTENSION pgmq;`. Provides both the relational store and the in-database message queue. The official image's standard env vars `POSTGRES_USER=app`, `POSTGRES_PASSWORD=app`, `POSTGRES_DB=textbookproject` create the role and database on first boot; the init script runs `CREATE EXTENSION pgmq;` against the `textbookproject` database. Health-checked with `pg_isready -U app -d textbookproject`.
 2. **migrator** — short-lived service based on **Alembic**. Runs to completion on startup. A single Alembic revision creates the `data` table and the pgmq `new` queue (the latter via `op.execute("SELECT pgmq.create('new')")`); both are idempotent. Exits 0 on success. All downstream services wait for it via `depends_on: condition: service_completed_successfully`.
 3. **housekeeper** — performs data-maintenance jobs on a fixed interval.
 4. **workhorse** — consumes work from the pgmq `new` queue and performs data transformations.
@@ -218,7 +218,7 @@ All configuration is consumed from environment variables.
 
 | Variable | Default | Consumed by | Meaning |
 |---|---|---|---|
-| `PG_DSN` | `postgresql://app:app@postgres:5432/textbook` | migrator, gate, workhorse, housekeeper, reception | Postgres connection string |
+| `PG_DSN` | `postgresql://app:app@postgres:5432/textbookproject` | migrator, gate, workhorse, housekeeper, reception | Postgres connection string |
 | `GATE_URL` | `http://gate:8080` | reception | Base URL used by reception to proxy `PUT /api/submit` to gate |
 
 ## Workhorse
