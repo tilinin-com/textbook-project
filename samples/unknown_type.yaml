@@ -1,0 +1,4 @@
+type: nonsense
+name: should-be-rejected
+foo: 1
+bar: 2

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Textbook project</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/plotly.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Textbook project</h1>
+  </header>
+
+  <section class="submit-row">
+    <input type="file" id="file-input" accept=".yaml,.yml,application/x-yaml">
+    <button id="submit-btn" type="button">Submit</button>
+    <span id="submit-status" class="submit-status"></span>
+  </section>
+
+  <section class="table-wrap">
+    <table id="data-table">
+      <thead>
+        <tr>
+          <th>Submitted</th>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <div id="modal-backdrop" class="hidden">
+    <div id="modal" role="dialog" aria-modal="true">
+      <button id="modal-close" type="button" aria-label="Close">&times;</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    window.REFRESH_INTERVAL_MS = {{REFRESH_INTERVAL_MS}};
+  </script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+name: textbook
+
+x-pg-env: &pg-env
+  PG_DSN: postgresql://app:app@postgres:5432/textbook
+
+services:
+
+  postgres:
+    build:
+      context: .
+      dockerfile: services/postgres/Dockerfile
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: textbook
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d textbook"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  migrator:
+    build:
+      context: .
+      dockerfile: services/migrator/Dockerfile
+    environment:
+      <<: *pg-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  housekeeper:
+    build:
+      context: .
+      dockerfile: services/housekeeper/Dockerfile
+    environment:
+      <<: *pg-env
+      MAX_DATA_AGE: "3600"
+      MAX_DATA_COUNT: "10"
+      DATA_POLL_INTERVAL: "300"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+
+  workhorse:
+    build:
+      context: .
+      dockerfile: services/workhorse/Dockerfile
+    environment:
+      <<: *pg-env
+      WORKHORSE_POLL_INTERVAL: "2"
+      WORKHORSE_DEFAULT_PROCESSING_TIMEOUT: "60"
+      WORKHORSE_VT_MARGIN: "10"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+
+  gate:
+    build:
+      context: .
+      dockerfile: services/gate/Dockerfile
+    environment:
+      <<: *pg-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    ports:
+      - "8080:8080"
+
+  reception:
+    build:
+      context: .
+      dockerfile: services/reception/Dockerfile
+    environment:
+      <<: *pg-env
+      GATE_URL: http://gate:8080
+      RECEPTION_REFRESH_INTERVAL_MS: "2000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+      gate:
+        condition: service_started
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
