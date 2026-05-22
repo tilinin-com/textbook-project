@@ -9,7 +9,7 @@ Project implements different textbook operations whereof results can be plotted,
 
 * **Lightweight.** Each microservice must be as light on resource consumption as possible.
 * **Deployment order.** Deployment from scratch must preserve the order in which microservices are listed below.
-* **Language.** Python (with `asyncio`) for every custom service.
+* **Language.** Python 3.13 (with `asyncio`) for every custom service, preserving PEP 8 conventions. Base image: `python:3.13-slim-trixie`.
 * **HTTP framework.** `aiohttp` for both `gate` and `reception`. No ASGI layer, no extra frameworks.
 * **DB driver.** `asyncpg`. No ORM.
 * **Visualization stack.** Plotly. `workhorse` builds figures with the `plotly` Python package and stores them as figure JSON; `reception` renders them in-browser with `plotly.js`. No server-side image rendering.
@@ -19,7 +19,7 @@ Project implements different textbook operations whereof results can be plotted,
 
 The project consists of the following microservices, listed in **mandatory deployment order**:
 
-1. **postgres** — 3rd-party. PostgreSQL 16 on `debian:bookworm-slim` with the `pgmq` extension built from source at the pinned tag `v1.5.1`. Provides both the relational store and the in-database message queue. The official image's standard env vars `POSTGRES_USER=app`, `POSTGRES_PASSWORD=app`, `POSTGRES_DB=textbook` create the role and database on first boot; an init script in `/docker-entrypoint-initdb.d/` runs `CREATE EXTENSION pgmq;` against the `textbook` database. Health-checked with `pg_isready -U app -d textbook`.
+1. **postgres** — 3rd-party. PostgreSQL 16 on `debian:trixie-slim` with the `pgmq` extension built from source at the pinned tag `v1.5.1`. Provides both the relational store and the in-database message queue. The official image's standard env vars `POSTGRES_USER=app`, `POSTGRES_PASSWORD=app`, `POSTGRES_DB=textbook` create the role and database on first boot; an init script in `/docker-entrypoint-initdb.d/` runs `CREATE EXTENSION pgmq;` against the `textbook` database. Health-checked with `pg_isready -U app -d textbook`.
 2. **migrator** — short-lived service based on **Alembic**. Runs to completion on startup. A single Alembic revision creates the `data` table and the pgmq `new` queue (the latter via `op.execute("SELECT pgmq.create('new')")`); both are idempotent. Exits 0 on success. All downstream services wait for it via `depends_on: condition: service_completed_successfully`.
 3. **housekeeper** — performs data-maintenance jobs on a fixed interval.
 4. **workhorse** — consumes work from the pgmq `new` queue and performs data transformations.
@@ -58,7 +58,7 @@ textbook-project/
     reception/
       app/              # aiohttp service
       static/
-        plotly.min.js   # vendored from plotly.js v2.35.2, no CDN
+        plotly.min.js   # vendored from plotly.js v3.5.1, no CDN
         app.js
         styles.css
       Dockerfile
