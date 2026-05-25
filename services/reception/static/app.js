@@ -12,6 +12,36 @@
   const modalBody = document.getElementById("modal-body");
   const modalClose = document.getElementById("modal-close");
 
+  const confirmBackdrop = document.getElementById("confirm-backdrop");
+  const confirmMessage = document.getElementById("confirm-message");
+  const confirmYes = document.getElementById("confirm-yes");
+  const confirmNo = document.getElementById("confirm-no");
+  let confirmResolve = null;
+
+  function askConfirm(message) {
+    closeConfirm(false);
+    confirmMessage.textContent = message;
+    confirmBackdrop.classList.remove("hidden");
+    // "Yes" is the default: focus it so Enter triggers it.
+    confirmYes.focus();
+    return new Promise((resolve) => {
+      confirmResolve = resolve;
+    });
+  }
+
+  function closeConfirm(answer) {
+    confirmBackdrop.classList.add("hidden");
+    const r = confirmResolve;
+    confirmResolve = null;
+    if (r) r(answer);
+  }
+
+  confirmYes.addEventListener("click", () => closeConfirm(true));
+  confirmNo.addEventListener("click", () => closeConfirm(false));
+  confirmBackdrop.addEventListener("click", (e) => {
+    if (e.target === confirmBackdrop) closeConfirm(false);
+  });
+
   function openModal(renderFn) {
     closeModal();
     modalBackdrop.classList.remove("hidden");
@@ -28,7 +58,13 @@
     if (e.target === modalBackdrop) closeModal();
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeModal();
+    if (e.key === "Escape") {
+      if (!confirmBackdrop.classList.contains("hidden")) {
+        closeConfirm(false);
+      } else {
+        closeModal();
+      }
+    }
   });
 
   submitBtn.addEventListener("click", async () => {
@@ -80,6 +116,7 @@
       tr.appendChild(cell(submitted));
       tr.appendChild(cell(row.name));
       tr.appendChild(cell(row.type));
+      tr.appendChild(cell(formatProcessed(row.processing_start, row.processing_stop)));
 
       const statusTd = document.createElement("td");
       statusTd.textContent = row.status;
@@ -96,7 +133,32 @@
       }
       tr.appendChild(resultTd);
 
+      const deleteTd = document.createElement("td");
+      const del = document.createElement("span");
+      del.textContent = "delete";
+      del.className = "delete-row";
+      del.addEventListener("click", () => confirmDelete(row));
+      deleteTd.appendChild(del);
+      tr.appendChild(deleteTd);
+
       tbody.appendChild(tr);
+    }
+  }
+
+  async function confirmDelete(row) {
+    const label = row.name ? '"' + row.name + '"' : "id " + row.id;
+    const ok = await askConfirm("Delete " + label + "?");
+    if (!ok) return;
+    try {
+      const r = await fetch("/api/data/" + row.id, { method: "DELETE" });
+      if (!r.ok && r.status !== 404) {
+        const text = await r.text();
+        alert("delete failed: HTTP " + r.status + " " + text);
+      }
+    } catch (e) {
+      alert("delete failed: " + e);
+    } finally {
+      refreshTable();
     }
   }
 
@@ -104,6 +166,17 @@
     const td = document.createElement("td");
     td.textContent = text == null ? "" : text;
     return td;
+  }
+
+  function formatProcessed(startIso, stopIso) {
+    if (!startIso || !stopIso) return "";
+    const ms = new Date(stopIso) - new Date(startIso);
+    if (!Number.isFinite(ms) || ms < 0) return "";
+    if (ms < 60_000) return (ms / 1000).toFixed(2) + " s";
+    const totalSeconds = Math.floor(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return minutes + "m " + String(seconds).padStart(2, "0") + "s";
   }
 
   async function viewResult(id, status) {

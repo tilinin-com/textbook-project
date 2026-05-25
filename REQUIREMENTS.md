@@ -100,8 +100,11 @@ The message-body column type is not a project decision: pgmq itself hardcodes ea
   - below the input elements, a table listing previous data-processing requests with the columns:
     - submission date (formatted in the browser via JavaScript's `Date.toLocaleString()`, i.e. the user's locale and timezone),
     - name of the data transaction,
+    - type of the data transaction,
+    - processed duration (`processing_stop - processing_start`, rendered as `X.XX s` for sub-minute durations and `Xm YYs` otherwise; empty until both timestamps are set),
     - processing status (`new`, `processing`, `done`, or `error`),
-    - "view result" clickable text when status is `done` or `error`.
+    - "view result" clickable text when status is `done` or `error`,
+    - "delete" clickable text on every row. Clicking it opens a small yes/no confirmation dialog with "Yes" pre-focused so that pressing Enter confirms (and Escape, the backdrop, or "No" cancels); on confirmation the browser issues `DELETE /api/data/{id}` and refreshes the table. The row is deleted regardless of status — workhorse's row-fetch and conditional UPDATEs (`WHERE status='new'` / `WHERE status='processing'`) all no-op for a vanished row, so a delete that races an in-flight job simply causes the workhorse to ack the pgmq message without persisting any result.
 * User picks a local YAML file and submits it. The browser sends the file's raw bytes as the request body via `fetch('/api/submit', { method: 'PUT', body: file, headers: { 'Content-Type': 'application/x-yaml' } })`.
 * Reception forwards the request body unchanged to gate via `PUT /submit`, preserving the `Content-Type` header. Reception is the only entry point exposed to the browser.
 * Gate, on receiving the submission:
@@ -156,6 +159,7 @@ All endpoints return JSON unless noted.
 | `GET` | `/static/*` | Serves vendored static assets, including `plotly.min.js`. |
 | `GET` | `/api/data` | Returns all rows from `data` ordered by `received_at DESC`, projecting `id, received_at, processing_start, processing_stop, name, type, status` (i.e. **without** `input` and `result`). Unbounded — table size is kept small by housekeeper. |
 | `GET` | `/api/data/{id}/result` | Returns the `result` JSON for a single row. 200 if `status` is `done` or `error`; **409** with `{"error": "not finalized"}` if `status` is `new` or `processing`; **404** if the row no longer exists. |
+| `DELETE` | `/api/data/{id}` | Deletes the row from `data` unconditionally (any `status`). **204** on successful delete; **404** if the row no longer exists. Any still-queued pgmq message for the id becomes a no-op on the workhorse (see *General workflow*, "delete" bullet). |
 | `PUT` | `/api/submit` | Forwards the request body (raw YAML bytes, `Content-Type: application/x-yaml`) to gate's `PUT /submit` and returns gate's response verbatim. |
 
 ## Gate HTTP API

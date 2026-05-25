@@ -28,6 +28,7 @@ LIST_SQL = (
     "FROM data ORDER BY received_at DESC"
 )
 RESULT_SQL = "SELECT status, result FROM data WHERE id = $1"
+DELETE_SQL = "DELETE FROM data WHERE id = $1"
 
 
 def _iso(ts) -> str | None:
@@ -78,6 +79,24 @@ async def get_result(request: web.Request) -> web.Response:
     return web.Response(
         text=row["result"] or "null", content_type="application/json"
     )
+
+
+async def delete_data(request: web.Request) -> web.Response:
+    try:
+        data_id = int(request.match_info["id"])
+    except ValueError:
+        return web.json_response({"error": "bad id"}, status=400)
+
+    pool = request.app["pool"]
+    async with pool.acquire() as conn:
+        # Safe regardless of status: workhorse's row-fetch and conditional
+        # UPDATEs all no-op when the row has vanished, so a delete that races
+        # an in-flight job just causes the message to be acked by workhorse
+        # without persisting any result.
+        tag = await conn.execute(DELETE_SQL, data_id)
+    if tag.endswith(" 0"):
+        return web.json_response({"error": "not found"}, status=404)
+    return web.Response(status=204)
 
 
 async def submit_proxy(request: web.Request) -> web.Response:
@@ -134,6 +153,7 @@ def make_app() -> web.Application:
     app.router.add_static("/static/", path=str(STATIC), show_index=False)
     app.router.add_get("/api/data", list_data)
     app.router.add_get(r"/api/data/{id:\d+}/result", get_result)
+    app.router.add_delete(r"/api/data/{id:\d+}", delete_data)
     app.router.add_put("/api/submit", submit_proxy)
 
     app.on_startup.append(_on_startup)

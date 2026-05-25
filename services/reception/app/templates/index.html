@@ -24,8 +24,10 @@
           <th>Submitted</th>
           <th>Name</th>
           <th>Type</th>
+          <th>Processed</th>
           <th>Status</th>
           <th>Result</th>
+          <th>Delete</th>
         </tr>
       </thead>
       <tbody></tbody>
@@ -36,6 +38,16 @@
     <div id="modal" role="dialog" aria-modal="true">
       <button id="modal-close" type="button" aria-label="Close">&times;</button>
       <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="confirm-backdrop" class="hidden">
+    <div id="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-message">
+      <div id="confirm-message"></div>
+      <div class="confirm-buttons">
+        <button id="confirm-yes" type="button">Yes</button>
+        <button id="confirm-no" type="button">No</button>
+      </div>
     </div>
   </div>
 
