@@ -83,7 +83,7 @@ A single relational table plus one pgmq queue, both created by `migrator`.
 | `name` | `text not null` | `name` field extracted from the YAML |
 | `type` | `text not null` | `type` field extracted from the YAML |
 | `status` | `text not null` | one of `new`, `processing`, `done`, `error` |
-| `result` | `text` | nullable; opaque JSON text (Plotly figure or `{"error": "..."}`). See *Result document format* below. |
+| `result` | `text` | nullable; opaque JSON text (`{"figures": [...]}` when `status='done'`, `{"error": "..."}` when `status='error'`). See *Result document format* below. |
 
 ## pgmq queue
 
@@ -127,7 +127,7 @@ A single queue named `new`, created via `pgmq.create('new')`. Each message paylo
       parses `input` and determines the **effective per-job timeout** (see below); if it differs from `WORKHORSE_DEFAULT_PROCESSING_TIMEOUT`, calls `pgmq.set_vt('new', <msg_id>, <effective_timeout> + WORKHORSE_VT_MARGIN)` to align the message's visibility timeout with the actual budget; then runs the computation appropriate to `type` wrapped in `asyncio.wait_for(..., timeout=<effective_timeout>)`:
       - on `asyncio.TimeoutError`: prepares `result = {"error":"computation exceeded max_processing_time of <N>s"}` with `status='error'`;
       - on any other exception: prepares `result = {"error":"<comprehensive description>"}` with `status='error'`;
-      - on normal completion: prepares `result = <Plotly figure JSON>` with `status='done'`;
+      - on normal completion: prepares `result = <figures-document JSON>` with `status='done'` (see *Result document format*);
     - performs the final write as a **conditional** UPDATE:
       `UPDATE data SET status=$1, result=$2, processing_stop=now() WHERE id=$3 AND status='processing'`.
       If 0 rows are affected, another workhorse has already marked the row `error` via the abandonment path; the late workhorse **honors that existing state without modification** and proceeds to ack;
@@ -143,7 +143,10 @@ A single queue named `new`, created via `pgmq.create('new')`. Each message paylo
 * Reception's frontend periodically (`RECEPTION_REFRESH_INTERVAL_MS`) fetches `GET /api/data` and re-renders the table. Clicking "view result":
   - opens a **modal popup** (centered `DIV` over a semi-transparent backdrop) and issues `GET /api/data/{id}/result`. Only one popup is open at a time; opening another closes the previous. The popup is closed by any of: pressing `Esc`, clicking the backdrop outside the popup, or clicking the explicit `×` close button in the popup corner;
   - the popup container is sized in CSS using viewport units (e.g. `width: 90vw; height: 85vh`) so it adapts to screen size;
-  - if `status` was `done`: calls `Plotly.newPlot(div, result.data, result.layout, { responsive: true })` to render the interactive plot. The `responsive: true` flag makes the chart resize live as the popup/window resizes;
+  - if `status` was `done`:
+    - if `result.figures.length === 1`: render the single figure occupying the full popup interior, calling `Plotly.newPlot(div, figure.data, figure.layout, { responsive: true })`. The figure's `name` field is **not displayed** in this case (it is still present in the stored JSON).
+    - if `result.figures.length > 1`: render the figures **horizontally** in array order (index 0 leftmost), each in an equal-width column inside the popup. Above each figure's plot `<div>`, reception inserts a separate HTML header element (e.g. `<h3>`) carrying the figure's `name`. This header is **not** the Plotly figure's own `layout.title` — workhorse may set that independently if it wants per-figure annotations. One `Plotly.newPlot(div, figure.data, figure.layout, { responsive: true })` call per figure.
+    - the `responsive: true` flag makes each chart resize live as the popup/window resizes;
   - if `status` was `error`: displays `result.error` as plain text in the popup.
 
 The general workflow above is identical for every job type. What differs across types is yaml schema and the computation performed by workhorse.
@@ -169,11 +172,21 @@ All endpoints return JSON unless noted.
 
 # Result document format
 
-Every successful computation in workhorse produces the same shape of `result`: a Plotly figure JSON document, i.e. `{"data": [...], "layout": {...}}`. This shape is exactly what `plotly.js` accepts directly in the browser, so reception does not need to interpret or transform it.
+Every successful computation in workhorse produces a JSON document of the form:
 
-Server side: workhorse builds the figure with `plotly.graph_objects` and stores `fig.to_dict()` in the `result` column. Reception serves the vendored `plotly.min.js` and renders the result with a single `Plotly.newPlot` call inside the popup `DIV`.
+```json
+{
+  "figures": [
+    { "name": "<plot label>", "data": [...], "layout": {...} }
+  ]
+}
+```
 
-Failure case: when `status == 'error'`, `result` is instead `{"error": "<description>"}` and reception displays the message as plain text in the popup. The error result is **not** a Plotly figure.
+Each element of the `figures` array is a Plotly figure JSON document (`{"data": [...], "layout": {...}}` — the shape `plotly.js` accepts directly) plus a `name` string labelling the plot's purpose (`"Signal"`, `"Fourier transform"`, `"Complex exponent"`, etc.). Workhorse decides the names. The `figures` array always contains at least one entry, and the `name` field is mandatory on every entry (it is hidden in the popup when `figures.length === 1` but still stored).
+
+Server side: workhorse builds each figure with `plotly.graph_objects` and stores `{"figures": [{"name": ..., **fig.to_dict()}, ...]}` in the `result` column. Reception serves the vendored `plotly.min.js` and renders one `<div>` per figure inside the popup, each via its own `Plotly.newPlot` call. The exact layout rules (single-figure vs multi-figure, where the `name` header appears) are defined in *General workflow*, "view result".
+
+Failure case: when `status == 'error'`, `result` is instead `{"error": "<description>"}` (no `figures` field) and reception displays the message as plain text in the popup. The error result is **not** a Plotly figure document.
 
 # Job architecture
 Each job type is implemented (in workhorse) as separate class named accordingly. There are universal class methods that act as interfaces. Basic way of doing "job" is:
@@ -220,26 +233,84 @@ Computation:
 
 sampled at `t = t_min, t_min + t_step, t_min + 2*t_step, …, t_max`. Implemented with `numpy.arange(t_min, t_max + 0.5*t_step, t_step)` so the final sample at `t_max` is always included up to floating-point tolerance.
 
-Result figure: a single Plotly `Scatter3d` trace with `mode = 'lines'`, axes mapped as:
+Result: `result.figures` is a single-element list with `name: "Complex exponent"`. The figure is a single Plotly `Scatter3d` trace with `mode = 'lines'`, axes mapped as:
 
 * `x = t`,
 * `y = Re(f(t))`,
 * `z = Im(f(t))`.
 
-Default Plotly 3D camera. With this mapping the trace appears on screen as a helix (which it literally is).
+Default Plotly 3D camera. With this mapping the trace appears on screen as a helix (which it literally is). Because `figures.length === 1`, the popup hides the `name`.
 
 ## `fourier_transform`
+
+Computes the discrete Fourier transform of a real-valued, uniformly-sampled signal and renders the input signal alongside its complex spectrum in 3D.
 
 YAML(or equal json) submission format:
 
 ```yaml
 type: fourier_transform
 name: some name
-signal: [x1, x2,...,xn]
-max_processing_time: 10    # OPTIONAL; positive seconds. Falls back to
-                           # WORKHORSE_DEFAULT_PROCESSING_TIMEOUT if omitted.
+signal: [x1, x2, ..., xn]   # mandatory; list of finite real numbers; n >= 2
+sample_rate: 44100          # mandatory IFF t_step is absent; positive number, Hz
+t_step: 2.27e-5             # mandatory IFF sample_rate is absent; positive number, seconds.
+                            # Specify EXACTLY ONE of sample_rate or t_step.
+t_start: 0.0                # OPTIONAL; finite real, default 0.0. Time coordinate of signal[0].
+window: none                # OPTIONAL; one of {none, hann, hamming, blackman, bartlett}.
+                            # Default: none. NumPy-native only; no scipy dependency.
+detrend: false              # OPTIONAL; boolean. If true, np.mean(signal) is subtracted
+                            # before windowing and FFT. Default: false.
+max_processing_time: 10     # OPTIONAL; positive seconds. Falls back to
+                            # WORKHORSE_DEFAULT_PROCESSING_TIMEOUT if omitted.
 ```
-Let's discuss other required fields.
+
+**Validation** (performed by gate; on the first failed rule it returns `400 {"error": "<message>"}`):
+
+* `signal` must be a list of **finite real numbers** (NaN, Inf, complex-string values, booleans, strings, and nulls are rejected), with `len(signal) >= 2`;
+* **exactly one** of `sample_rate` or `t_step` must be present, and is a positive finite number — specifying both, or neither, is rejected;
+* `t_start` (if present) must be a finite real number;
+* `window` (if present) must be one of: `none`, `hann`, `hamming`, `blackman`, `bartlett`;
+* `detrend` (if present) must be a boolean (`true` / `false`);
+* `max_processing_time` (if present) must be a positive finite number.
+
+There is no upper bound on `len(signal)`; the author of the YAML is responsible for sizing the signal and for raising `max_processing_time` when N is large.
+
+**Computation.** Let `N = len(signal)` and `dt = 1/sample_rate` if `sample_rate` was supplied, else `dt = t_step`. Workhorse performs, in this exact order:
+
+1. `s = np.array(signal, dtype=float)`
+2. if `detrend`: `s = s - s.mean()`
+3. if `window != "none"`: `s = s * w(N)` where `w` is one of `np.hanning`, `np.hamming`, `np.blackman`, `np.bartlett`
+4. `X = np.fft.fft(s) / N`                                                  # full two-sided spectrum; divide by N (strict, no window-amplitude correction)
+5. `f = np.fft.fftfreq(N, d=dt)`
+6. if `t_start != 0`: `X = X * np.exp(-1j * 2*np.pi * f * t_start)`         # time-shift theorem
+7. `X = np.fft.fftshift(X);  f = np.fft.fftshift(f)`                         # DC in the middle, negative frequencies on the left
+
+Detrending precedes windowing so that the subtracted quantity is the signal's true mean rather than the (shape-dependent) mean of the windowed signal. The `/N` normalization is applied strictly even when a window is in use, so the window's amplitude attenuation is **visible** in the spectrum (a Hann window roughly halves the spike heights compared to `window: none`); this is the textbook-pedagogical choice — the user can see what windowing does to amplitudes. Likewise, `t_start ≠ 0` visibly rotates each bin's complex value in the Re-Im plane (the time-shift theorem); the helix's stem lengths are unchanged but their orientations shift with frequency.
+
+**Result.** `result.figures` is a **two-element list** rendered horizontally in the popup:
+
+1. **Signal** (`name: "Signal"`) — 2D Cartesian plot of the input signal.
+   * single Plotly `Scatter` trace with `mode = "lines"`;
+   * `x = t_start + n·dt` for `n = 0..N-1` (the time axis honours `t_start`);
+   * `y = signal` — the **raw** values from the YAML. Windowing and detrending do NOT affect this panel; it is a faithful echo of `input`;
+   * x-axis title `"t, s"`, y-axis title `"Level"`;
+   * no in-figure title (the HTML `<h3>` "Signal" above the plot is sufficient).
+
+2. **Fourier transform** (`name: "Fourier transform"`) — 3D Cartesian plot of the complex spectrum. Axes mapped as:
+   * `x = f` (frequency, Hz, fftshift'd so DC is centred),
+   * `y = Re(X(f))`,
+   * `z = Im(X(f))`.
+
+   Two `Scatter3d` traces in the same figure, both in Plotly's default first colour (`#1f77b4`), both with `showlegend = False`:
+
+   * **stems** (`mode = "lines"`, `line.width = 2`): N disconnected line segments from `(f_k, 0, 0)` (the foot, on the frequency axis) to `(f_k, Re(X[k]), Im(X[k]))` (the tip, the spectrum value at that frequency). Each stem lies in the y-z plane at its frequency — strictly orthogonal to the f-axis. Implemented by interleaving `None` separators in the coordinate arrays so they render as N disconnected segments:
+     ```
+     x = [f0, f0, None, f1, f1, None, ..., f_{N-1}, f_{N-1}]
+     y = [0,  Re0, None, 0, Re1, None, ..., 0, Re_{N-1}]
+     z = [0,  Im0, None, 0, Im1, None, ..., 0, Im_{N-1}]
+     ```
+   * **curve + tips** (`mode = "lines+markers"`, `line.width = 3`, `marker.size = 5`): connects all the stem tips in order of ascending frequency, with markers at each tip; `x = f`, `y = X.real`, `z = X.imag`. Hover stays on (the user sees `(f, Re, Im)` per bin).
+
+   x-axis title `"f, Hz"`, y-axis title `"Re(X(f))"`, z-axis title `"Im(X(f))"`. Default Plotly 3D camera. No in-figure title. With this mapping the spectrum reads as a stem-plot wrapped in a continuous track — a rollercoaster / DNA-strand visualization of the complex spectrum that makes conjugate symmetry visible by inspection (for real input the curve is symmetric in `Re` and anti-symmetric in `Im` across `f = 0`).
 
 
 # Configuration
