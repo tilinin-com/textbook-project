@@ -3,7 +3,7 @@
 This project is intended to be as self-descriptive, indicative, and obvious as possible. The name "textbook-project" emphasizes that it has a classic and straight-forward microservices structure and the most iconic implementation of every possible scenario. The intent is to use it as a learning playground for infrastructure technologies (docker-compose, Kubernetes, Prometheus, Grafana, and eventually AWS).
 
 # Functionality
-Project implements different textbook operations whereof results can be plotted, like evaluating complex exponent.
+Project implements different textbook operations whereof results can be plotted, like evaluating complex exponent or doing Fourier transform.
 
 # Mandatory concepts to follow
 
@@ -13,11 +13,11 @@ Project implements different textbook operations whereof results can be plotted,
 * **HTTP framework.** `aiohttp` for both `gate` and `reception`. No ASGI layer, no extra frameworks.
 * **DB driver.** `asyncpg`. No ORM.
 * **Visualization stack.** Plotly. `workhorse` builds figures with the `plotly` Python package and stores them as figure JSON; `reception` renders them in-browser with `plotly.js`. No server-side image rendering.
-* **No third-party CDNs.** `plotly.min.js` is vendored into the repository under `services/reception/static/`.
+* **No third-party CDNs.** `plotly.min.js` is vendored into the repository under `services/reception/static/` and retained as part of source code.
 
 # Basic architecture
 
-The project consists of the following microservices, listed in **mandatory deployment order**:
+The project consists of the following microservices (listed in **mandatory deployment order**):
 
 1. **postgres** — 3rd-party. Built `FROM postgres:17-trixie` (the official PostgreSQL 17 image on Debian 13 "trixie"); the only extra work in the Dockerfile is to `apt-get install` the pgmq build dependencies (`build-essential`, `git`, `postgresql-server-dev-17`), `git clone` the pgmq repo at the pinned tag `v1.11.0` from `https://github.com/pgmq/pgmq.git`, `make && make install` the extension into the image, and drop a one-line init script `/docker-entrypoint-initdb.d/01_pgmq.sql` containing `CREATE EXTENSION pgmq;`. Provides both the relational store and the in-database message queue. The official image's standard env vars `POSTGRES_USER=app`, `POSTGRES_PASSWORD=app`, `POSTGRES_DB=textbookproject` create the role and database on first boot; the init script runs `CREATE EXTENSION pgmq;` against the `textbookproject` database. Health-checked with `pg_isready -U app -d textbookproject`.
 2. **migrator** — short-lived service based on **Alembic**. Runs to completion on startup. A single Alembic revision creates the `data` table and the pgmq `new` queue (the latter via `op.execute("SELECT pgmq.create('new')")`); both are idempotent. Exits 0 on success. All downstream services wait for it via `depends_on: condition: service_completed_successfully`.
@@ -89,25 +89,24 @@ A single relational table plus one pgmq queue, both created by `migrator`.
 
 A single queue named `new`, created via `pgmq.create('new')`. Each message payload is the `id` of the corresponding `data` row, encoded as a JSON number.
 
-The message-body column type is not a project decision: pgmq itself hardcodes each queue's table as `pgmq.q_<name>(msg_id bigint, read_ct int, enqueued_at timestamptz, vt timestamptz, message jsonb[, headers jsonb])`. The `jsonb` column type is baked into pgmq's `CREATE TABLE` template and is not configurable per queue. The smallest legal payload — a single JSON number — is what we use.
-
 # Workflows
 
 ## General workflow
 
 * User opens reception in a browser. The page contains:
-  - a file submission form element with a `50×200` px submit button to the right of the file-input element;
+  - files submission form with a `50×200` px submit button to the right of the file-input area. This is where user may choose one or more files for uploaing into application. Content of each file represents one "data-processing" request. We may queue multiple files (thus queueing multiple data-processing requests) at once.
   - below the input elements, a table listing previous data-processing requests with the columns:
     - submission date (formatted in the browser via JavaScript's `Date.toLocaleString()`, i.e. the user's locale and timezone),
     - name of the data transaction,
     - type of the data transaction,
-    - processed duration (`processing_stop - processing_start`, rendered as `X.XX s` for sub-minute durations and `Xm YYs` otherwise; empty until both timestamps are set),
+    - processed duration (`processing_stop - processing_start`, rendered as `X.XX s`. Even if processing took two hours - we should give 7200.XX s; empty until both timestamps are set,
     - processing status (`new`, `processing`, `done`, or `error`),
-    - "view result" clickable text when status is `done` or `error`,
-    - "delete" clickable text on every row. Clicking it opens a small yes/no confirmation dialog with "Yes" pre-focused so that pressing Enter confirms (and Escape, the backdrop, or "No" cancels); on confirmation the browser issues `DELETE /api/data/{id}` and refreshes the table. The row is deleted regardless of status — workhorse's row-fetch and conditional UPDATEs (`WHERE status='new'` / `WHERE status='processing'`) all no-op for a vanished row, so a delete that races an in-flight job simply causes the workhorse to ack the pgmq message without persisting any result.
-* User picks a local YAML file and submits it. The browser sends the file's raw bytes as the request body via `fetch('/api/submit', { method: 'PUT', body: file, headers: { 'Content-Type': 'application/x-yaml' } })`.
+    - user actions column (withou heading text), which contains:
+        - "view result" - clickable unicode symbol \u2197 of size 48x48 px on every row. Appears when status is `done` or `error`.
+        - "delete" - clickable unicode symbol \u1f5d1 of size 48x48px on every row. Clicking it opens a small yes/no confirmation dialog with "Yes" pre-focused so that pressing Enter confirms (and Escape, the backdrop, or "No" cancels); on confirmation the browser issues `DELETE /api/data/{id}` and refreshes the table. This is NOT shown when `status='processing'`, for new,done,error statuses - this control element IS displayed. In other words - row cannot be deleted while workhorse does data processing, all other states - allow deletion.
+* User picks local YAML files and submits them. If more than one file submitted - then upload them one-by-one in same order as they appear in upload form right before pressing "submit". The browser sends each file's raw bytes (one-by-one) as the request body via `fetch('/api/submit', { method: 'PUT', body: file, headers: { 'Content-Type': 'application/x-yaml' } })` for each file (so there may be multiple /api/submit requests per form submission). Small green unicode checkmark appears rightside from filename when upload for this particular file is completed. If error happens during upload - retry two times, if still no success - mark failed file with red unicode cross and go to next file if any. At the end of upload - we should be able to see entire file list where each file is labeled with checkmark or cross, so we know upload results. There is no limit on how many files can be uploaded at once.
 * Reception forwards the request body unchanged to gate via `PUT /submit`, preserving the `Content-Type` header. Reception is the only entry point exposed to the browser.
-* Gate, on receiving the submission:
+* Gate, on receiving the request:
   - validates the YAML (known `type`; all required fields present and well-typed; `max_processing_time`, if present, is a positive number with no upper bound);
   - in a **single database transaction**:
     - `INSERT INTO data (received_at, processing_start, processing_stop, input, name, type, status, result) VALUES (now(), NULL, NULL, <minified_json>, <name>, <type>, 'new', NULL) RETURNING id`,
@@ -119,7 +118,7 @@ The message-body column type is not a project decision: pgmq itself hardcodes ea
   - if a message is returned:
     - loads the corresponding `data` row;
     - if the row no longer exists (housekeeper removed it, or it was never inserted): `pgmq.delete`s the message and continues;
-    - if `status` is already `done` or `error`: a previous attempt completed before pgmq redelivered the message; `pgmq.delete`s and continues (the existing row state is **never overwritten**);
+    - if `status` is already `done` or `error`: a previous attempt completed before pgmq redelivered the message; `pgmq.delete`s and continues (the existing "done" or "error" state is **never overwritten**);
     - if `status` is `processing`: a previous attempt's visibility timeout expired without it acknowledging — this is an abandonment. Executes
       `UPDATE data SET status='error', result='{"error":"abandoned after timeout"}', processing_stop=now() WHERE id=$1 AND status='processing'`,
       then `pgmq.delete`s and continues;
@@ -135,12 +134,12 @@ The message-body column type is not a project decision: pgmq itself hardcodes ea
     - acknowledges the message via `pgmq.delete('new', <msg_id>)`. `pgmq.delete` of a missing message is a no-op and is not treated as an error;
     - immediately loops back to `pgmq.read` without sleeping (so a backlog drains as fast as possible).
 
-  **Effective per-job timeout.** Each YAML submission may include an optional top-level field `max_processing_time` (positive number, seconds). If present, workhorse uses it. If absent, workhorse uses `WORKHORSE_DEFAULT_PROCESSING_TIMEOUT`. There is no separate visibility-timeout configuration: the pgmq `vt` for each in-flight message is always `<effective_timeout> + WORKHORSE_VT_MARGIN`. The margin exists so that after `asyncio.wait_for` raises `TimeoutError`, the workhorse still has `WORKHORSE_VT_MARGIN` seconds to write the timeout error to the DB and `pgmq.delete` the message before pgmq would otherwise redeliver it as abandoned.
+  **Effective per-job timeout.** Each submitted YAML may include an optional top-level field `max_processing_time` (positive number, seconds). If present, workhorse uses it. If absent, workhorse uses `WORKHORSE_DEFAULT_PROCESSING_TIMEOUT`. There is no separate visibility-timeout configuration: the pgmq `vt` for each in-flight message is always `<effective_timeout> + WORKHORSE_VT_MARGIN`. The margin exists so that after `asyncio.wait_for` raises `TimeoutError`, the workhorse still has `WORKHORSE_VT_MARGIN` seconds to write the timeout error to the DB and `pgmq.delete` the message before pgmq would otherwise redeliver it as abandoned.
 * Housekeeper runs an infinite asyncio loop. Every `DATA_POLL_INTERVAL` seconds it deletes from `data` every row that **both**:
   - has `processing_stop` older than `MAX_DATA_AGE` seconds
   - is not among the `MAX_DATA_COUNT` rows with the latest `received_at`
 
-  Rows with `processing_stop IS NULL` (status `new` or `processing`) are never deleted by housekeeper — SQL's NULL semantics naturally exclude them from the predicate. They become eligible only after workhorse finalizes them (success, failure, or abandonment). It is entirely normal for the table to end up with zero rows.
+  Rows with `processing_stop IS NULL` (status `new` or `processing`) are never deleted by housekeeper — SQL's NULL semantics naturally exclude them from the predicate. They become eligible only after workhorse finalizes them (success, failure, or abandonment).
 * Reception's frontend periodically (`RECEPTION_REFRESH_INTERVAL_MS`) fetches `GET /api/data` and re-renders the table. Clicking "view result":
   - opens a **modal popup** (centered `DIV` over a semi-transparent backdrop) and issues `GET /api/data/{id}/result`. Only one popup is open at a time; opening another closes the previous. The popup is closed by any of: pressing `Esc`, clicking the backdrop outside the popup, or clicking the explicit `×` close button in the popup corner;
   - the popup container is sized in CSS using viewport units (e.g. `width: 90vw; height: 85vh`) so it adapts to screen size;
@@ -166,7 +165,7 @@ All endpoints return JSON unless noted.
 
 | Method | Path | Behaviour |
 |---|---|---|
-| `PUT` | `/submit` | Body is the raw YAML bytes received from reception verbatim. Validates YAML and performs the insert + enqueue in one transaction. **201** with `{"id": <new_id>}` on success; **400** with `{"error": "<description>"}` on any validation failure (malformed YAML, unknown `type`, missing or ill-typed required field, non-positive `max_processing_time`). |
+| `PUT` | `/submit` | Body is the raw YAML bytes received from reception verbatim. Validates YAML and performs the insert + enqueue in one transaction. **201** with `{"id": <new_id>}` on success; **400** with `{"error": "<description>"}` on any validation failure (malformed YAML, unknown `type`, missing or ill-typed required field, non-positive `max_processing_time`). This endpoint can accept both YAML (application/x-yaml) and JSON (application/json) documents and interprets format according to Content-Type header. It stores objects in database in JSON format, serialized into string.|
 
 # Result document format
 
@@ -176,11 +175,26 @@ Server side: workhorse builds the figure with `plotly.graph_objects` and stores 
 
 Failure case: when `status == 'error'`, `result` is instead `{"error": "<description>"}` and reception displays the message as plain text in the popup. The error result is **not** a Plotly figure.
 
+# Job architecture
+Each job type is implemented (in workhorse) as separate class named accordingly. There are universal class methods that act as interfaces. Basic way of doing "job" is:
+* deserialize input json (that comes from database)
+* get 'type' field and determine which class to use for new computation object
+* determine timeouts and set pgmq visibility and asyncio timeouts accordingly
+* then in asyncio loop:
+  * create new computation "object" passing deserialized dict into constructor of chosen class. Constructor must simply ignore unknown fields, however - it should fail if required fields are missing. So this is "tolerant reader" strategy.
+  * do object.compute().
+  * object NEVER communicates to database or any external network resources, this is pure local data transformation (primarily - pure math.)
+  * if object.errormsg() returns non-empty string - then this is error and set status = error
+  * if no error - then status = done and results are returned from object.result()
+* go to next new workhorse loop
+* So it is mandatory for each such "job-type-class" to implement compute(), errormsg() and result() methods.
+* Each such class must be in separate file inside workhorse codebase and imported once on application startup.
+
 # Job types
 
 ## `complex_exponent`
 
-YAML submission format:
+YAML(or equal json) submission format:
 
 ```yaml
 type: complex_exponent
@@ -189,7 +203,7 @@ magnitude: 1.5             # real
 shift: "1+2j"              # complex; either a quoted string parseable by Python's
                            # complex() (e.g. "1+2j", "1.5", "-3-4j"), OR a bare YAML
                            # number (treated as the real part, imaginary part = 0)
-frequency: 2.0             # positive
+frequency: 2.0             # real
 phase: 0.5                 # real, radians
 t_min: 0.0                 # mandatory; real
 t_max: 5.0                 # mandatory; real, strictly greater than t_min
@@ -198,7 +212,7 @@ max_processing_time: 10    # OPTIONAL; positive seconds. Falls back to
                            # WORKHORSE_DEFAULT_PROCESSING_TIMEOUT if omitted.
 ```
 
-The author of the YAML is responsible for choosing `t_min`, `t_max`, and `t_step` appropriately for the rendered plot, and for setting `max_processing_time` when the expected wall-time exceeds the default.
+The author of the YAML(or json) is responsible for choosing `t_min`, `t_max`, and `t_step` appropriately for the rendered plot, and for setting `max_processing_time` when the expected wall-time exceeds the default.
 
 Computation:
 
@@ -213,6 +227,20 @@ Result figure: a single Plotly `Scatter3d` trace with `mode = 'lines'`, axes map
 * `z = Im(f(t))`.
 
 Default Plotly 3D camera. With this mapping the trace appears on screen as a helix (which it literally is).
+
+## `fourier_transform`
+
+YAML(or equal json) submission format:
+
+```yaml
+type: fourier_transform
+name: some name
+signal: [x1, x2,...,xn]
+max_processing_time: 10    # OPTIONAL; positive seconds. Falls back to
+                           # WORKHORSE_DEFAULT_PROCESSING_TIMEOUT if omitted.
+```
+Let's discuss other required fields.
+
 
 # Configuration
 
@@ -229,7 +257,7 @@ All configuration is consumed from environment variables.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `WORKHORSE_POLL_INTERVAL` | `2` (seconds) | Sleep duration between `pgmq.read` calls **only when the previous call returned zero messages**. When messages are flowing, workhorse never sleeps between reads. |
+| `WORKHORSE_POLL_INTERVAL` | `3` (seconds) | Sleep duration between `pgmq.read` calls **only when the previous call returned zero messages**. When messages are flowing, workhorse never sleeps between reads. |
 | `WORKHORSE_DEFAULT_PROCESSING_TIMEOUT` | `60` (seconds) | Per-job processing-time budget used when the submitted YAML does not specify `max_processing_time`. |
 | `WORKHORSE_VT_MARGIN` | `10` (seconds) | Headroom added to the pgmq visibility timeout on top of the effective processing budget (`vt = effective_timeout + WORKHORSE_VT_MARGIN`). It is the window between `asyncio.wait_for` raising `TimeoutError` and pgmq considering the message abandoned, during which the workhorse writes the timeout error to the DB and acknowledges the message. Make it bigger if your DB writes get slow under load; do not make it smaller. |
 
@@ -247,7 +275,7 @@ Workhorse always reads one message per call (batch size hardcoded to `1`). Concu
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `RECEPTION_REFRESH_INTERVAL_MS` | `2000` | Injected into the served HTML; the frontend polls `GET /api/data` at this interval. |
+| `RECEPTION_REFRESH_INTERVAL_MS` | `3000` | Injected into the served HTML; the frontend polls `GET /api/data` at this interval. |
 
 # Scaling
 

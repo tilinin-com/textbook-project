@@ -1,9 +1,0 @@
-type: complex_exponent
-name: "unterminated string
-magnitude: 1.0
-shift: 0
-frequency: 1.0
-phase: 0.0
-t_min: 0.0
-t_max: 1.0
-t_step: 0.01
