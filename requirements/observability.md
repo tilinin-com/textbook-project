@@ -82,7 +82,7 @@ The same UUID rides from the browser's first request all the way to workhorse's 
 
 ## Storage on the `data` row
 
-Gate's transactional INSERT (see `requirements.md` *General workflow*, "Gate, on receiving the request") additionally writes the `correlation_id` column. This is the single bridge between the synchronous HTTP path (reception → gate) and the asynchronous post-queue path (workhorse, housekeeper). Without persistence on the row, workhorse — which receives only the integer `id` via pgmq — would have no way to recover the correlation ID minted by reception.
+Gate's transactional INSERT (see [`workflows.md`](./workflows.md) *General workflow*, "Gate, on receiving the request") additionally writes the `correlation_id` column. This is the single bridge between the synchronous HTTP path (reception → gate) and the asynchronous post-queue path (workhorse, housekeeper). Without persistence on the row, workhorse — which receives only the integer `id` via pgmq — would have no way to recover the correlation ID minted by reception.
 
 ## ContextVar discipline
 
@@ -353,15 +353,8 @@ The env vars introduced or referenced by this document, consolidated:
 
 | Variable | Default | Consumed by | Defined where |
 |---|---|---|---|
-| `HTTP_LISTEN_PORT` | `5000` | gate, workhorse, housekeeper, reception | `requirements.md` *Shared across services* |
-| `LOG_FORMAT` | `json` | gate, workhorse, housekeeper, reception | `requirements.md` *Shared across services* |
-| `LOG_LEVEL` | `INFO` | gate, workhorse, housekeeper, reception | `requirements.md` *Shared across services* |
+| `HTTP_LISTEN_PORT` | `5000` | gate, workhorse, housekeeper, reception | [`configuration.md`](./configuration.md) *Shared across services* |
+| `LOG_FORMAT` | `json` | gate, workhorse, housekeeper, reception | [`configuration.md`](./configuration.md) *Shared across services* |
+| `LOG_LEVEL` | `INFO` | gate, workhorse, housekeeper, reception | [`configuration.md`](./configuration.md) *Shared across services* |
 
 No observability-specific variables live outside the shared table — the same `LOG_FORMAT` value applies to every service in a given run, by design.
-
----
-
-# Cross-references
-
-* [`requirements.md`](./requirements.md) — main spec; the source of truth for the `data.correlation_id` column, the `HTTP_LISTEN_PORT` env var, and the port-table arrangement that surfaces `/metrics` to the host.
-* [`future.md`](./future.md) — covers the deferred additions: Prometheus and Grafana containers in compose, direct external access to gate.
