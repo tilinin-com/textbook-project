@@ -178,7 +178,17 @@ SIGTERM behavior: drain the current in-flight job to completion, cancel and let 
    (the same conditional-update shape used for the success and timeout paths, so the abandonment-recovery code in another replica still wins if it got there first), then `pgmq.delete`s the message and exits the loop.
 4. Loop notices the shutdown flag, closes the asyncpg pool, returns from `main()`, process exits 0.
 
-Compose's default `stop_grace_period` of 10 s is sufficient — cancel + one conditional UPDATE + one `pgmq.delete` + pool close fits comfortably inside that budget. No need to crank the grace period.
+Cancel + one conditional UPDATE + one `pgmq.delete` + pool close fits comfortably inside a low grace-period budget. The workhorse service in `docker-compose.yml` **explicitly** declares both `stop_signal` and `stop_grace_period` (a modest bump over docker's 10 s default, giving some headroom under load):
+
+```yaml
+services:
+  workhorse:
+    # ...
+    stop_signal: SIGTERM
+    stop_grace_period: 20s
+```
+
+The other custom services (gate, reception, housekeeper) don't have meaningful in-flight work to interrupt; they leave the defaults implicit.
 
 **Future iteration — `status='requeued'` lifecycle.** Add to `future.md`:
 
@@ -196,10 +206,10 @@ Two new env vars in `requirements.md` *Configuration* → *Migrator*:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `RETRY_INTERVAL` | `10` (seconds) | Sleep duration between retry attempts. Constant; no exponential back-off. |
-| `RETRIES_COUNT` | `5` | Maximum number of attempts. After the Nth failure the process exits non-zero. |
+| `MIGRATION_RETRY_INTERVAL` | `10` (seconds) | Sleep duration between retry attempts. Constant; no exponential back-off. |
+| `MIGRATION_RETRIES_COUNT` | `5` | Maximum number of attempts. After the Nth failure the process exits non-zero. |
 
-So default total budget is `RETRIES_COUNT × RETRY_INTERVAL = 50 s` — well over the few hundred ms postgres + the `01_pgmq.sql` init script need on a cold boot, well under any reasonable `docker compose up` watchdog.
+So default total budget is `MIGRATION_RETRIES_COUNT × MIGRATION_RETRY_INTERVAL = 50 s` — well over the few hundred ms postgres + the `01_pgmq.sql` init script need on a cold boot, well under any reasonable `docker compose up` watchdog.
 
 Retry triggers: any `asyncpg`/Alembic driver error during connection or during `alembic upgrade head` execution, including the specific `UndefinedObject` ("pgmq extension does not exist") that surfaces if the healthcheck flips green before the init script finishes installing the extension.
 
