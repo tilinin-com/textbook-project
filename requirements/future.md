@@ -1,0 +1,38 @@
+# Future work
+
+Items deliberately out of scope for the current iteration but worth keeping on the radar.
+
+## Direct external access to gate
+
+Currently gate is fronted by reception: the browser only ever talks to reception, which proxies `PUT /api/submit` to gate's `PUT /submit` internally. A future iteration may expose gate as a directly-callable API to a broader set of clients — browsers (the existing reception-bypass scenario), other machine clients (third-party scripts, CI pipelines, sibling services), or both.
+
+Most of the cross-service plumbing is already in place: gate's correlation-ID middleware accepts an inbound `X-Correlation-ID` header if present and mints its own UUID if absent (see `observability.md`), so external callers can either propagate their own correlation ID or rely on gate to assign one. What still needs to be designed:
+
+* **CORS** — gate currently has no `Access-Control-Allow-*` policy. Direct browser-to-gate calls require an explicit allowlist.
+* **Authentication / authorization** — gate is currently unauthenticated. Fine for a closed playground; not acceptable for public exposure.
+* **Rate limiting / abuse protection** — currently absent at every layer. Necessary once an untrusted client can reach gate directly.
+* **Reception's role** — does reception remain in front of gate (as a static-page host and UI BFF), or does it become optional, or is it retired?
+
+This item generalizes what was previously titled *Direct browser-to-gate path*. See `requirements.md` *Networking and host exposure* for the current arrangement.
+
+## Complex-valued signals for `fourier_transform`
+
+The `fourier_transform` job currently accepts only real-valued samples in `signal` (list of plain YAML numbers). A future iteration should add support for complex input (list of `"a+bj"` strings, parsed the same way as `complex_exponent`'s `shift` field).
+
+Most of the machinery is already in place: workhorse uses `np.fft.fft` (full two-sided spectrum), `np.fft.fftshift`, and `/N` normalization — all of which generalize unchanged to complex input. The diff is concentrated in input handling:
+
+* allow complex elements in the YAML schema and validator (mirror `complex_exponent`'s `shift` field syntax: bare YAML number = real part with imaginary 0, quoted `"a+bj"` string = full complex);
+* parse `signal` into a complex-typed NumPy array when any element is complex;
+* relax the existing rule "elements must be finite real numbers" to "elements must be finite (real or complex)";
+* the 3D plot continues to work as-is — the conjugate-symmetry property no longer holds for complex input, so the helix loses its mirror structure across `f = 0`, but the underlying `(f, Re(X(f)), Im(X(f)))` parameterization is unchanged.
+
+## Prometheus and Grafana containers in compose
+
+The current iteration takes observability *posture (c)* (see `observability.md`): every custom service exposes a `GET /metrics` endpoint, every metric increment is wired up in code, but no scraper or visualizer runs inside the compose stack. To inspect a metric the developer manually `curl`s `http://localhost:80NN/metrics`.
+
+A future iteration should add two new compose services:
+
+* **prometheus** — based on `prom/prometheus:latest`. Scrapes `/metrics` from every custom service on a 15-second interval. Configuration lives at `services/prometheus/prometheus.yml`; the scrape targets are addressed by docker-network service names (`gate:5000`, `workhorse:5000`, `housekeeper:5000`, `reception:5000`) so scaling-induced replica multiplicity is handled by Docker's embedded DNS. Web UI host-published on `9090:9090`.
+* **grafana** — based on `grafana/grafana:latest`. Pre-provisioned data source pointing to `prometheus:9090`. A starter dashboard for each custom service (`gate`, `workhorse`, `housekeeper`, `reception`) is checked in under `services/grafana/dashboards/` and auto-loaded at boot. Web UI host-published on `3000:3000`. Default admin credentials `admin:admin` for local dev, with a warning to change for any non-dev deployment.
+
+These additions are **pure compose-file changes** — no application-code changes are required, because the `/metrics` endpoints already exist and the metric set is already wired. The reason for deferring is the project's "lightweight" mandate (see *Mandatory concepts to follow*): two additional containers, two additional ports on the host, and two additional Dockerfile/config directories are a meaningful weight for a developer who only wants to play with the core five services. They are added once the developer actually wants graphs.

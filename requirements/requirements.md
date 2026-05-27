@@ -30,35 +30,48 @@ The project consists of the following microservices (listed in **mandatory deplo
 
 All services run on a single docker-compose user-defined network and reach each other by service name as hostname (e.g. `postgres`, `gate`). Within the compose network, every port a service listens on is reachable by every other service without an `expose:` or `ports:` declaration.
 
-For development debuggability, **every service that listens on a TCP port publishes that port to the host**:
+For development debuggability, **every service that listens on a TCP port publishes that port to the host**. All four custom Python services use a uniform container port (`5000`, overridable via the shared `HTTP_LISTEN_PORT` env var); the host ports differ so they don't collide on the developer's machine:
 
 | Service | Host port → container port |
 |---|---|
 | postgres | `5432:5432` |
-| gate | `8080:8080` |
-| reception | `8000:8000` |
+| reception | `8000:5000` |
+| gate | `8001:5000` |
+| housekeeper | `8002:5000` |
+| workhorse (first replica) | `8003:5000` |
 
-Despite gate being reachable on the host, the **browser only ever talks to reception**. Submissions enter via reception's `PUT /api/submit`, which proxies to gate internally. Direct browser-to-gate use is out of scope for the current scope of work and is tracked separately in `future.md`.
+Workhorse and housekeeper are HTTP services (in addition to running their background loops) because under the project's observability posture every custom service exposes a `GET /metrics` endpoint — see [`observability.md`](./observability.md). When workhorse is scaled beyond a single replica, only replica #1 retains its host-published port; replicas #2..N are reachable only over the docker network. See *Scaling* below.
+
+Despite gate being reachable on the host, the **browser only ever talks to reception**. Submissions enter via reception's `PUT /api/submit`, which proxies to gate internally. Direct browser-to-gate use is out of scope for the current scope of work and is tracked separately in [`future.md`](./future.md).
 
 ## Project layout
 
 ```
 textbook-project/
-  REQUIREMENTS.md
-  future.md
+  requirements/            # all project specifications
+    requirements.md        # this file - the main spec
+    jobs.md                # job architecture, validation contract, per-job-type specs
+    future.md              # out-of-scope items deferred to later iterations
+    observability.md       # logging, metrics, correlation-ID specification
   docker-compose.yml
   services/
-    _shared/            # Python package shared by gate/workhorse/housekeeper/reception
-                        # (DB helpers, YAML schema definitions, env-var helpers)
-    postgres/           # Dockerfile building postgres:17 + pgmq from source
-    migrator/           # Alembic env, versions/, Dockerfile
-    gate/               # aiohttp service, app/, Dockerfile, requirements.txt
-    workhorse/          # asyncio loop, app/, Dockerfile, requirements.txt
-    housekeeper/        # asyncio loop, app/, Dockerfile, requirements.txt
+    _shared/               # Python package shared by gate/workhorse/housekeeper/reception
+                           # (DB helpers, env-var helpers, logging setup, metrics
+                           #  registry, correlation-ID middleware)
+      schemas/             # per-job-type dataclass schemas + parse_into helper +
+                           # ValidationError. Single source of truth for what each
+                           # job-type's YAML/JSON input must look like. Consumed by
+                           # both gate (synchronous validation) and workhorse
+                           # (re-validation). See jobs.md.
+    postgres/              # Dockerfile building postgres:17 + pgmq from source
+    migrator/              # Alembic env, versions/, Dockerfile
+    gate/                  # aiohttp service, app/, Dockerfile, requirements.txt
+    workhorse/             # asyncio loop + aiohttp /metrics, app/, Dockerfile, requirements.txt
+    housekeeper/           # asyncio loop + aiohttp /metrics, app/, Dockerfile, requirements.txt
     reception/
-      app/              # aiohttp service
+      app/                 # aiohttp service
       static/
-        plotly.min.js   # vendored from plotly.js v3.5.1, no CDN
+        plotly.min.js      # vendored from plotly.js v3.5.1, no CDN
         app.js
         styles.css
       Dockerfile
@@ -84,6 +97,7 @@ A single relational table plus one pgmq queue, both created by `migrator`.
 | `type` | `text not null` | `type` field extracted from the YAML |
 | `status` | `text not null` | one of `new`, `processing`, `done`, `error` |
 | `result` | `text` | nullable; opaque JSON text (`{"figures": [...]}` when `status='done'`, `{"error": "..."}` when `status='error'`). See *Result document format* below. |
+| `correlation_id` | `uuid not null` | Cross-service tracing handle. Minted at the originating service (reception, or gate when it is called externally) and carried into gate via the `X-Correlation-ID` HTTP header. Persisted here so workhorse and housekeeper can pick it up from the row and include it in their logs. Not exposed to the browser-facing UI (which uses `id` as the human-facing row identifier). See [`observability.md`](./observability.md) for the full propagation flow. |
 
 ## pgmq queue
 
@@ -126,6 +140,7 @@ A single queue named `new`, created via `pgmq.create('new')`. Each message paylo
       `UPDATE data SET status='processing', processing_start=now() WHERE id=$1 AND status='new'`,
       parses `input` and determines the **effective per-job timeout** (see below); if it differs from `WORKHORSE_DEFAULT_PROCESSING_TIMEOUT`, calls `pgmq.set_vt('new', <msg_id>, <effective_timeout> + WORKHORSE_VT_MARGIN)` to align the message's visibility timeout with the actual budget; then runs the computation appropriate to `type` wrapped in `asyncio.wait_for(..., timeout=<effective_timeout>)`:
       - on `asyncio.TimeoutError`: prepares `result = {"error":"computation exceeded max_processing_time of <N>s"}` with `status='error'`;
+      - on `asyncio.CancelledError` (the SIGTERM handler cancelled the in-flight task — see *Graceful shutdown* below): prepares `result = {"error":"interrupted by worker shutdown"}` with `status='error'`;
       - on any other exception: prepares `result = {"error":"<comprehensive description>"}` with `status='error'`;
       - on normal completion: prepares `result = <figures-document JSON>` with `status='done'` (see *Result document format*);
     - performs the final write as a **conditional** UPDATE:
@@ -188,130 +203,15 @@ Server side: workhorse builds each figure with `plotly.graph_objects` and stores
 
 Failure case: when `status == 'error'`, `result` is instead `{"error": "<description>"}` (no `figures` field) and reception displays the message as plain text in the popup. The error result is **not** a Plotly figure document.
 
-# Job architecture
-Each job type is implemented (in workhorse) as separate class named accordingly. There are universal class methods that act as interfaces. Basic way of doing "job" is:
-* deserialize input json (that comes from database)
-* get 'type' field and determine which class to use for new computation object
-* determine timeouts and set pgmq visibility and asyncio timeouts accordingly
-* then in asyncio loop:
-  * create new computation "object" passing deserialized dict into constructor of chosen class. Constructor must simply ignore unknown fields, however - it should fail if required fields are missing. So this is "tolerant reader" strategy.
-  * do object.compute().
-  * object NEVER communicates to database or any external network resources, this is pure local data transformation (primarily - pure math.)
-  * if object.errormsg() returns non-empty string - then this is error and set status = error
-  * if no error - then status = done and results are returned from object.result()
-* go to next new workhorse loop
-* So it is mandatory for each such "job-type-class" to implement compute(), errormsg() and result() methods.
-* Each such class must be in separate file inside workhorse codebase and imported once on application startup.
+# Jobs
 
-# Job types
+The universal workhorse job-class interface, the shared validation contract between gate and workhorse, and the per-job-type specifications (input schema, computation, result figures) live in their own document: see [`jobs.md`](./jobs.md).
 
-## `complex_exponent`
+In short:
 
-YAML(or equal json) submission format:
-
-```yaml
-type: complex_exponent
-name: some name
-magnitude: 1.5             # real
-shift: "1+2j"              # complex; either a quoted string parseable by Python's
-                           # complex() (e.g. "1+2j", "1.5", "-3-4j"), OR a bare YAML
-                           # number (treated as the real part, imaginary part = 0)
-frequency: 2.0             # real
-phase: 0.5                 # real, radians
-t_min: 0.0                 # mandatory; real
-t_max: 5.0                 # mandatory; real, strictly greater than t_min
-t_step: 0.01               # mandatory; positive, strictly less than (t_max - t_min)
-max_processing_time: 10    # OPTIONAL; positive seconds. Falls back to
-                           # WORKHORSE_DEFAULT_PROCESSING_TIMEOUT if omitted.
-```
-
-The author of the YAML(or json) is responsible for choosing `t_min`, `t_max`, and `t_step` appropriately for the rendered plot, and for setting `max_processing_time` when the expected wall-time exceeds the default.
-
-Computation:
-
-\[ f(t) = \text{magnitude} \cdot e^{\,i\,(2\pi \cdot \text{frequency} \cdot t + \text{phase})} + \text{shift} \]
-
-sampled at `t = t_min, t_min + t_step, t_min + 2*t_step, …, t_max`. Implemented with `numpy.arange(t_min, t_max + 0.5*t_step, t_step)` so the final sample at `t_max` is always included up to floating-point tolerance.
-
-Result: `result.figures` is a single-element list with `name: "Complex exponent"`. The figure is a single Plotly `Scatter3d` trace with `mode = 'lines'`, axes mapped as:
-
-* `x = t`,
-* `y = Re(f(t))`,
-* `z = Im(f(t))`.
-
-Default Plotly 3D camera. With this mapping the trace appears on screen as a helix (which it literally is). Because `figures.length === 1`, the popup hides the `name`.
-
-## `fourier_transform`
-
-Computes the discrete Fourier transform of a real-valued, uniformly-sampled signal and renders the input signal alongside its complex spectrum in 3D.
-
-YAML(or equal json) submission format:
-
-```yaml
-type: fourier_transform
-name: some name
-signal: [x1, x2, ..., xn]   # mandatory; list of finite real numbers; n >= 2
-sample_rate: 44100          # mandatory IFF t_step is absent; positive number, Hz
-t_step: 2.27e-5             # mandatory IFF sample_rate is absent; positive number, seconds.
-                            # Specify EXACTLY ONE of sample_rate or t_step.
-t_start: 0.0                # OPTIONAL; finite real, default 0.0. Time coordinate of signal[0].
-window: none                # OPTIONAL; one of {none, hann, hamming, blackman, bartlett}.
-                            # Default: none. NumPy-native only; no scipy dependency.
-detrend: false              # OPTIONAL; boolean. If true, np.mean(signal) is subtracted
-                            # before windowing and FFT. Default: false.
-max_processing_time: 10     # OPTIONAL; positive seconds. Falls back to
-                            # WORKHORSE_DEFAULT_PROCESSING_TIMEOUT if omitted.
-```
-
-**Validation** (performed by gate; on the first failed rule it returns `400 {"error": "<message>"}`):
-
-* `signal` must be a list of **finite real numbers** (NaN, Inf, complex-string values, booleans, strings, and nulls are rejected), with `len(signal) >= 2`;
-* **exactly one** of `sample_rate` or `t_step` must be present, and is a positive finite number — specifying both, or neither, is rejected;
-* `t_start` (if present) must be a finite real number;
-* `window` (if present) must be one of: `none`, `hann`, `hamming`, `blackman`, `bartlett`;
-* `detrend` (if present) must be a boolean (`true` / `false`);
-* `max_processing_time` (if present) must be a positive finite number.
-
-There is no upper bound on `len(signal)`; the author of the YAML is responsible for sizing the signal and for raising `max_processing_time` when N is large.
-
-**Computation.** Let `N = len(signal)` and `dt = 1/sample_rate` if `sample_rate` was supplied, else `dt = t_step`. Workhorse performs, in this exact order:
-
-1. `s = np.array(signal, dtype=float)`
-2. if `detrend`: `s = s - s.mean()`
-3. if `window != "none"`: `s = s * w(N)` where `w` is one of `np.hanning`, `np.hamming`, `np.blackman`, `np.bartlett`
-4. `X = np.fft.fft(s) / N`                                                  # full two-sided spectrum; divide by N (strict, no window-amplitude correction)
-5. `f = np.fft.fftfreq(N, d=dt)`
-6. if `t_start != 0`: `X = X * np.exp(-1j * 2*np.pi * f * t_start)`         # time-shift theorem
-7. `X = np.fft.fftshift(X);  f = np.fft.fftshift(f)`                         # DC in the middle, negative frequencies on the left
-
-Detrending precedes windowing so that the subtracted quantity is the signal's true mean rather than the (shape-dependent) mean of the windowed signal. The `/N` normalization is applied strictly even when a window is in use, so the window's amplitude attenuation is **visible** in the spectrum (a Hann window roughly halves the spike heights compared to `window: none`); this is the textbook-pedagogical choice — the user can see what windowing does to amplitudes. Likewise, `t_start ≠ 0` visibly rotates each bin's complex value in the Re-Im plane (the time-shift theorem); the helix's stem lengths are unchanged but their orientations shift with frequency.
-
-**Result.** `result.figures` is a **two-element list** rendered horizontally in the popup:
-
-1. **Signal** (`name: "Signal"`) — 2D Cartesian plot of the input signal.
-   * single Plotly `Scatter` trace with `mode = "lines"`;
-   * `x = t_start + n·dt` for `n = 0..N-1` (the time axis honours `t_start`);
-   * `y = signal` — the **raw** values from the YAML. Windowing and detrending do NOT affect this panel; it is a faithful echo of `input`;
-   * x-axis title `"t, s"`, y-axis title `"Level"`;
-   * no in-figure title (the HTML `<h3>` "Signal" above the plot is sufficient).
-
-2. **Fourier transform** (`name: "Fourier transform"`) — 3D Cartesian plot of the complex spectrum. Axes mapped as:
-   * `x = f` (frequency, Hz, fftshift'd so DC is centred),
-   * `y = Re(X(f))`,
-   * `z = Im(X(f))`.
-
-   Two `Scatter3d` traces in the same figure, both in Plotly's default first colour (`#1f77b4`), both with `showlegend = False`:
-
-   * **stems** (`mode = "lines"`, `line.width = 2`): N disconnected line segments from `(f_k, 0, 0)` (the foot, on the frequency axis) to `(f_k, Re(X[k]), Im(X[k]))` (the tip, the spectrum value at that frequency). Each stem lies in the y-z plane at its frequency — strictly orthogonal to the f-axis. Implemented by interleaving `None` separators in the coordinate arrays so they render as N disconnected segments:
-     ```
-     x = [f0, f0, None, f1, f1, None, ..., f_{N-1}, f_{N-1}]
-     y = [0,  Re0, None, 0, Re1, None, ..., 0, Re_{N-1}]
-     z = [0,  Im0, None, 0, Im1, None, ..., 0, Im_{N-1}]
-     ```
-   * **curve + tips** (`mode = "lines+markers"`, `line.width = 3`, `marker.size = 5`): connects all the stem tips in order of ascending frequency, with markers at each tip; `x = f`, `y = X.real`, `z = X.imag`. Hover stays on (the user sees `(f, Re, Im)` per bin).
-
-   x-axis title `"f, Hz"`, y-axis title `"Re(X(f))"`, z-axis title `"Im(X(f))"`. Default Plotly 3D camera. No in-figure title. With this mapping the spectrum reads as a stem-plot wrapped in a continuous track — a rollercoaster / DNA-strand visualization of the complex spectrum that makes conjugate symmetry visible by inspection (for real input the curve is symmetric in `Re` and anti-symmetric in `Im` across `f = 0`).
-
+* **Job classes** live in `services/workhorse/app/jobs/`, one file per job type, registered in a `JOB_CLASSES: dict[str, type]` registry. Each class implements `compute()`, `errormsg()`, and `result()`.
+* **Schemas** live in `services/_shared/schemas/`, one file per job type, as stdlib `@dataclass` with `__post_init__` validators. Both gate and workhorse parse incoming dicts through `parse_into(SCHEMAS[type], dict)`, which is the single source of truth for "what fields are required and well-typed."
+* **Two existing job types** are specified in `jobs.md`: `complex_exponent` and `fourier_transform`.
 
 # Configuration
 
@@ -322,7 +222,10 @@ All configuration is consumed from environment variables.
 | Variable | Default | Consumed by | Meaning |
 |---|---|---|---|
 | `PG_DSN` | `postgresql://app:app@postgres:5432/textbookproject` | migrator, gate, workhorse, housekeeper, reception | Postgres connection string |
-| `GATE_URL` | `http://gate:8080` | reception | Base URL used by reception to proxy `PUT /api/submit` to gate |
+| `GATE_URL` | `http://gate:5000` | reception | Base URL used by reception to proxy `PUT /api/submit` to gate |
+| `HTTP_LISTEN_PORT` | `5000` | gate, workhorse, housekeeper, reception | TCP port each custom service binds for its aiohttp app. Uniform across all four services in code; the developer's `docker-compose.yml` maps host ports `8000..8003` onto this single container port (see *Networking and host exposure*). |
+| `LOG_FORMAT` | `json` | gate, workhorse, housekeeper, reception | One of `json` or `plain`. Controls stdout log formatting. See [`observability.md`](./observability.md). |
+| `LOG_LEVEL` | `INFO` | gate, workhorse, housekeeper, reception | Standard Python logging level name (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`). |
 
 ## Workhorse
 
@@ -357,3 +260,14 @@ Horizontal scaling is the only supported concurrency model:
 * reception: increase replicas behind any TCP load balancer.
 * housekeeper: run exactly one replica.
 * migrator: runs once per `docker compose up`, not scaled.
+
+**Host-port publishing under scaling.** Because every custom service binds the same container port (`HTTP_LISTEN_PORT=5000`) and `docker-compose.yml` maps that to a single host port per service, scaling any host-published service beyond a single replica means only replica #1 retains its host-published port. Replicas #2..N are still reachable from inside the compose network (under the same service-name DNS, load-balanced by Docker's embedded DNS round-robin) and from any internal scraper (e.g. a future Prometheus container), but no longer from the developer's host. This is acceptable for the project's intended dev-debuggability use case; production deployments would either drop the host publishing or sit a real load balancer in front.
+
+# Cross-references
+
+This file is the entry point. Companion specs live alongside in `requirements/`:
+
+* [`jobs.md`](./jobs.md) — job architecture (workhorse class interface, `JOB_CLASSES` registry), the validation contract (`_shared/schemas/`, `parse_into`, `ValidationError`), and per-job-type specifications for `complex_exponent` and `fourier_transform`.
+* [`future.md`](./future.md) — items deliberately out of scope for the current iteration (direct external access to gate, complex-signal support for `fourier_transform`, Prometheus + Grafana containers in compose, etc.).
+* [`observability.md`](./observability.md) — correlation-ID propagation, structured logging (with both `json` and `plain` formats), and the per-service metrics surface served from each service's `/metrics` endpoint.
+* [`exercises.md`](./exercises.md) — DevOps-flavoured learning agenda (not part of the spec contract). Items here may or may not graduate into spec changes.

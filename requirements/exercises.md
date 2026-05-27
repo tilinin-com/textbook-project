@@ -1,0 +1,7 @@
+# Exercises
+
+A list of DevOps-flavoured practice items to work through while iterating on textbook-project. Each bullet is a self-contained exercise — pick whichever is interesting, in any order. This file is **not** part of the spec contract; it is a learning agenda. Items here may or may not turn into spec changes.
+
+* create new prometheus metric
+* refactor `docker-compose.yml` to practice environment-variable interpolation and YAML anchors: factor the cross-service env block (`PG_DSN`, `HTTP_LISTEN_PORT`, `LOG_FORMAT`, `LOG_LEVEL`, `PG_POOL_MIN_SIZE`, `PG_POOL_MAX_SIZE`, `CLIENT_MAX_BODY_SIZE`, …) into a top-level `x-shared-env: &shared-env` anchor with `${VAR:-default}` interpolation, then merge it into each service's `environment:` via `<<: *shared-env` plus per-service extras (e.g. reception adds `GATE_URL`). Goal: one place to bump defaults, one `.env` file for per-deployment overrides, zero duplication of env-var names across services.
+* experiment with composite `docker-compose` file layouts: split the project across several files (`docker-compose.yml` for the default single-replica stack, `docker-compose.scale.yml` for scaling overrides, plus future variants for observability-stack add-ons, prod-vs-dev profiles, etc.) and practice driving them via `docker compose -f a.yml -f b.yml ...`, `COMPOSE_FILE` env var, profiles, and overrides. Goal: get fluent with how compose merges multiple files, where each file should "own" which settings, and how to keep the default `docker compose up` short while still supporting opt-in deployment shapes.
