@@ -219,6 +219,23 @@ Per service, the spec mandates at least:
 
 Additional logs at the developer's discretion.
 
+## Formatter implementation: built-in `LogRecord` attribute filter
+
+Both formatters (`json` and `plain`) share a single allowlist of stdlib `LogRecord` built-in attributes to exclude from the emitted output. The allowlist is hard-coded in `services/_shared/log.py` as a module-level frozenset:
+
+```python
+_LOGRECORD_BUILTINS = frozenset({
+    "args", "asctime", "created", "exc_info", "exc_text", "filename",
+    "funcName", "levelname", "levelno", "lineno", "message", "module",
+    "msecs", "msg", "name", "pathname", "process", "processName",
+    "relativeCreated", "stack_info", "thread", "threadName", "taskName",
+})
+```
+
+Formatter logic: any attribute on `record.__dict__` that is **not** in `_LOGRECORD_BUILTINS`, **not** one of the six mandatory JSON keys (`ts`, `level`, `service`, `logger`, `msg`, `correlation_id`), and **not** an underscore-prefixed name is emitted — as a JSON-root key in `json` mode, or as a trailing `key=value` pair in `plain` mode. The `correlation_id` value itself is supplied by the `CorrelationIdFilter` described above (see *ContextVar discipline*).
+
+If a future Python version adds a new `LogRecord` attribute (e.g. `taskName` arrived in 3.12 and is already in the set above), it must be added to `_LOGRECORD_BUILTINS` before upgrading.
+
 ---
 
 # Metrics
@@ -297,9 +314,36 @@ Prometheus stores one time-series per distinct label-value combination. Labels m
 
 The rule of thumb: if you cannot enumerate every possible value of a label in advance, it does not belong on a metric.
 
+**Caveat — workhorse `type` label.** Under normal operation, `workhorse_messages_processed_total`'s `type` label is bounded to the keys of `JOB_CLASSES` (currently `complex_exponent`, `fourier_transform`). The unknown-type error path in workhorse (see [`jobs.md`](./jobs.md), *Job architecture*) emits this metric with the row's raw `type` string as the label value, so an adversarial direct SQL insert with a garbage `type` would add one extra value per typo. The project deliberately accepts this in exchange for the bogus value being human-visible in alert queries (`{type="some_typo"}` immediately points to the offending row class). If this ever becomes a real problem we can switch to a normalized `type="unknown"` sentinel.
+
 ## Default histogram buckets
 
 For all `*_duration_seconds` histograms, use `prometheus_client`'s default buckets unless the service has a reason to override. They cover the millisecond-to-tens-of-seconds range, which is appropriate for everything in this project.
+
+---
+
+# Health probes
+
+Each of the four custom services exposes three probe endpoints on the same aiohttp app as `/metrics` (i.e. on `HTTP_LISTEN_PORT`, default `5000`), following Kubernetes' kube-apiserver naming convention:
+
+| Path | Probe role | Current implementation | Future implementation |
+|---|---|---|---|
+| `GET /livez` | Liveness — "is the process up?" | Returns `200 OK` unconditionally. | Stays trivial; if it ever fails the orchestrator should restart the container. |
+| `GET /readyz` | Readiness — "can this instance serve traffic?" | Returns `200 OK` unconditionally. | Checks the DB pool is acquired and a `SELECT 1` succeeds within a short timeout. Returns `503` when not ready, so a load balancer drains the instance. |
+| `GET /startupz` | Startup — "has initialization finished?" | Returns `200 OK` unconditionally. | Returns `200` only after the service has finished its one-shot bootstrap (DB pool created, initial pgmq peek for workhorse/housekeeper, etc.). Kubernetes uses this to delay liveness/readiness until startup is done. |
+
+The "future implementation" column is tracked as a deferred item in [`future.md`](./future.md) (*Real liveness / readiness / startup checks*).
+
+Compose `healthcheck:` block for each custom service hits `/livez`:
+
+```yaml
+healthcheck:
+  test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:5000/livez', timeout=2); sys.exit(0)"]
+  interval: 5s
+  timeout: 3s
+  retries: 6
+  start_period: 5s
+```
 
 ---
 

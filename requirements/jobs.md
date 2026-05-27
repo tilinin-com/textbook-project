@@ -9,7 +9,8 @@ Each job type is implemented (in workhorse) as a separate class named accordingl
 Workhorse's per-row processing loop:
 
 * deserialize `input` JSON (that comes from the database);
-* look up the schema in `SCHEMAS[type]` and **re-validate** the deserialized dict via `parse_into(SCHEMAS[type], dict)` — this enforces the tolerant-reader rule (unknown fields silently dropped, missing required fields cause `ValidationError`); on failure, finalize the row as `status='error'` with `result={"error": str(e)}` and continue;
+* look up the schema in `SCHEMAS[row["type"]]`. If the lookup raises `KeyError` — the type was removed from the registry (or was never installed) between gate's insert and this read — finalize the row as `status='error'` with `result={"error": "unknown type: <X>"}` (where `<X>` is the row's raw `type` string), `pgmq.delete` the message, increment `workhorse_messages_processed_total{type=<X>, outcome="error"}`, and continue;
+* otherwise, **re-validate** the deserialized dict via `parse_into(SCHEMAS[type], dict)` — this enforces the tolerant-reader rule (unknown fields silently dropped, missing required fields cause `ValidationError`); on failure, finalize the row as `status='error'` with `result={"error": str(e)}` and continue;
 * determine the effective per-job timeout from the validated schema and set the pgmq visibility timeout accordingly;
 * look up the job class in `JOB_CLASSES[type]` and construct it, passing the validated schema instance into the constructor;
 * run `object.compute()` wrapped in `asyncio.wait_for(..., timeout=effective_timeout)`;
@@ -18,7 +19,13 @@ Workhorse's per-row processing loop:
 * if no error, set `status='done'` and `result=object.result()`;
 * loop to the next pgmq message.
 
+**Cardinality caveat on unknown-type errors.** Because the missing-type path emits `workhorse_messages_processed_total` with the row's raw `type` string as the `type` label value, an adversarial direct SQL insert with a garbage `type` could push unbounded label values into the metric. The project deliberately accepts this — the bogus value is human-visible in alert queries (`{type="some_typo"}` immediately points to the offending row class). See [`observability.md`](./observability.md) *Cardinality discipline*.
+
 It is mandatory for each job class to implement `compute()`, `errormsg()`, and `result()` methods.
+
+## `result()` return shape
+
+Each job's `result()` returns the **full** `{"figures": [...]}` dict — **not** just the list, **not** a JSON string. Each figure entry has the shape `{"name": <str>, **fig.to_dict()}`, i.e. a `name` plus the Plotly figure JSON that `plotly.js` accepts directly. The workhorse processing loop is the **sole** place where `json.dumps` runs before the DB write. See `requirements.md` *Result document format* for the on-the-wire shape.
 
 # Validation contract
 
@@ -28,9 +35,10 @@ Gate must validate inbound YAML/JSON; workhorse must re-validate the same input 
 
 ```
 services/_shared/schemas/
-  __init__.py                # exports ValidationError, parse_into, SCHEMAS
-  complex_exponent.py        # ComplexExponentSchema
-  fourier_transform.py       # FourierTransformSchema
+  __init__.py                # exports ValidationError, parse_into, SCHEMAS, JobBase
+  _base.py                   # JobBase: cross-type fields (name, max_processing_time)
+  complex_exponent.py        # ComplexExponentSchema (inherits JobBase)
+  fourier_transform.py       # FourierTransformSchema (inherits JobBase)
 ```
 
 ## Mechanism
@@ -43,6 +51,25 @@ Why dataclasses + `__post_init__`:
 * Every type check is explicit `isinstance` (cleanly handles the spec's "booleans are rejected" rule by testing `isinstance(x, bool)` before `isinstance(x, (int, float))`, since `bool` is a subclass of `int` in Python).
 * Validator code is plain Python, readable line-by-line, no metaprogramming.
 * Error messages are spec-exact: each `raise ValidationError(...)` uses the same wording that appears in the per-job-type *Validation* list below. Diff visibility is trivial.
+
+## Cross-type fields: `JobBase`
+
+Fields that exist on **every** job type — `name` and `max_processing_time` — live on a shared `JobBase` `@dataclass` in `services/_shared/schemas/_base.py`. Every concrete `*Schema` inherits from `JobBase`, and its `__post_init__` calls `super().__post_init__()` first so the cross-type rules apply uniformly before the per-type rules run.
+
+`name` rules:
+
+* must be a `str`;
+* after `.strip()` must be non-empty;
+* max length 200 characters;
+* no other character restrictions.
+
+`max_processing_time` rules (optional, default `None`):
+
+* must be `int` or `float` — booleans are rejected via an explicit `isinstance(x, bool)` pre-check, because in Python `bool` is a subclass of `int`;
+* must be finite (`math.isfinite`);
+* must be strictly positive. No upper bound.
+
+`type` is **not** a `JobBase` field — gate dispatches on it *before* `parse_into` (see *How gate consumes it* below), and workhorse already has it via `row["type"]`. Type validation collapses three failure modes — missing `type` key, `type: null`, unknown value — into a single `400 {"error": "unknown or missing type"}` response. This is intentional: it keeps gate's dispatch a single `try / except KeyError`.
 
 ## Helper function and error class
 
@@ -151,6 +178,17 @@ max_processing_time: 10    # OPTIONAL; positive seconds. Falls back to
 
 The author of the YAML(or json) is responsible for choosing `t_min`, `t_max`, and `t_step` appropriately for the rendered plot, and for setting `max_processing_time` when the expected wall-time exceeds the default.
 
+**Validation** (performed by gate; on the first failed rule it returns `400 {"error": "<message>"}`):
+
+* `name` (inherited from `JobBase`) — see *Cross-type fields*;
+* `max_processing_time` (inherited from `JobBase`) — see *Cross-type fields*;
+* `magnitude` must be a finite real number (booleans rejected via explicit `isinstance(x, bool)` pre-check);
+* `shift` must be either a finite real number (bare YAML number, imaginary part 0) or a quoted string parseable by Python's `complex()` (e.g. `"1+2j"`, `"-3-4j"`, `"1.5"`); the resulting complex must be fully finite (both real and imaginary parts);
+* `frequency`, `phase` — each must be a finite real number;
+* `t_min`, `t_max`, `t_step` — each is mandatory and must be a finite real number;
+* `t_max` must be **strictly greater** than `t_min`;
+* `t_step` must be **strictly positive** and **strictly less than** `(t_max - t_min)`.
+
 Computation:
 
 \[ f(t) = \text{magnitude} \cdot e^{\,i\,(2\pi \cdot \text{frequency} \cdot t + \text{phase})} + \text{shift} \]
@@ -189,12 +227,13 @@ max_processing_time: 10     # OPTIONAL; positive seconds. Falls back to
 
 **Validation** (performed by gate; on the first failed rule it returns `400 {"error": "<message>"}`):
 
+* `name` (inherited from `JobBase`) — see *Cross-type fields*;
+* `max_processing_time` (inherited from `JobBase`) — see *Cross-type fields*;
 * `signal` must be a list of **finite real numbers** (NaN, Inf, complex-string values, booleans, strings, and nulls are rejected), with `len(signal) >= 2`;
 * **exactly one** of `sample_rate` or `t_step` must be present, and is a positive finite number — specifying both, or neither, is rejected;
 * `t_start` (if present) must be a finite real number;
 * `window` (if present) must be one of: `none`, `hann`, `hamming`, `blackman`, `bartlett`;
-* `detrend` (if present) must be a boolean (`true` / `false`);
-* `max_processing_time` (if present) must be a positive finite number.
+* `detrend` (if present) must be a boolean (`true` / `false`).
 
 There is no upper bound on `len(signal)`; the author of the YAML is responsible for sizing the signal and for raising `max_processing_time` when N is large.
 

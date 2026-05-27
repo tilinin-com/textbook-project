@@ -26,6 +26,31 @@ Most of the machinery is already in place: workhorse uses `np.fft.fft` (full two
 * relax the existing rule "elements must be finite real numbers" to "elements must be finite (real or complex)";
 * the 3D plot continues to work as-is — the conjugate-symmetry property no longer holds for complex input, so the helix loses its mirror structure across `f = 0`, but the underlying `(f, Re(X(f)), Im(X(f)))` parameterization is unchanged.
 
+## Real liveness / readiness / startup checks
+
+The current iteration's `/livez`, `/readyz`, and `/startupz` endpoints (see [`observability.md`](./observability.md) *Health probes*) all return `200 OK` unconditionally. They satisfy compose's `healthcheck:` contract and document the Kubernetes-style naming convention, but they don't actually probe anything useful.
+
+A future iteration should replace the placeholder bodies with the real semantics described in the *Health probes* table:
+
+* `/livez` stays trivial — if it ever fails, the orchestrator should restart the container.
+* `/readyz` checks the DB pool is acquired and a `SELECT 1` succeeds within a short timeout; returns `503` when not ready so a load balancer drains the instance.
+* `/startupz` returns `200` only after the service has finished its one-shot bootstrap (DB pool created, initial pgmq peek for workhorse/housekeeper, etc.); Kubernetes uses this to delay liveness/readiness until startup is done.
+
+This is tracked here because the placeholders are sufficient for the current docker-compose deployment but become limiting the moment a real orchestrator (Kubernetes) consumes them.
+
+## Workhorse-shutdown re-queueing
+
+When workhorse interrupts an in-flight job because of `SIGTERM` (the current behavior — see [`requirements.md`](./requirements.md) *General workflow*, "Graceful shutdown" — writes `result.error = "interrupted by worker shutdown"` and `status='error'`), the row would more honestly be marked `status='requeued'`: the job did not finish, but the data is still valid and a future worker should re-attempt the computation.
+
+Implementation sketch:
+
+* introduce a new `status` value `requeued`;
+* on SIGTERM-cancel, set `status='requeued'`, reset `processing_start` and `processing_stop` to `NULL`, and `pgmq.send('new', to_jsonb(<id>))` to re-enqueue the original `data.id`;
+* housekeeper ignores `requeued` rows (same rule as `new` and `processing` — `processing_stop IS NULL`);
+* reception's table renders `requeued` like `processing` (no "delete" control, no "view result" control).
+
+The deletion-on-replicas-disagreement edge cases (two workers seeing the row at once during a rolling shutdown, or a user clicking "delete" on a row that has just been re-enqueued) need spelling out before this lands.
+
 ## Prometheus and Grafana containers in compose
 
 The current iteration takes observability *posture (c)* (see `observability.md`): every custom service exposes a `GET /metrics` endpoint, every metric increment is wired up in code, but no scraper or visualizer runs inside the compose stack. To inspect a metric the developer manually `curl`s `http://localhost:80NN/metrics`.
