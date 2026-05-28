@@ -11,15 +11,25 @@ Most of these are deliberately small. The skill `textbook-project-requirements` 
 The spec only pins `python:3.13-slim-trixie` and `plotly.js v3.5.1`. Everything else is the developer's call.
 
 1. **`requirements.txt` pinning strategy.** Pin each package to a single `==X.Y.Z` version per service (reproducible builds), or use `>=X.Y,<X+1` ranges (lighter maintenance)?
+
+   **Answer:** Per-service `requirements.in` with `>=X.Y,<X+1` ranges for direct deps; `pip-compile` (from the actively-maintained `pip-tools` project) generates a fully-pinned `requirements.txt` (the lockfile) that the Dockerfile actually installs from.
 2. **Initial package set per service** — please confirm:
    - **migrator**: `alembic`, `asyncpg`, `psycopg2-binary` (Alembic's sync driver — Alembic's async support is awkward), `pyyaml` not needed.
    - **gate**: `aiohttp`, `asyncpg`, `pyyaml`, `prometheus_client`.
    - **workhorse**: `aiohttp`, `asyncpg`, `numpy`, `plotly`, `pyyaml`, `prometheus_client`.
    - **housekeeper**: `aiohttp`, `asyncpg`, `prometheus_client`.
    - **reception**: `aiohttp`, `asyncpg`, `prometheus_client` (no `pyyaml`: it forwards raw bytes to gate without parsing).
+
+   **Answer:** Confirmed. JSON handling uses the stdlib `json` module everywhere — no external dep needed for JSON.
 3. **`pyyaml` choice.** OK to standardize on stdlib-friendly `yaml.safe_load` (no aliases, no Python tags, no arbitrary object construction)? Gate is the only YAML parser in the system.
+
+   **Answer:** Yes. Use `yaml.safe_load` exclusively in gate; no aliases, no Python tags, no arbitrary object construction.
 4. **JSON library.** Stdlib `json` everywhere, or pull in `orjson` for the hot paths (workhorse result write, reception `/api/data` projection)? My default is stdlib.
+
+   **Answer:** Stdlib `json` everywhere.
 5. **uvloop / aiohttp acceleration.** Skip uvloop for now (project mandate says "lightweight" but doesn't pin a loop policy)?
+
+   **Answer:** Use the stdlib asyncio loop in this iteration. Tracked as a future-work item in `future.md` (*Evaluate introduction of `uvloop`*) to reevaluate later.
 
 ## 2. Service-internal Python layout
 
@@ -52,6 +62,8 @@ services/_shared/
 ```
 
 6. **Service entrypoint.** OK to use `python -m app` (i.e. `services/<svc>/app/__main__.py`) uniformly, or do you prefer a `services/<svc>/main.py` next to `app/`?
+
+   **Answer:** Use `python -m app` uniformly (entrypoint lives at `services/<svc>/app/__main__.py`).
 7. **`_shared` import path.** Dockerfile copies repo to `/app/`, sets `WORKDIR /app/services/<svc>`, and adds `/app` to `PYTHONPATH` so `from _shared.schemas import ...` works. OK?
 8. **One `services/_shared/log.py` or split.** The spec describes `_LOGRECORD_BUILTINS`, both formatters, the filter, *and* implicitly the middleware all on the observability side. OK to put the middleware in `_shared/correlation.py` (separate file) and keep `_shared/log.py` purely about formatters + filter, or do you want everything in `_shared/log.py`?
 

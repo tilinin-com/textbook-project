@@ -61,3 +61,15 @@ A future iteration should add two new compose services:
 * **grafana** — based on `grafana/grafana:latest`. Pre-provisioned data source pointing to `prometheus:9090`. A starter dashboard for each custom service (`gate`, `workhorse`, `housekeeper`, `reception`) is checked in under `services/grafana/dashboards/` and auto-loaded at boot. Web UI host-published on `3000:3000`. Default admin credentials `admin:admin` for local dev, with a warning to change for any non-dev deployment.
 
 These additions are **pure compose-file changes** — no application-code changes are required, because the `/metrics` endpoints already exist and the metric set is already wired. The reason for deferring is the project's "lightweight" mandate (see *Mandatory concepts to follow*): two additional containers, two additional ports on the host, and two additional Dockerfile/config directories are a meaningful weight for a developer who only wants to play with the core five services. They are added once the developer actually wants graphs.
+
+## Evaluate introduction of `uvloop`
+
+The current iteration uses Python's stdlib asyncio event loop in all four async services (gate, workhorse, housekeeper, reception). [`uvloop`](https://github.com/MagicStack/uvloop) is a Cython-based drop-in replacement backed by `libuv` that typically delivers 2–4× higher event-loop throughput on the same code. Adoption is a one-line change at process startup (`asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())`) plus adding `uvloop` to each async service's `requirements.in`; no application code needs to be rewritten.
+
+Deferred because:
+
+* the project's traffic profile is low (one browser client, occasional submissions) and the slow path is numpy/plotly compute inside workhorse, not event-loop overhead, so the performance gain would be invisible;
+* `uvloop` adds a small fixed RSS cost per process (~1–3 MB) and has a known buffer-retention asymmetry vs stdlib ([uvloop#548](https://github.com/MagicStack/uvloop/issues/548)) — RSS stays elevated after disconnects until glibc returns pages to the OS — which is academically interesting in a learning project but not worth the extra surface area right now;
+* the swap is reversible at any time.
+
+Worth reevaluating if any of: (a) one of the async services becomes measurably event-loop-bound under load, (b) reception starts handling many concurrent SSE/WebSocket connections, or (c) the project's "lightweight" mandate is relaxed.
