@@ -277,10 +277,22 @@ These are things I expect to *not* do in this iteration; please confirm.
 
 46. **No tests in this pass.** I'm not adding `pytest`, fixtures, or CI. The spec doesn't require them. OK to skip, or do you want a minimal smoke test (e.g. one schema-validation test per job type)?
 
+    **Answer:** No tests for MVP.
+
+    **Add to `future.md`:** Add Jenkinsfiles for all microservices.
+
+    **Add to `future.md`:** Add unit tests (schema validations, data processing, database cleanups).
+
+    **Add to `future.md`:** Add integration tests using Playwright for full user-experience tests via reception's UI.
+
 47. **No linting/formatting config.** I'm not adding `ruff`/`black`/`mypy`/`pyproject.toml`. The spec doesn't require them. OK to skip?
+
+    **Answer:** Configure **ruff** for PEP 8 compliance — `ruff check` for linting (pycodestyle `E`/`W` rules and related checks) and `ruff format` for formatting. Config lives in `pyproject.toml` at the repo root.
 
 48. **No `.env` file.** Compose defaults are inlined directly in `docker-compose.yml`. The env-anchor refactor is listed in `exercises.md`, so I'll leave the file out for now and let you do that as the practice exercise. OK?
 
+    **Answer:** No `.env` for MVP — compose defaults stay inlined in `docker-compose.yml`. The env-anchor refactor remains the practice exercise in `exercises.md`.
+
 ---
 
-When you've answered, I'll stop bothering you and start writing code.
+When all questions are answered, this file is the record — no implementation follows from this pass.
