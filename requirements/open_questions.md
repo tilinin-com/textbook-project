@@ -37,18 +37,18 @@ The spec gives the on-disk tree but not the module organization inside each serv
 
 ```
 services/<service>/
-  app/
-    __init__.py
-    __main__.py           # entrypoint (python -m app)
-    server.py             # aiohttp app factory / asyncio loop wiring
-    handlers.py           # route handlers (gate, reception)
-    db.py                 # asyncpg pool helpers (uses _shared/db.py)
-    jobs/                 # workhorse only: complex_exponent.py, fourier_transform.py, __init__.py registers JOB_CLASSES
+  __main__.py             # entrypoint (python /app)
+  server.py               # aiohttp app factory / asyncio loop wiring
+  handlers.py             # route handlers (gate, reception)
+  db.py                   # asyncpg pool helpers (uses project_library/db.py)
+  jobs/                   # workhorse only: complex_exponent.py, fourier_transform.py, __init__.py registers JOB_CLASSES
   Dockerfile
-  requirements.txt
+  requirements.in
+  requirements.txt        # lockfile; includes project_library deps via -r
 
-services/_shared/
+services/project_library/
   __init__.py
+  requirements.in         # direct deps only; no requirements.txt (never installed standalone)
   env.py                  # typed env-var helpers (PG_DSN, HTTP_LISTEN_PORT, ...)
   db.py                   # create_pool(dsn, min_size, max_size, ...) wrapper
   log.py                  # _LOGRECORD_BUILTINS, formatters (json+plain), CorrelationIdFilter, setup()
@@ -63,13 +63,17 @@ services/_shared/
 
 6. **Service entrypoint.** OK to use `python -m app` (i.e. `services/<svc>/app/__main__.py`) uniformly, or do you prefer a `services/<svc>/main.py` next to `app/`?
 
-   **Answer:** Use `python -m app` uniformly (entrypoint lives at `services/<svc>/app/__main__.py`).
-7. **`_shared` import path.** Dockerfile copies repo to `/app/`, sets `WORKDIR /app/services/<svc>`, and adds `/app` to `PYTHONPATH` so `from _shared.schemas import ...` works. OK?
-8. **One `services/_shared/log.py` or split.** The spec describes `_LOGRECORD_BUILTINS`, both formatters, the filter, *and* implicitly the middleware all on the observability side. OK to put the middleware in `_shared/correlation.py` (separate file) and keep `_shared/log.py` purely about formatters + filter, or do you want everything in `_shared/log.py`?
+   **Answer:** Service source lives flat under `services/<svc>/` (no `app/` subpackage). Launch each service with `CMD ["python", "/app"]`. Python loads `/app/__main__.py` as `__main__` and prepends `/app` to `sys.path`. Entrypoint source file is `services/<svc>/__main__.py`.
+7. **`project_library` import path and dependency locking.** Rename `services/_shared/` → `services/project_library/`. Build context is the repo root. Each service's Dockerfile does `COPY services/<svc> /app` then `COPY services/project_library /app/project_library`, with `WORKDIR /app`. Service code imports as `from project_library.<module> import ...`. No `PYTHONPATH` modification needed — `python /app` (see Q6) puts `/app` on `sys.path` automatically. Constraint: no service may have its own `project_library/` subdirectory in its source tree (the second COPY must win). **Dependency management:** `services/project_library/requirements.in` lists the library's direct deps but has no lockfile. Each `services/<svc>/requirements.in` includes it via `-r ../project_library/requirements.in` plus the service's own direct deps; `pip-compile` produces a single coherent `services/<svc>/requirements.txt` for the full resolved graph. The Dockerfile installs only that lockfile — never a separate lock for `project_library`, avoiding cross-location version conflicts.
+8. **One `services/project_library/log.py` or split.** The spec describes `_LOGRECORD_BUILTINS`, both formatters, the filter, *and* implicitly the middleware all on the observability side. OK to put the middleware in `project_library/correlation.py` (separate file) and keep `project_library/log.py` purely about formatters + filter, or do you want everything in `project_library/log.py`?
+
+   **Answer:** Split: correlation ID middleware lives in `project_library/correlation.py`; `project_library/log.py` is purely formatters + filter.
 
 ## 3. Docker / compose
 
 9. **Non-root user in images.** Add a `USER appuser` (uid 1000) to every custom Dockerfile, or stay as root for simplicity in a learning project?
+
+   **Answer:** Stay as root.
 10. **`restart:` policy** per service. Proposal:
     - `postgres`, `reception`, `gate`, `workhorse`, `housekeeper`: `restart: unless-stopped`
     - `migrator`: `restart: on-failure` (so its retry loop is the *first* line of defense, compose restart is the *second*).
