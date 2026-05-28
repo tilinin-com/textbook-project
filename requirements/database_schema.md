@@ -14,7 +14,7 @@ A single relational table plus one pgmq queue, both created by `migrator` in a s
 | `name` | `text not null` | `name` field extracted from the YAML |
 | `type` | `text not null` | `type` field extracted from the YAML |
 | `status` | `text not null` | one of `new`, `processing`, `done`, `error` |
-| `result` | `text` | nullable; opaque JSON text (`{"figures": [...]}` when `status='done'`, `{"error": "..."}` when `status='error'`). See [`requirements.md`](./requirements.md) *Result document format*. |
+| `result` | `text` | nullable; opaque JSON text (`{"figures": [...]}` when `status='done'`, `{"error": "..."}` when `status='error'`). See [`jobs.md`](./jobs.md) *Result document format*. |
 | `correlation_id` | `uuid not null` | Cross-service tracing handle. Minted at the originating service (reception, or gate when it is called externally) and carried into gate via the `X-Correlation-ID` HTTP header. Persisted here so workhorse and housekeeper can pick it up from the row and include it in their logs. Exposed to the browser via `GET /api/data` (added to the projection) so reception's error popup can display it for support reports; the browser still uses `id` as the human-facing row identifier in the table. See [`observability.md`](./observability.md) for the full propagation flow. |
 
 ## Indexes
@@ -29,4 +29,4 @@ No `correlation_id` index, no `processing_stop` index. The `data` table is bound
 
 ## pgmq queue
 
-A single queue named `new`, created via `pgmq.create('new')`. Each message payload is the `id` of the corresponding `data` row, encoded as a JSON number. Gate writes to this queue in the same transaction that inserts the `data` row (see [`workflows.md`](./workflows.md) *General workflow*); workhorse consumes from it (one message per `pgmq.read`, hard-coded batch size `1`).
+A single queue named `new`, created via `pgmq.create('new')`. Each message payload is the `id` of the corresponding `data` row, encoded as a JSON number. Gate writes to this queue in the same transaction that inserts the `data` row (see [`workflows.md`](./workflows.md) *Gate*); workhorse consumes from it (one message per `pgmq.read`, hard-coded batch size `1`).

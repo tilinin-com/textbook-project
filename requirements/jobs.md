@@ -1,6 +1,6 @@
 # Jobs
 
-This document defines how textbook-project organizes job-type computations: the universal workhorse job-class interface, the shared validation contract between gate and workhorse, and the per-job-type specifications (input schema, computation, result figures). It is referenced from [`requirements.md`](./requirements.md), and uses terminology and the result-document shape defined there.
+This document defines how textbook-project organizes job-type computations: the universal workhorse job-class interface, the result-document format that every computation produces, the shared validation contract between gate and workhorse, and the per-job-type specifications (input schema, computation, result figures). It is referenced from [`requirements.md`](./requirements.md).
 
 # Job architecture
 
@@ -23,9 +23,31 @@ Workhorse's per-row processing loop:
 
 It is mandatory for each job class to implement `compute()`, `errormsg()`, and `result()` methods.
 
+# Result document format
+
+Every successful computation in workhorse produces a JSON document of the form:
+
+```json
+{
+  "figures": [
+    { "name": "<plot label>", "data": [...], "layout": {...} }
+  ]
+}
+```
+
+Each element of the `figures` array is a Plotly figure JSON document (`{"data": [...], "layout": {...}}` — the shape `plotly.js` accepts directly) plus a `name` string labelling the plot's purpose (`"Signal"`, `"Fourier transform"`, `"Complex exponent"`, etc.). Workhorse decides the names. The `figures` array always contains at least one entry, and the `name` field is mandatory on every entry (it is hidden in the popup when `figures.length === 1` but still stored).
+
 ## `result()` return shape
 
-Each job's `result()` returns the **full** `{"figures": [...]}` dict — **not** just the list, **not** a JSON string. Each figure entry has the shape `{"name": <str>, **fig.to_dict()}`, i.e. a `name` plus the Plotly figure JSON that `plotly.js` accepts directly. The workhorse processing loop is the **sole** place where `json.dumps` runs before the DB write. See `requirements.md` *Result document format* for the on-the-wire shape.
+Each job's `result()` returns the **full** `{"figures": [...]}` dict — **not** just the list, **not** a JSON string. Each figure entry has the shape `{"name": <str>, **fig.to_dict()}`, i.e. a `name` plus the Plotly figure JSON that `plotly.js` accepts directly. The workhorse processing loop is the **sole** place where `json.dumps` runs before the DB write.
+
+## Server-side production and browser-side rendering
+
+Server side: workhorse builds each figure with `plotly.graph_objects` and stores `{"figures": [{"name": ..., **fig.to_dict()}, ...]}` in the `result` column. Reception serves the vendored `plotly.min.js` and renders one `<div>` per figure inside the popup, each via its own `Plotly.newPlot` call. The exact layout rules (single-figure vs multi-figure, where the `name` header appears) are defined in [`workflows.md`](./workflows.md) *Result popup rendering*.
+
+## Failure case
+
+When `status == 'error'`, `result` is instead `{"error": "<description>"}` (no `figures` field) and reception displays the message as plain text in the popup. The error result is **not** a Plotly figure document.
 
 # Validation contract
 

@@ -82,7 +82,7 @@ The same UUID rides from the browser's first request all the way to workhorse's 
 
 ## Storage on the `data` row
 
-Gate's transactional INSERT (see [`workflows.md`](./workflows.md) *General workflow*, "Gate, on receiving the request") additionally writes the `correlation_id` column. This is the single bridge between the synchronous HTTP path (reception → gate) and the asynchronous post-queue path (workhorse, housekeeper). Without persistence on the row, workhorse — which receives only the integer `id` via pgmq — would have no way to recover the correlation ID minted by reception.
+Gate's transactional INSERT (see [`workflows.md`](./workflows.md) *Gate*) additionally writes the `correlation_id` column. This is the single bridge between the synchronous HTTP path (reception → gate) and the asynchronous post-queue path (workhorse, housekeeper). Without persistence on the row, workhorse — which receives only the integer `id` via pgmq — would have no way to recover the correlation ID minted by reception.
 
 ## ContextVar discipline
 

@@ -40,7 +40,7 @@ This is tracked here because the placeholders are sufficient for the current doc
 
 ## Workhorse-shutdown re-queueing
 
-When workhorse interrupts an in-flight job because of `SIGTERM` (the current behavior — see [`workflows.md`](./workflows.md) *General workflow*, "Graceful shutdown" — writes `result.error = "interrupted by worker shutdown"` and `status='error'`), the row would more honestly be marked `status='requeued'`: the job did not finish, but the data is still valid and a future worker should re-attempt the computation.
+When workhorse interrupts an in-flight job because of `SIGTERM` (the current behavior — see [`workflows.md`](./workflows.md) *Workhorse*, "Graceful shutdown" — writes `result.error = "interrupted by worker shutdown"` and `status='error'`), the row would more honestly be marked `status='requeued'`: the job did not finish, but the data is still valid and a future worker should re-attempt the computation.
 
 Implementation sketch:
 
