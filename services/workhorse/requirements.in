@@ -1,0 +1,4 @@
+-r ../project_library/requirements.in
+numpy>=2.1,<3
+plotly>=6,<7
+pyyaml>=6.0,<7

@@ -1,0 +1,2 @@
+-r ../project_library/requirements.in
+pyyaml>=6.0,<7

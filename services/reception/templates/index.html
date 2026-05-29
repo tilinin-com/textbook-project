@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>textbook-project</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script>window.RECEPTION_REFRESH_INTERVAL_MS = __RECEPTION_REFRESH_INTERVAL_MS__;</script>
+  <script src="/static/plotly.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <h1>textbook-project</h1>
+    <div class="theme-selector">
+      <label for="theme-select">Theme</label>
+      <select id="theme-select">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+  </header>
+
+  <main>
+    <section class="submission-form" id="submission">
+      <form id="upload-form">
+        <ul id="file-list" class="file-list"></ul>
+        <div class="form-controls">
+          <button type="button" id="choose-files" class="choose-files">choose files</button>
+          <button type="submit" id="submit-btn" class="submit-btn">Submit</button>
+        </div>
+        <input type="file" id="file-input" multiple hidden>
+      </form>
+    </section>
+
+    <section class="requests">
+      <table id="requests-table" class="requests-table">
+        <thead>
+          <tr>
+            <th>Submitted</th>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Duration</th>
+            <th>Status</th>
+            <th class="actions-col"></th>
+          </tr>
+        </thead>
+        <tbody id="requests-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <div id="modal-root"></div>
+
+  <dialog id="delete-dialog" class="delete-dialog">
+    <form method="dialog">
+      <p>Delete this request?</p>
+      <menu class="dialog-buttons">
+        <button id="delete-yes" value="yes" autofocus>Yes</button>
+        <button id="delete-no" value="no">No</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,379 @@
+/* Hand-written styles, Tango palette. No CSS framework.
+   Tokens live under [data-theme="light"] / [data-theme="dark"].
+   See requirements/workflows.md *Theming*. */
+
+[data-theme="light"] {
+  --page: #eeeeec;
+  --surface: #ffffff;
+  --text: #2e3436;
+  --muted: #888a85;
+  --border: #babdb6;
+  --table-header: #d3d7cf;
+  --row-hover: #eeeeec;
+  --accent: #3465a4;
+  --success: #4e9a06;
+  --error: #cc0000;
+  --processing: #f57900;
+  --backdrop: rgba(46, 52, 54, 0.4);
+}
+
+[data-theme="dark"] {
+  --page: #2e3436;
+  --surface: #555753;
+  --text: #eeeeec;
+  --muted: #babdb6;
+  --border: #888a85;
+  --table-header: #63665f;
+  --row-hover: rgba(136, 138, 133, 0.3);
+  --accent: #729fcf;
+  --success: #8ae234;
+  --error: #ef2929;
+  --processing: #fcaf3e;
+  --backdrop: rgba(0, 0, 0, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: var(--page);
+  color: var(--text);
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.theme-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.theme-selector select {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.25rem 0.5rem;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+/* --- Submission form --- */
+.submission-form {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.file-list {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+}
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.file-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 6rem;
+  color: var(--muted);
+}
+
+.file-status .ok {
+  color: var(--success);
+  font-weight: bold;
+}
+
+.file-status .err {
+  color: var(--error);
+  font-weight: bold;
+}
+
+.retry-btn,
+.trash-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  color: var(--text);
+  padding: 0 0.25rem;
+}
+
+.retry-btn {
+  color: var(--accent);
+  font-weight: bold;
+}
+
+.retry-btn:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.form-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.choose-files {
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+.submit-btn {
+  width: 200px;
+  height: 50px;
+  background: var(--accent);
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.submit-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.spinner {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid var(--muted);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- Requests table --- */
+.requests-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.requests-table th,
+.requests-table td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.requests-table thead th {
+  background: var(--table-header);
+}
+
+.requests-table tbody tr:hover {
+  background: var(--row-hover);
+}
+
+.status {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-new {
+  color: var(--accent);
+}
+
+.status-processing {
+  color: var(--processing);
+}
+
+.status-done {
+  color: var(--success);
+}
+
+.status-error {
+  color: var(--error);
+}
+
+.actions {
+  white-space: nowrap;
+}
+
+.icon-btn {
+  width: 48px;
+  height: 48px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--accent);
+  vertical-align: middle;
+}
+
+.delete-btn {
+  color: var(--error);
+}
+
+/* --- Result modal --- */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--backdrop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-panel {
+  position: relative;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 8px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  min-width: 80vw;
+  min-height: 80vh;
+  max-width: 96vw;
+  max-height: 96vh;
+  padding: 2.5rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.75rem;
+  background: none;
+  border: none;
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.modal-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.modal-content.single-figure {
+  display: block;
+}
+
+.modal-content.multi-figure {
+  display: grid;
+  gap: 1rem;
+}
+
+.modal-content.error-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.figure-cell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.figure-header {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.figure-plot {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.error-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+
+/* --- Delete dialog --- */
+.delete-dialog {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 1.25rem;
+}
+
+.delete-dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.dialog-buttons button {
+  padding: 0.4rem 1.2rem;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.dialog-buttons button#delete-yes {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
