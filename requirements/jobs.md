@@ -4,7 +4,7 @@ This document defines how textbook-project organizes job-type computations: the 
 
 # Job architecture
 
-Each job type is implemented (in workhorse) as a separate class named accordingly (e.g. `FourierTransform` for `type: fourier_transform`). The classes live in `services/workhorse/app/jobs/` — one file per class, imported once on application startup into a `JOB_CLASSES: dict[str, type]` registry that mirrors the `SCHEMAS` registry from `_shared/schemas/` (see *Validation contract* below).
+Each job type is implemented (in workhorse) as a separate class named accordingly (e.g. `FourierTransform` for `type: fourier_transform`). The classes live in `services/workhorse/jobs/` — one file per class, imported once on application startup into a `JOB_CLASSES: dict[str, type]` registry that mirrors the `SCHEMAS` registry from `project_library/schemas/` (see *Validation contract* below).
 
 Workhorse's per-row processing loop:
 
@@ -51,12 +51,12 @@ When `status == 'error'`, `result` is instead `{"error": "<description>"}` (no `
 
 # Validation contract
 
-Gate must validate inbound YAML/JSON; workhorse must re-validate the same input when it reads the row from the database. To prevent drift between the two, the per-job-type schema lives in **one** place: `services/_shared/schemas/`. Both services consume it from there.
+Gate must validate inbound YAML/JSON; workhorse must re-validate the same input when it reads the row from the database. To prevent drift between the two, the per-job-type schema lives in **one** place: `services/project_library/schemas/`. Both services consume it from there.
 
 ## Layout
 
 ```
-services/_shared/schemas/
+services/project_library/schemas/
   __init__.py                # exports ValidationError, parse_into, SCHEMAS, JobBase
   _base.py                   # JobBase: cross-type fields (name, max_processing_time)
   complex_exponent.py        # ComplexExponentSchema (inherits JobBase)
@@ -76,7 +76,7 @@ Why dataclasses + `__post_init__`:
 
 ## Cross-type fields: `JobBase`
 
-Fields that exist on **every** job type — `name` and `max_processing_time` — live on a shared `JobBase` `@dataclass` in `services/_shared/schemas/_base.py`. Every concrete `*Schema` inherits from `JobBase`, and its `__post_init__` calls `super().__post_init__()` first so the cross-type rules apply uniformly before the per-type rules run.
+Fields that exist on **every** job type — `name` and `max_processing_time` — live on a shared `JobBase` `@dataclass` in `services/project_library/schemas/_base.py`. Every concrete `*Schema` inherits from `JobBase`, and its `__post_init__` calls `super().__post_init__()` first so the cross-type rules apply uniformly before the per-type rules run.
 
 `name` rules:
 
@@ -95,13 +95,13 @@ Fields that exist on **every** job type — `name` and `max_processing_time` —
 
 ## Helper function and error class
 
-A single helper in `_shared/schemas/__init__.py` consolidates the "tolerant reader" behavior:
+A single helper in `project_library/schemas/__init__.py` consolidates the "tolerant reader" behavior:
 
 ```python
 from dataclasses import fields
 
 class ValidationError(ValueError):
-    """Raised by any _shared/schemas validator. Gate maps this to 400."""
+    """Raised by any project_library/schemas validator. Gate maps this to 400."""
 
 def parse_into(cls, data: dict):
     """Construct a schema dataclass from a dict, ignoring unknown keys."""
@@ -123,7 +123,7 @@ Tolerant-reader behavior:
 ## Registry
 
 ```python
-# _shared/schemas/__init__.py (continued)
+# project_library/schemas/__init__.py (continued)
 from .complex_exponent import ComplexExponentSchema
 from .fourier_transform import FourierTransformSchema
 
@@ -136,7 +136,7 @@ SCHEMAS: dict[str, type] = {
 ## How gate consumes it
 
 ```python
-from _shared.schemas import SCHEMAS, ValidationError, parse_into
+from project_library.schemas import SCHEMAS, ValidationError, parse_into
 
 try:
     schema_cls = SCHEMAS[payload.get("type")]
@@ -152,7 +152,7 @@ except ValidationError as e:
 ## How workhorse consumes it
 
 ```python
-from _shared.schemas import SCHEMAS, ValidationError, parse_into
+from project_library.schemas import SCHEMAS, ValidationError, parse_into
 
 raw_input = json.loads(row["input"])
 schema_cls = SCHEMAS[row["type"]]
@@ -175,6 +175,8 @@ Gate validates synchronously at submit time so the user gets immediate `400` fee
 * pure defense in depth: the cost of re-running validators is microseconds, the cost of an invalid input reaching `compute()` is a hard crash without a clean error.
 
 A re-validation failure in workhorse counts toward the existing `workhorse_messages_processed_total{outcome="error"}` metric (see [`observability.md`](./observability.md)). It does NOT get a dedicated counter — if it ever becomes common, the existing counter will surface it, and the per-row `ERROR` log line will name the failing rule.
+
+Workhorse emits its validation log lines under the logger name `workhorse.validate.<type>` (e.g. `workhorse.validate.fourier_transform`), mirroring gate's `gate.validators.<type>` convention.
 
 # Job types
 

@@ -16,14 +16,13 @@ This document is the **entry point**. Every other file in `requirements/` owns a
 | [`database_schema.md`](./database_schema.md) | Postgres schema: the `data` table (columns and notes), the `idx_data_received_at_desc` index, the pgmq `new` queue. |
 | [`workflows.md`](./workflows.md) | End-to-end request lifecycle, partitioned by actor: browser submission UI, browser requests table, reception's server-side proxy, gate, workhorse (main loop + effective timeout + graceful shutdown), housekeeper, result popup rendering. |
 | [`http_api.md`](./http_api.md) | Reception's browser-facing endpoints (`/`, `/static/*`, `/api/data`, `/api/data/{id}/result`, `/api/data/{id}`, `/api/submit`) and gate's internal `PUT /submit`. |
-| [`jobs.md`](./jobs.md) | Job architecture (workhorse class interface, `JOB_CLASSES` registry), the result document format, the validation contract (`_shared/schemas/`, `parse_into`, `ValidationError`), and per-job-type specifications for `complex_exponent` and `fourier_transform`. |
+| [`jobs.md`](./jobs.md) | Job architecture (workhorse class interface, `JOB_CLASSES` registry), the result document format, the validation contract (`project_library/schemas/`, `parse_into`, `ValidationError`), and per-job-type specifications for `complex_exponent` and `fourier_transform`. |
 | [`configuration.md`](./configuration.md) | Environment-variable inventory: shared vars (`PG_DSN`, `HTTP_LISTEN_PORT`, `LOG_FORMAT`, `LOG_LEVEL`, `CLIENT_MAX_BODY_SIZE`, `PG_POOL_MIN_SIZE`, `PG_POOL_MAX_SIZE`) and per-service vars (migrator retry, workhorse polling/timeout/vt-margin, housekeeper retention, reception polling). |
 | [`dependencies.md`](./dependencies.md) | Python package set per service, JavaScript library set, packaging and import conventions. |
 | [`deployment.md`](./deployment.md) | Per-service replication policy, the two-file compose layout (`docker-compose.yml` + `docker-compose.scale.yml`) that enables scaling `workhorse` beyond a single host-published replica, compose-service settings (restart, depends_on, healthchecks), and Dockerfile conventions. |
 | [`observability.md`](./observability.md) | Correlation-ID propagation, structured logging (`json` and `plain` formats), the per-service metrics surface served from each service's `/metrics` endpoint, and the `/livez` / `/readyz` / `/startupz` health probes. |
 | [`future.md`](./future.md) | Items deliberately out of scope for the current iteration (direct external access to gate, complex-signal support for `fourier_transform`, real liveness/readiness/startup probes, workhorse-shutdown re-queueing, Prometheus + Grafana containers in compose). |
 | [`exercises.md`](./exercises.md) | DevOps learning agenda. **Not part of the spec contract** — a list of practice items the developer wants to work through. |
-| [`open_questions.md`](./open_questions.md) | Pre-implementation questions awaiting answers from the project owner. Will be resolved by writing answers into the appropriate files above. |
 
 ## Mandatory concepts to follow
 
@@ -70,28 +69,41 @@ Despite gate being reachable on the host, the **browser only ever talks to recep
 textbook-project/
   requirements/            # all project specifications (see "Specification file map" above)
   docker-compose.yml
+  docker-compose.scale.yml # opt-in overlay for scaling workhorse (see deployment.md)
+  pyproject.toml           # repo-root ruff config (lint + format); see dependencies.md
   services/
-    _shared/               # Python package shared by gate/workhorse/housekeeper/reception
+    project_library/       # Python package shared by gate/workhorse/housekeeper/reception
                            # (DB helpers, env-var helpers, logging setup, metrics
-                           #  registry, correlation-ID middleware)
+                           #  registry, correlation-ID middleware). Never installed
+                           # standalone; copied into each image at /app/project_library.
+      __init__.py
+      env.py               # typed env-var helpers (PG_DSN, HTTP_LISTEN_PORT, ...)
+      db.py                # asyncpg pool wrapper
+      log.py               # formatters (json + plain), CorrelationIdFilter, setup()
+      correlation.py       # correlation_id_var + correlation_id_middleware
+      metrics.py           # /metrics + health-probe handlers, register_default_routes(app)
+      requirements.in      # direct deps only; no standalone lockfile
       schemas/             # per-job-type dataclass schemas + parse_into helper +
                            # ValidationError. Single source of truth for what each
                            # job-type's YAML/JSON input must look like. Consumed by
                            # both gate (synchronous validation) and workhorse
                            # (re-validation). See jobs.md.
     postgres/              # Dockerfile building postgres:17 + pgmq from source
-    migrator/              # Alembic env, versions/, Dockerfile
-    gate/                  # aiohttp service, app/, Dockerfile, requirements.txt
-    workhorse/             # asyncio loop + aiohttp /metrics, app/, Dockerfile, requirements.txt
-    housekeeper/           # asyncio loop + aiohttp /metrics, app/, Dockerfile, requirements.txt
+    migrator/              # __main__.py retry wrapper, Alembic env, versions/, Dockerfile
+    gate/                  # __main__.py, server.py, handlers.py, db.py, Dockerfile, requirements.{in,txt}
+    workhorse/             # __main__.py, server.py, jobs/, db.py, Dockerfile, requirements.{in,txt}
+    housekeeper/           # __main__.py, server.py, db.py, Dockerfile, requirements.{in,txt}
     reception/
-      app/                 # aiohttp service
+      __main__.py          # aiohttp service entrypoint
+      server.py
+      handlers.py
       static/
         plotly.min.js      # vendored from plotly.js v3.5.1, no CDN
         app.js
         styles.css
       Dockerfile
+      requirements.in
       requirements.txt
 ```
 
-Each service's image is built with the **repository root as Docker build context**, so its Dockerfile can `COPY services/_shared/ /app/_shared/` alongside its own source. No separate Python packaging is involved — `_shared` is imported as a top-level package within each image.
+Each service's image is built with the **repository root as Docker build context**. Each Dockerfile copies the service source to `/app` (`COPY services/<svc> /app`) and the shared library to `/app/project_library` (`COPY services/project_library /app/project_library`), with `WORKDIR /app`. The container launches with `CMD ["python", "/app"]`, which loads `/app/__main__.py` as `__main__` and prepends `/app` to `sys.path`, so service code imports the shared library as `from project_library.<module> import ...` with no `PYTHONPATH` modification. No separate Python packaging is involved — `project_library` is imported as a top-level package within each image. Constraint: no service may ship its own `project_library/` subdirectory in its source tree, so the second `COPY` always wins. See [`dependencies.md`](./dependencies.md) *Packaging and import conventions*.

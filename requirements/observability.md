@@ -123,7 +123,7 @@ Reception's response always carries `X-Correlation-ID: <uuid>`, so users (or the
 | Variable | Default | Allowed values | Meaning |
 |---|---|---|---|
 | `LOG_FORMAT` | `json` | `json`, `plain` | Output line shape. See below. |
-| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` | Root logger level. Lines below this level are dropped at emission time. |
+| `LOG_LEVEL` | `INFO` | `TRACE`, `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` | Root logger level. Lines below this level are dropped at emission time. `TRACE` is a project-defined custom level (numeric `5`, below stdlib `DEBUG`=`10`) — see *Custom `TRACE` level* below. |
 
 `LOG_FORMAT=json` is the **production-shaped** setting: one JSON object per line, every event-relevant field a first-class key, ready to be ingested by any structured-log shipper (Loki, Fluent Bit, Elasticsearch, etc.).
 
@@ -200,6 +200,7 @@ docker compose logs --no-log-prefix gate | grep 'WARNING' | grep 'reason=signal_
 
 ## Log levels — when to use what
 
+* **`TRACE`** — project-defined custom level (numeric `5`, below `DEBUG`), registered at startup via `logging.addLevelName(5, "TRACE")`. Reserved for ultra-high-frequency, low-signal events that would drown the logs even at `DEBUG`: successful health-probe responses (`/livez`, `/readyz`, `/startupz` returning `200`) and successful `/metrics` responses. Silenced by default (`LOG_LEVEL=INFO`); set `LOG_LEVEL=TRACE` to surface it. See *Custom `TRACE` level* below.
 * **`DEBUG`** — extra-verbose diagnostic output that is silenced by default. Off-path-of-normal-operation detail. Enable for a single service via env override when actively debugging.
 * **`INFO`** — significant lifecycle events: service startup, submission received, message processed, sweep completed. Default visibility.
 * **`WARNING`** — recoverable abnormality the caller should know about: validation failures, transient connection retries, abandonment recovery. Counts up.
@@ -212,7 +213,7 @@ Per service, the spec mandates at least:
 
 * **Service startup** (`INFO`) — service name, version (if available), DB pool size, listen port, log format, log level.
 * **Service shutdown** (`INFO`) — graceful or not, current in-flight work.
-* **Every HTTP request** (gate, reception) — at the end of the request, `INFO` for 2xx/3xx, `WARNING` for 4xx, `ERROR` for 5xx, with method, path, status, duration in milliseconds.
+* **Every HTTP request** (gate, reception) — at the end of the request, `INFO` for 2xx/3xx, `WARNING` for 4xx, `ERROR` for 5xx, with method, path, status, duration in milliseconds. **Exception:** the health-probe paths (`/livez`, `/readyz`, `/startupz`) and `/metrics` are logged at `TRACE` instead of `INFO` when they return `200`, so the frequent orchestrator/scrape traffic does not drown the logs (see *Custom `TRACE` level* below). For MVP the probes always return `200`, so they always log at `TRACE`; if `/metrics` raises an error it is logged at `ERROR`. Promoting non-`200` probe responses to `WARNING`/`ERROR` is deferred (see [`future.md`](./future.md)).
 * **Every job processed** (workhorse) — `INFO` with row `id`, `type`, outcome (`done`/`error`), duration; if outcome is `error`, also `WARNING` with `reason`.
 * **Every sweep** (housekeeper) — `INFO` with rows deleted, duration.
 * **Every unhandled exception** — `ERROR` with full traceback (use stdlib's `logger.exception(...)` so the traceback is captured automatically).
@@ -221,7 +222,7 @@ Additional logs at the developer's discretion.
 
 ## Formatter implementation: built-in `LogRecord` attribute filter
 
-Both formatters (`json` and `plain`) share a single allowlist of stdlib `LogRecord` built-in attributes to exclude from the emitted output. The allowlist is hard-coded in `services/_shared/log.py` as a module-level frozenset:
+Both formatters (`json` and `plain`) share a single allowlist of stdlib `LogRecord` built-in attributes to exclude from the emitted output. The allowlist is hard-coded in `services/project_library/log.py` as a module-level frozenset:
 
 ```python
 _LOGRECORD_BUILTINS = frozenset({
@@ -235,6 +236,16 @@ _LOGRECORD_BUILTINS = frozenset({
 Formatter logic: any attribute on `record.__dict__` that is **not** in `_LOGRECORD_BUILTINS`, **not** one of the six mandatory JSON keys (`ts`, `level`, `service`, `logger`, `msg`, `correlation_id`), and **not** an underscore-prefixed name is emitted — as a JSON-root key in `json` mode, or as a trailing `key=value` pair in `plain` mode. The `correlation_id` value itself is supplied by the `CorrelationIdFilter` described above (see *ContextVar discipline*).
 
 If a future Python version adds a new `LogRecord` attribute (e.g. `taskName` arrived in 3.12 and is already in the set above), it must be added to `_LOGRECORD_BUILTINS` before upgrading.
+
+The formatters live in `services/project_library/log.py` (formatters + `_LOGRECORD_BUILTINS` + `CorrelationIdFilter` + `setup()`); the correlation-ID middleware and `correlation_id_var` live in a separate `services/project_library/correlation.py` (see [`dependencies.md`](./dependencies.md) *`project_library` module split*).
+
+## Tracebacks: the `exc_info` key
+
+`exc_info` appears in `_LOGRECORD_BUILTINS` (so it is never emitted by the generic extras pass), but the formatter **special-cases** it: when a record carries exception info (e.g. via `logger.exception(...)`), the formatter renders the traceback into a string and surfaces it under a dedicated **`exc_info`** key in `json` mode (a first-class JSON key, **not** appended onto `msg`). In `plain` mode the traceback is appended on following lines as stdlib's default formatter does. This keeps `msg` clean and the traceback independently queryable in structured-log tooling.
+
+## Custom `TRACE` level
+
+The project registers a custom logging level **`TRACE`** with numeric value `5` (below stdlib `DEBUG`=`10`) via `logging.addLevelName(5, "TRACE")`, plus a convenience `logger.trace(...)` helper, set up once in `services/project_library/log.py`. It is a valid `LOG_LEVEL` value (see *Configuration env vars*). Its sole current use is to demote the highest-frequency, lowest-signal access logs — successful health-probe (`/livez`, `/readyz`, `/startupz`) and `/metrics` responses — so they are invisible under the default `LOG_LEVEL=INFO` but recoverable with `LOG_LEVEL=TRACE`.
 
 ---
 
@@ -266,6 +277,8 @@ Posture (c) — every custom service exposes a Prometheus-format `/metrics` endp
 
 `prometheus_client` auto-registers per-process collectors (`process_*`, `python_*`, `python_gc_*`). These appear at `/metrics` without any developer action and are useful for "is this service stuck?" diagnostics. They are part of the contract — do not disable them.
 
+**One registry per process.** Each service uses the default global `prometheus_client.REGISTRY`. For workhorse and housekeeper — which run an HTTP API and a background loop in the **same** process — both halves register against that one shared registry, so a single `/metrics` response exposes complete, aggregated metrics for the web server and the background loop together.
+
 ## Per-service metric set
 
 The following metrics are the **minimum** each service must register. Developers may add more; they may not remove these without updating this document.
@@ -283,7 +296,7 @@ The following metrics are the **minimum** each service must register. Developers
 |---|---|---|---|
 | `workhorse_messages_processed_total` | Counter | `type`, `outcome` | Pgmq messages handled. `outcome` ∈ `success` \| `error`. `success` means the job finished and was finalized as `status='done'`; `error` covers everything else workhorse decided to finalize as `status='error'` (compute raised, `errormsg()` non-empty, asyncio timeout, re-validation failure, etc.). The fine-grained breakdown is left to logs (see *Minimum logging requirements*). |
 | `workhorse_processing_timeouts_total` | Counter | `type` | Dedicated headline counter incremented every time `compute()` raises `asyncio.TimeoutError` (i.e. exceeds the effective `max_processing_time`). Timeouts also contribute to `workhorse_messages_processed_total{outcome="error"}`; this dedicated counter is kept so the "are we hitting our time budgets" question is a one-line query without needing a logs join. |
-| `workhorse_in_flight` | Gauge | `type` | Currently-processing jobs by type. With batch size hard-coded to `1`, this stays at `0` or `1` per replica; the gauge confirms the assumption. |
+| `workhorse_in_flight` | Gauge | — | Whether this replica is currently computing a job. **Unlabelled** — job type is irrelevant; only busy-vs-idle matters. With batch size hard-coded to `1`, it stays at `0` or `1` per replica. Incremented on entering `compute()`, decremented in a `finally` block. |
 
 ### housekeeper
 

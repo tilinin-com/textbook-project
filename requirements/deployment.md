@@ -29,8 +29,35 @@ Production deployments would either drop the host publishing entirely or sit a r
 
 ## Compose service settings
 
-> **TBD.** Pending answers in [`open_questions.md`](./open_questions.md) §3 — `restart:` policy per service, `depends_on:` conditions, postgres healthcheck `interval` / `timeout` / `retries` / `start_period`, `docker-compose.scale.yml` additional overrides (if any).
+### `restart:` policy
+
+| Service | Policy | Rationale |
+|---|---|---|
+| `postgres`, `reception`, `gate`, `workhorse`, `housekeeper` | `unless-stopped` | Long-running services restart on crash but stay down after a deliberate `docker compose stop`. |
+| `migrator` | `on-failure` | The migrator's own retry loop (`MIGRATION_RETRIES_COUNT × MIGRATION_RETRY_INTERVAL`) is the *first* line of defense; compose restart is the *second*. A clean exit 0 must not be restarted. |
+
+### `depends_on:` conditions
+
+* `migrator` depends on `postgres` with `condition: service_healthy`.
+* `gate`, `workhorse`, `housekeeper`, `reception` depend on `migrator` with `condition: service_completed_successfully`, **and** on `postgres` with `condition: service_healthy`.
+* `reception` additionally depends on `gate` with `condition: service_healthy` (reception is the proxy in front of gate).
+
+### Healthchecks
+
+* **postgres** — `pg_isready -U app -d textbookproject` (see [`requirements.md`](./requirements.md) *Service inventory*), with `interval: 5s`, `timeout: 3s`, `retries: 10`, `start_period: 5s`.
+* **Custom services** (gate, workhorse, housekeeper, reception) — hit `GET /livez`; the exact `healthcheck:` block is specified in [`observability.md`](./observability.md) *Health probes*.
+
+### `docker-compose.scale.yml` overlay
+
+The overlay's **only** change is to override `workhorse.ports` to `[]` (see *Compose layout* above). It does not bump `PG_POOL_MAX_SIZE`, drop `container_name`, or alter anything else.
+
+### Workhorse graceful shutdown
+
+The `workhorse` service explicitly declares `stop_signal: SIGTERM` and `stop_grace_period: 20s` (see [`workflows.md`](./workflows.md) *Workhorse → Graceful shutdown*). The other custom services leave the Docker defaults implicit.
 
 ## Dockerfile conventions
 
-> **TBD.** Pending answers in [`open_questions.md`](./open_questions.md) §3 (non-root user) and the build-context rule already established in [`requirements.md`](./requirements.md) *Project layout* (repository root as Docker build context so each Dockerfile can `COPY services/_shared/ /app/_shared/` alongside its own source).
+* **Build context** is the repository root for every image. Each custom-service Dockerfile copies its own source to `/app` (`COPY services/<svc> /app`) and the shared library to `/app/project_library` (`COPY services/project_library /app/project_library`), sets `WORKDIR /app`, and launches with `CMD ["python", "/app"]`. See [`requirements.md`](./requirements.md) *Project layout* and [`dependencies.md`](./dependencies.md) *Packaging and import conventions*.
+* **Base image** for every custom service is `python:3.13-slim-trixie` (see [`requirements.md`](./requirements.md) *Mandatory concepts to follow*).
+* **Dependency install** uses only the per-service lockfile (`pip install -r requirements.txt`); see [`dependencies.md`](./dependencies.md) *Version-pinning strategy*.
+* **User.** Images run as **root** — no `USER appuser` is added in this iteration (deliberate simplification for a learning project).

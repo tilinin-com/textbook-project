@@ -73,3 +73,25 @@ Deferred because:
 * the swap is reversible at any time.
 
 Worth reevaluating if any of: (a) one of the async services becomes measurably event-loop-bound under load, (b) reception starts handling many concurrent SSE/WebSocket connections, or (c) the project's "lightweight" mandate is relaxed.
+
+## Reception frontend polish
+
+A cluster of small, deferred UI improvements (MVP ships the simpler behavior described in [`workflows.md`](./workflows.md)):
+
+* **Theme-aware Plotly figures.** The page has light/dark themes (see [`workflows.md`](./workflows.md) *Browser: theming*), but the Plotly figures themselves do not yet follow the active theme. A future iteration matches each figure's `paper_bgcolor` / `plot_bgcolor` and trace colours to the active light/dark theme.
+* **Surface the `correlation_id` on upload failure.** When a file fails to upload, give the user a way to see its `correlation_id` so they can quote it in a support report (MVP only shows the gate error reason via the cross's `title` tooltip).
+* **Pause `/api/data` polling when it serves no purpose.** Stop polling when `document.hidden === true` (Page Visibility API) and/or when a popup or modal is covering the data-table area; resume on `visibilitychange` / close. MVP polls unconditionally.
+* **Diff-and-reorder table rendering.** Instead of fully re-rendering `<tbody>` on every poll, diff and reorder rows for smoother updates.
+* **Raise static-asset cache TTL.** Reception currently sends `Cache-Control: public, max-age=3600` (1 hour) on `GET /static/*`. Revisit whether a longer TTL (or `immutable`) makes sense for the vendored, rarely-changing assets.
+
+## Smarter health-probe logging
+
+The current iteration logs successful probe (`/livez`, `/readyz`, `/startupz`) and `/metrics` responses at `TRACE` and always returns `200` (see [`observability.md`](./observability.md)). Once the probes do real work (see *Real liveness / readiness / startup checks* above), non-`200` probe responses and errors serving them should be promoted to `WARNING` / `ERROR` as appropriate, rather than staying at `TRACE`.
+
+## Testing and CI
+
+No automated tests or CI run in the current iteration (see [`dependencies.md`](./dependencies.md) and the project's MVP scope). Deferred:
+
+* **Jenkinsfiles** for all microservices (build/lint/package pipelines).
+* **Unit tests** — schema validations, data-processing (`compute()` math) per job type, and housekeeper database cleanups.
+* **Integration tests** using **Playwright** for full user-experience tests driven through reception's UI.

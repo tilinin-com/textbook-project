@@ -26,11 +26,21 @@ The general workflow above is identical for every job type. What differs across 
 
 User opens reception in a browser. The page contains a files submission form with a `50×200` px submit button to the right of the file-input area. This is where the user may choose one or more files for uploading into the application. The content of each file represents one "data-processing" request. We may queue multiple files (thus queueing multiple data-processing requests) at once.
 
-User picks local YAML files and submits them. Files are uploaded **sequentially** (one at a time) in the order they appear in the form. For each file, the browser sends the raw bytes as the request body via `fetch('/api/submit', { method: 'PUT', body: file, headers: { 'Content-Type': 'application/x-yaml' } })`.
+### Form lifecycle
 
-Per-file behavior:
+The submission UI lives **entirely inside the submission-form area** — there is no separate upload region and no toast stack. Its states:
 
-* **Automatic retry cycle:** 3 total attempts (1 initial + 2 automatic retries), with a fixed `3000 ms` delay between attempts — **no** exponential back-off. Retryable conditions are network errors (`fetch` rejects — DNS failure, connection refused, offline) and `5xx` responses from reception. Any `4xx` response is **terminal** (no retry); the error body returned by gate (`{"error": "..."}`) is captured for display on hover.
+* **Initial state** — no files chosen. The form shows a **"choose files"** affordance, with the `50×200` px **Submit** button on the right.
+* **Choosing files** — clicking "choose files" opens the native file dialog (one or many files, no count limit). On confirm, the selected files appear as a list inside the form. Each row shows the file name with a **trashbin** (`\U0001f5d1`) control on the right to remove that candidate before submitting. The **"choose files"** affordance stays at the bottom of the list so the user can add more files.
+* **After Submit** — all trashbin controls and the "choose files" affordance disappear, and the files upload **one at a time** in list order (see *Per-file behavior*). Each row's status icon renders **immediately to the right of the file name**.
+* **After the batch finishes** (every file ended in success or failure) — the **Submit** button becomes an **Upload more files** button. The user may click the manual-retry control (`\u21bb`) on any failed row and/or click **Upload more files**.
+* **Upload more files** — resets the form to the initial state (empty list, "choose files" affordance back, button reverts to **Submit**) and immediately opens the file dialog — equivalent to a fresh page load followed by choosing files. The page does **not** auto-clear the previous list until this reset happens.
+
+### Per-file behavior
+
+Files are uploaded **sequentially** (one at a time) in the order they appear in the form. For each file, the browser sends the raw bytes as the request body via `fetch('/api/submit', { method: 'PUT', body: file, headers: { 'Content-Type': 'application/x-yaml' } })`.
+
+* **Automatic retry cycle:** 3 total attempts (1 initial + 2 automatic retries), with a fixed `3000 ms` delay between attempts — **no** exponential back-off. Retryable conditions are network errors (`fetch` rejects — DNS failure, connection refused, offline) and `5xx` responses from reception. Any `4xx` response is **terminal** (no retry); the error body returned by gate (`{"error": "..."}`) is captured for display on hover. The captured reason is surfaced via the standard `title="..."` attribute on the red failure cross — a plain browser tooltip, no custom JS tooltip (MVP). Exposing the failed submission's `correlation_id` to the user is deferred (see [`future.md`](./future.md)).
 * **Visual state per file** in the upload list:
 
   | State | Display |
@@ -57,19 +67,40 @@ Below the input elements, the page renders a table listing previous data-process
   * **"view result"** — clickable unicode symbol `\u2197` of size `48×48` px on every row. Appears when status is `done` or `error`.
   * **"delete"** — clickable unicode symbol `\u1f5d1` of size `48×48` px on every row. Clicking it opens a small yes/no confirmation dialog with "Yes" pre-focused so that pressing Enter confirms (and Escape, the backdrop, or "No" cancels); on confirmation the browser issues `DELETE /api/data/{id}` and refreshes the table. This is NOT shown when `status='processing'`; for `new`, `done`, `error` statuses the control element IS displayed. In other words — a row cannot be deleted while workhorse does data processing; all other states allow deletion.
 
-Reception's frontend periodically (`RECEPTION_REFRESH_INTERVAL_MS`) fetches `GET /api/data` and re-renders the table.
+Reception's frontend periodically (`RECEPTION_REFRESH_INTERVAL_MS`) fetches `GET /api/data` and **fully re-renders** the `<tbody>` from scratch on each poll (the table is bounded to ~`MAX_DATA_COUNT` rows by housekeeper, so a full re-render is cheap). For MVP, polling continues unconditionally — it does **not** pause when the tab is hidden, nor while the result popup or the delete-confirmation dialog is open. Pausing polling while hidden/covered, and diffing rows instead of full re-render, are deferred (see [`future.md`](./future.md)).
+
+## Browser: theming
+
+Styling is hand-written `styles.css` (no CSS framework — see [`dependencies.md`](./dependencies.md)). The colour system is the **Tango** palette, exposed through CSS custom properties with both a light and a dark theme. The base font is `system-ui, sans-serif`.
+
+**Theme selector (required):** a drop-down in the **top-right corner** of the page with three modes — `system` (auto, follow `prefers-color-scheme`), `light` (forced), `dark` (forced). The default when no cookie is present is `system`. The choice is persisted in a **session cookie** (`theme=system|light|dark`): it survives page reloads but is lost when cookies are cleared. JS resolves `system` via `matchMedia('(prefers-color-scheme: dark)')` and applies `data-theme="light"|"dark"` on `<html>`; the CSS tokens live under `[data-theme="light"]` / `[data-theme="dark"]`.
+
+**Light theme tokens:** page `#eeeeec`, surface `#ffffff`, text `#2e3436`, muted `#888a85`, border `#babdb6`, table header `#d3d7cf`, row hover `#eeeeec`, accent (links/focus) `#3465a4`, success `#4e9a06`, error `#cc0000`, processing `#f57900`, dialog backdrop `rgba(46, 52, 54, 0.4)`.
+
+**Dark theme tokens:** page `#2e3436`, surface `#555753`, text `#eeeeec`, muted `#babdb6`, border `#888a85`, table header `#63665f`, row hover `rgba(136, 138, 133, 0.3)`, accent `#729fcf`, success `#8ae234`, error `#ef2929`, processing `#fcaf3e`, dialog backdrop `rgba(0, 0, 0, 0.55)`.
+
+Making Plotly figures themselves track the active theme (matching `paper_bgcolor` / `plot_bgcolor` and trace colours) is deferred (see [`future.md`](./future.md)).
 
 ## Reception (server-side proxy)
 
 Reception forwards the request body unchanged to gate via `PUT /submit`, preserving the `Content-Type` header. Reception is the only entry point exposed to the browser.
 
+* **Client.** A single shared `aiohttp.ClientSession`, stored on `app["gate_client"]`, is created at startup and closed at shutdown — not re-created per request.
+* **Body handling.** Reception **buffers** the request body before forwarding (simpler; `CLIENT_MAX_BODY_SIZE` is 16 MiB), rather than streaming it.
+* **Timeout.** The gate call uses `ClientTimeout(total=20)` so reception never hangs indefinitely on a wedged gate.
+* **Gate unreachable.** On a network error from `ClientSession.put` (gate down, connection refused, timeout), reception returns `502 {"error": "gate unreachable"}` **immediately** — no server-side retries (the browser already runs its own 3-attempt cycle).
+* On any non-error response from gate, reception returns gate's response **verbatim** (status + body).
+
 ## Gate
 
 On receiving the request, gate:
 
-* validates the YAML (known `type`; all required fields present and well-typed; `max_processing_time`, if present, is a positive number with no upper bound — see [`jobs.md`](./jobs.md) *Validation contract*);
+* **dispatches on `Content-Type`** (strict — no fallback parsing): `application/x-yaml` → parse as YAML; `application/json` → parse as JSON. For a missing, empty, or any other `Content-Type`, gate responds `400 {"error": "unsupported content-type"}`;
+* parses YAML with `yaml.safe_load` (no aliases, Python tags, or arbitrary object construction). If the parsed document's root is **not a mapping** (e.g. a bare list or scalar at the root), gate responds `400 {"error": "yaml root must be a mapping"}`;
+* validates the parsed document (known `type`; all required fields present and well-typed; `max_processing_time`, if present, is a positive number with no upper bound — see [`jobs.md`](./jobs.md) *Validation contract*);
+* serializes the validated payload to **minified JSON** for storage via `json.dumps(payload, separators=(",", ":"), ensure_ascii=False)` (`ensure_ascii=False` keeps Cyrillic / emoji `name` fields legible in the DB and in result JSON);
 * in a **single database transaction**:
-  * `INSERT INTO data (received_at, processing_start, processing_stop, input, name, type, status, result) VALUES (now(), NULL, NULL, <minified_json>, <name>, <type>, 'new', NULL) RETURNING id`,
+  * `INSERT INTO data (received_at, processing_start, processing_stop, input, name, type, status, result, correlation_id) VALUES (now(), NULL, NULL, <minified_json>, <name>, <type>, 'new', NULL, <correlation_id>) RETURNING id` — gate always supplies `correlation_id` (sourced from `correlation_id_var`), since the column is `not null` with no DB default (see [`database_schema.md`](./database_schema.md));
   * `pgmq.send('new', to_jsonb(<returned_id>))`.
 * The row and the queue message either both appear or neither does.
 
@@ -122,13 +153,13 @@ Rows with `processing_stop IS NULL` (status `new` or `processing`) are never del
 
 Clicking "view result" in the requests table:
 
-* opens a **modal popup** (centered `DIV` over a semi-transparent backdrop) and issues `GET /api/data/{id}/result`. Only one popup is open at a time; opening another closes the previous. The popup is closed by any of: pressing `Esc`, clicking the backdrop outside the popup, or clicking the explicit `×` close button in the popup corner;
-* the popup container is sized in CSS using viewport units (e.g. `width: 90vw; height: 85vh`) so it adapts to screen size.
+* opens a **hand-rolled modal** — an overlay `<div>` (semi-transparent backdrop) plus a centered popup-panel `<div>`, **not** the native `<dialog>` element — and issues `GET /api/data/{id}/result`. Only one popup is open at a time; opening another closes the previous. The popup is closed by any of: pressing `Esc`, clicking the backdrop outside the panel, or clicking the explicit `×` close button in the panel's top-right corner — the same interaction model as a typical image-gallery modal;
+* the popup panel is sized responsively in CSS so that at all times it covers **at least 80%** of both the viewport width and height (`min-width: 80vw; min-height: 80vh` or equivalent), adapting as the viewport resizes.
 
 ### Success popups (`status == 'done'`)
 
 * if `result.figures.length === 1`: render the single figure occupying the full popup interior, calling `Plotly.newPlot(div, figure.data, figure.layout, { responsive: true })`. The figure's `name` field is **not displayed** in this case (it is still present in the stored JSON).
-* if `result.figures.length > 1`: render the figures **horizontally** in array order (index 0 leftmost), each in an equal-width column inside the popup. Above each figure's plot `<div>`, reception inserts a separate HTML header element (e.g. `<h3>`) carrying the figure's `name`. This header is **not** the Plotly figure's own `layout.title` — workhorse may set that independently if it wants per-figure annotations. One `Plotly.newPlot(div, figure.data, figure.layout, { responsive: true })` call per figure.
+* if `result.figures.length > 1`: render the figures **horizontally** in array order (index 0 leftmost), each in an equal-width column inside the popup. Use a CSS grid with `grid-template-columns: 1fr 1fr` (one column per figure) and `min-height: 0` per cell so the plots fill the available height. Above each figure's plot `<div>`, reception inserts a separate HTML header element (e.g. `<h3>`) carrying the figure's `name`. This header is **not** the Plotly figure's own `layout.title` — workhorse may set that independently if it wants per-figure annotations. One `Plotly.newPlot(div, figure.data, figure.layout, { responsive: true })` call per figure.
 * the `responsive: true` flag makes each chart resize live as the popup/window resizes.
 
 ### Error popups (`status == 'error'`)
