@@ -106,16 +106,17 @@ services:
     build:
       context: .
       dockerfile: services/workhorse/Dockerfile
+    container_name: textbook-workhorse
     environment:
       PG_DSN: postgresql://app:app@postgres:5432/textbookproject
       HTTP_LISTEN_PORT: "5000"
       LOG_FORMAT: json
-      LOG_LEVEL: INFO
+      LOG_LEVEL: DEBUG
       PG_POOL_MIN_SIZE: "1"
       PG_POOL_MAX_SIZE: "10"
       WORKHORSE_POLL_INTERVAL: "3"
-      WORKHORSE_DEFAULT_PROCESSING_TIMEOUT: "60"
-      WORKHORSE_VT_MARGIN: "10"
+      WORKHORSE_DEFAULT_PROCESSING_TIMEOUT: "5"
+      WORKHORSE_VT_MARGIN: "2"
     ports:
       - "8003:5000"
     depends_on:
@@ -125,7 +126,7 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
     stop_signal: SIGTERM
-    stop_grace_period: 20s
+    stop_grace_period: 10s
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:5000/livez', timeout=2); sys.exit(0)"]
       interval: 5s
