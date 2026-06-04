@@ -6,6 +6,7 @@ volumes:
 
 services:
   postgres:
+    image: docker.h.tilinin.com:5000/textbook-project/postgres:latest
     build:
       context: .
       dockerfile: services/postgres/Dockerfile
@@ -27,6 +28,7 @@ services:
       start_period: 5s
 
   migrator:
+    image: docker.h.tilinin.com:5000/textbook-project/migrator:latest
     build:
       context: .
       dockerfile: services/migrator/Dockerfile
@@ -43,6 +45,7 @@ services:
     restart: on-failure
 
   gate:
+    image: docker.h.tilinin.com:5000/textbook-project/gate:latest
     build:
       context: .
       dockerfile: services/gate/Dockerfile
@@ -71,6 +74,7 @@ services:
       start_period: 5s
 
   housekeeper:
+    image: docker.h.tilinin.com:5000/textbook-project/housekeeper:latest
     build:
       context: .
       dockerfile: services/housekeeper/Dockerfile
@@ -103,6 +107,7 @@ services:
   workhorse:
     # No container_name: workhorse must remain scalable (docker-compose.scale.yml).
     # A fixed container name would force a unique-name collision under --scale.
+    image: docker.h.tilinin.com:5000/textbook-project/workhorse:latest
     build:
       context: .
       dockerfile: services/workhorse/Dockerfile
@@ -135,6 +140,7 @@ services:
       start_period: 5s
 
   reception:
+    image: docker.h.tilinin.com:5000/textbook-project/reception:latest
     build:
       context: .
       dockerfile: services/reception/Dockerfile
