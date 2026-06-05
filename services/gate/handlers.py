@@ -10,6 +10,8 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+import time
+import asyncio
 
 import db
 import yaml
@@ -47,8 +49,10 @@ async def submit(request: web.Request) -> web.Response:
     body = await request.read()
 
     if content_type in _YAML_TYPES:
+        logger.debug("payload is YAML")
         loader = yaml.safe_load
     elif content_type in _JSON_TYPES:
+        logger.debug("payload is JSON")
         loader = json.loads
     else:
         logger.warning(
@@ -61,12 +65,17 @@ async def submit(request: web.Request) -> web.Response:
             message="unsupported content-type",
         )
 
+    start_time = time.monotonic()
     try:
-        parsed = loader(body)
+        logger.debug("parsing payload started")
+        parsed = await asyncio.to_thread(loader, body)
+        duration = round(time.monotonic() - start_time, 2)
+        logger.debug(f"parsing payload finished in {duration} seconds")
     except (yaml.YAMLError, json.JSONDecodeError, ValueError) as exc:
+        duration = round(time.monotonic() - start_time, 2)
         logger.warning(
             "rejected submission: malformed payload",
-            extra={"reason": "malformed", "error": str(exc), "http_status": 400},
+            extra={"reason": "malformed", "error": str(exc), "http_status": 400, "duration": duration},
         )
         return _reject(
             type_label=_UNKNOWN,
