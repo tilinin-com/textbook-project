@@ -1,0 +1,49 @@
+#!/bin/bash -
+# This requires `apt-get install curl jq`
+TEXTBOOK_GATE_URL=${TEXTBOOK_GATE_URL:-http://localhost:8001}
+
+usage() {
+  echo "Usage: $0 <command> <arguments>"
+  echo "Commands:"
+  echo "  submit [-j|-y] <file1> <file2> ..."
+  echo "  help"
+}
+
+[[ "${1}" != "help" ]] || { usage ; exit 0 ; }
+
+case "${1}" in
+  submit)
+    shift
+    case "${1}" in
+      -j) content_type="application/json" ; shift ;;
+      -y) content_type="application/yaml" ; shift ;;
+      *) content_type="application/yaml" ;;
+    esac
+    echo "Content-Type: ${content_type}" >&2
+    for file in "${@}"; do
+      [[ -f "${file}" ]] || { echo "File not found: ${file}" >&2 ; exit 1 ; }
+      echo "Submitting file: ${file}" >&2
+      t_start=$(date +%s)
+      resp="$(curl \
+        -L -Ss --fail --retry 5 --retry-delay 5 --connect-timeout 5 -m 120 \
+        -X PUT -H "Content-Type: ${content_type}" --data-binary "@${file}" "${TEXTBOOK_GATE_URL}/submit")" &&
+        (echo "${resp}" | jq -e .id > /dev/null) ||
+        {
+          echo "Failed to submit file: ${file}" >&2
+          echo "API response: ${resp}" >&2
+          exit 1
+        }
+        id="$(echo "${resp}" | jq -r .id)"
+        echo "OK, $(($(date +%s) - t_start))s, id: ${id}"
+    done
+    ;;
+  help)
+    usage
+    exit 0
+    ;;
+  *)
+    echo "Unknown command: ${1}"
+    usage
+    exit 1
+    ;;
+esac

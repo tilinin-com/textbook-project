@@ -57,7 +57,7 @@ const chooseBtn = document.getElementById("choose-files");
 const submitBtn = document.getElementById("submit-btn");
 const fileInput = document.getElementById("file-input");
 
-const AUTO_ATTEMPTS = 3;
+const AUTO_ATTEMPTS = 1;
 const RETRY_DELAY_MS = 3000;
 
 let candidates = [];

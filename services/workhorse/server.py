@@ -83,6 +83,7 @@ class Worker:
     async def _handle(self, message) -> None:
         msg_id = message["msg_id"]
         data_id = int(message["message"])
+        logger.debug("new message", extra={"msg_id": msg_id, "data_id": data_id})
         row = await db.get_row(self.pool, data_id)
 
         if row is None:
@@ -101,28 +102,32 @@ class Worker:
                 await db.delete_message(self.pool, msg_id)
                 return
             if status == "processing":
-                await self._recover_abandoned(data_id, row["type"])
+                await self._abandon_after_visibility_timeout(data_id, row["type"])
                 await db.delete_message(self.pool, msg_id)
                 return
+            IN_FLIGHT.inc()
             await self._process_new(msg_id, data_id, row)
+            IN_FLIGHT.dec()
         finally:
             correlation_id_var.reset(token)
 
-    async def _recover_abandoned(self, data_id: int, type_: str) -> None:
+    async def _abandon_after_visibility_timeout(self, data_id: int, type_: str) -> None:
         if await db.mark_abandoned(self.pool, data_id):
             logger.warning(
-                "recovered abandoned row after visibility timeout",
+                "abandoning row after visibility timeout",
                 extra={"data_id": data_id, "type": type_, "reason": "abandoned_after_timeout"},
             )
             MESSAGES.labels(type=type_, outcome="error").inc()
 
     async def _process_new(self, msg_id: int, data_id: int, row) -> None:
-        type_ = row["type"]
+
         if not await db.mark_processing(self.pool, data_id):
             logger.info("row no longer 'new'; dropping message", extra={"data_id": data_id})
             await db.delete_message(self.pool, msg_id)
             return
 
+        type_ = row["type"]
+        logger.debug("processing new row", extra={"data_id": data_id, "type": type_})
         schema_cls = SCHEMAS.get(type_)
         if schema_cls is None:
             result = {"error": f"unknown type: {type_}"}
@@ -140,30 +145,32 @@ class Worker:
             await self._finalize(msg_id, data_id, type_, "error", {"error": str(exc)})
             return
 
-        effective = (
-            params.max_processing_time
-            if params.max_processing_time is not None
-            else env.WORKHORSE_DEFAULT_PROCESSING_TIMEOUT
-        )
-        if effective != env.WORKHORSE_DEFAULT_PROCESSING_TIMEOUT:
-            vt = max(1, int(math.ceil(effective + env.WORKHORSE_VT_MARGIN)))
+        max_processing_time = env.WORKHORSE_DEFAULT_PROCESSING_TIMEOUT
+        if params.max_processing_time is not None:
+            max_processing_time = params.max_processing_time
+            vt = max(1, int(math.ceil(max_processing_time + env.WORKHORSE_VT_MARGIN)))
+            logger.debug("max_processing_time and vt recalculated", extra={"max_processing_time": max_processing_time, "vt": vt})
             await db.set_vt(self.pool, msg_id, vt)
 
         job = JOB_CLASSES[type_](params)
-        status, result = await self._compute(job, type_, effective)
+        logger.debug("job class name", extra={"job_class_name": type(job).__name__})
+        status, result = await self._compute(job, type_, max_processing_time)
         await self._finalize(msg_id, data_id, type_, status, result)
 
-    async def _compute(self, job, type_: str, effective: float) -> tuple[str, dict]:
-        IN_FLIGHT.inc()
+    async def _compute(self, job, type_: str, max_processing_time: float) -> tuple[str, dict]:
+
         self.compute_task = asyncio.ensure_future(
-            asyncio.wait_for(job.compute(), timeout=effective)
+            asyncio.wait_for(job.compute(), timeout=max_processing_time)
         )
         try:
+            logger.debug("awaiting for computation to complete")
             await self.compute_task
         except (asyncio.TimeoutError, TimeoutError):
+            logger.debug("computation timed out")
             TIMEOUTS.labels(type=type_).inc()
-            return "error", {"error": f"computation exceeded max_processing_time of {effective}s"}
+            return "error", {"error": f"computation exceeded max_processing_time of {max_processing_time}s"}
         except asyncio.CancelledError:
+            logger.debug("computation cancelled")
             return "error", {"error": "interrupted by worker shutdown"}
         except Exception as exc:  # noqa: BLE001 - any compute failure becomes a row error
             logger.exception("job computation failed", extra={"type": type_})
@@ -171,10 +178,11 @@ class Worker:
         else:
             errormsg = job.errormsg()
             if errormsg:
+                logger.debug("computation failed", extra={"error": errormsg})
                 return "error", {"error": errormsg}
+            logger.debug("computation completed")
             return "done", job.result()
         finally:
-            IN_FLIGHT.dec()
             self.compute_task = None
 
     async def _finalize(

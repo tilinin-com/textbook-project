@@ -1,6 +1,12 @@
 # textbook-project default stack (single-replica). See requirements/deployment.md.
 # Scale workhorse with the docker-compose.scale.yml overlay.
 
+x-common-environment: &x-common-environment
+  LOG_FORMAT: plain # default is "json"
+  LOG_LEVEL: DEBUG # default is "INFO"
+  # yes, we write password in plain text here, make sure to change this for production usage:
+  PG_DSN: postgresql://app:app@postgres:5432/textbookproject
+
 volumes:
   pgdata: {}
 
@@ -34,9 +40,7 @@ services:
       dockerfile: services/migrator/Dockerfile
     container_name: textbook-migrator
     environment:
-      PG_DSN: postgresql://app:app@postgres:5432/textbookproject
-      LOG_FORMAT: json
-      LOG_LEVEL: INFO
+      <<: *x-common-environment
       MIGRATION_RETRY_INTERVAL: "10"
       MIGRATION_RETRIES_COUNT: "5"
     depends_on:
@@ -51,10 +55,8 @@ services:
       dockerfile: services/gate/Dockerfile
     container_name: textbook-gate
     environment:
-      PG_DSN: postgresql://app:app@postgres:5432/textbookproject
+      <<: *x-common-environment
       HTTP_LISTEN_PORT: "5000"
-      LOG_FORMAT: plain
-      LOG_LEVEL: DEBUG
       CLIENT_MAX_BODY_SIZE: "16777216"
       PG_POOL_MIN_SIZE: "1"
       PG_POOL_MAX_SIZE: "10"
@@ -80,10 +82,8 @@ services:
       dockerfile: services/housekeeper/Dockerfile
     container_name: textbook-housekeeper
     environment:
-      PG_DSN: postgresql://app:app@postgres:5432/textbookproject
+      <<: *x-common-environment
       HTTP_LISTEN_PORT: "5000"
-      LOG_FORMAT: json
-      LOG_LEVEL: INFO
       PG_POOL_MIN_SIZE: "1"
       PG_POOL_MAX_SIZE: "10"
       MAX_DATA_AGE: "3600"
@@ -113,10 +113,8 @@ services:
       dockerfile: services/workhorse/Dockerfile
     container_name: textbook-workhorse
     environment:
-      PG_DSN: postgresql://app:app@postgres:5432/textbookproject
+      <<: *x-common-environment
       HTTP_LISTEN_PORT: "5000"
-      LOG_FORMAT: json
-      LOG_LEVEL: DEBUG
       PG_POOL_MIN_SIZE: "1"
       PG_POOL_MAX_SIZE: "10"
       WORKHORSE_POLL_INTERVAL: "3"
@@ -146,11 +144,9 @@ services:
       dockerfile: services/reception/Dockerfile
     container_name: textbook-reception
     environment:
-      PG_DSN: postgresql://app:app@postgres:5432/textbookproject
+      <<: *x-common-environment
       GATE_URL: http://gate:5000
       HTTP_LISTEN_PORT: "5000"
-      LOG_FORMAT: json
-      LOG_LEVEL: INFO
       CLIENT_MAX_BODY_SIZE: "16777216"
       PG_POOL_MIN_SIZE: "1"
       PG_POOL_MAX_SIZE: "10"
