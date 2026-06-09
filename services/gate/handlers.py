@@ -7,18 +7,19 @@ requirements/http_api.md *Gate HTTP API*.
 
 from __future__ import annotations
 
-import orjson as json
-import logging
-import uuid
-import time
 import asyncio
+import logging
+import time
+import uuid
+
+from aiohttp import web
+import orjson as json
+from prometheus_client import Counter
+import yaml
 
 import db
-import yaml
-from aiohttp import web
 from project_library.correlation import correlation_id_var
 from project_library.schemas import SCHEMAS, ValidationError, parse_into
-from prometheus_client import Counter
 
 logger = logging.getLogger("gate")
 
@@ -75,7 +76,12 @@ async def submit(request: web.Request) -> web.Response:
         duration = round(time.monotonic() - start_time, 2)
         logger.warning(
             "rejected submission: malformed payload",
-            extra={"reason": "malformed", "error": str(exc), "http_status": 400, "duration": duration},
+            extra={
+                "reason": "malformed",
+                "error": str(exc),
+                "http_status": 400,
+                "duration": duration,
+            },
         )
         return _reject(
             type_label=_UNKNOWN,

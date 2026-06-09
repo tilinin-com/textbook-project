@@ -150,7 +150,10 @@ class Worker:
         if params.max_processing_time is not None:
             max_processing_time = params.max_processing_time
             vt = max(1, int(math.ceil(max_processing_time + env.WORKHORSE_VT_MARGIN)))
-            logger.debug("max_processing_time and vt recalculated", extra={"max_processing_time": max_processing_time, "vt": vt})
+            logger.debug(
+                "max_processing_time and vt recalculated",
+                extra={"max_processing_time": max_processing_time, "vt": vt},
+            )
             await db.set_vt(self.pool, msg_id, vt)
 
         job = JOB_CLASSES[type_](params)
@@ -169,7 +172,9 @@ class Worker:
         except (asyncio.TimeoutError, TimeoutError):
             logger.debug("computation timed out")
             TIMEOUTS.labels(type=type_).inc()
-            return "error", {"error": f"computation exceeded max_processing_time of {max_processing_time}s"}
+            return "error", {
+                "error": f"computation exceeded max_processing_time of {max_processing_time}s"
+            }
         except asyncio.CancelledError:
             logger.debug("computation cancelled")
             return "error", {"error": "interrupted by worker shutdown"}

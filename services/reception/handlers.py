@@ -98,7 +98,9 @@ async def get_result(request: web.Request) -> web.Response:
         return web.json_response({"error": "not found"}, status=404)
     if row["status"] in ("new", "processing"):
         return web.json_response({"error": "not finalized"}, status=409)
-    return web.Response(text=row["result"].decode("utf-8"), content_type="application/json", charset="utf-8")
+    return web.Response(
+        text=row["result"].decode("utf-8"), content_type="application/json", charset="utf-8"
+    )
 
 
 async def delete_data(request: web.Request) -> web.Response:

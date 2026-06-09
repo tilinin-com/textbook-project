@@ -1,4 +1,5 @@
 .env
+venv
 *.sw[a-z]
 __pycache__/
 *.pyc
