@@ -384,9 +384,12 @@ function renderFigures(content, figures) {
   content.replaceChildren();
   if (figures.length === 1) {
     content.classList.add("single-figure");
+    const area = document.createElement("div");
+    area.className = "figure-area";
     const plot = document.createElement("div");
     plot.className = "figure-plot";
-    content.appendChild(plot);
+    area.append(plot);
+    content.appendChild(area);
     Plotly.newPlot(plot, figures[0].data, figures[0].layout, { responsive: true });
     return;
   }

@@ -304,7 +304,7 @@ main {
 }
 
 .modal-content.single-figure {
-  display: block;
+  display: grid;
 }
 
 .modal-content.multi-figure {
@@ -316,6 +316,14 @@ main {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+.figure-area {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .figure-cell {

@@ -9,7 +9,7 @@ and requirements/observability.md *Metrics*.
 from __future__ import annotations
 
 import asyncio
-import json
+import orjson
 import logging
 import math
 
@@ -42,6 +42,7 @@ IN_FLIGHT = Gauge(
 )
 
 
+# TODO: remove this function after getting rid of numpy in fft job
 def _json_default(obj: object) -> object:
     if isinstance(obj, np.ndarray):
         return obj.tolist()
@@ -51,7 +52,7 @@ def _json_default(obj: object) -> object:
 
 
 def _dumps(payload: dict) -> str:
-    return json.dumps(payload, separators=(",", ":"), ensure_ascii=False, default=_json_default)
+    return orjson.dumps(payload, default=_json_default)
 
 
 class Worker:
@@ -77,7 +78,9 @@ class Worker:
                 except (asyncio.TimeoutError, TimeoutError):
                     pass
                 continue
+            IN_FLIGHT.inc()
             await self._handle(message)
+            IN_FLIGHT.dec()
         logger.info("worker loop exited")
 
     async def _handle(self, message) -> None:
@@ -105,9 +108,7 @@ class Worker:
                 await self._abandon_after_visibility_timeout(data_id, row["type"])
                 await db.delete_message(self.pool, msg_id)
                 return
-            IN_FLIGHT.inc()
             await self._process_new(msg_id, data_id, row)
-            IN_FLIGHT.dec()
         finally:
             correlation_id_var.reset(token)
 
@@ -136,7 +137,7 @@ class Worker:
 
         validator = logging.getLogger(f"workhorse.validate.{type_}")
         try:
-            params = parse_into(schema_cls, json.loads(row["input"]))
+            params = parse_into(schema_cls, orjson.loads(row["input"]))
         except ValidationError as exc:
             validator.warning(
                 "re-validation failed",
@@ -188,7 +189,9 @@ class Worker:
     async def _finalize(
         self, msg_id: int, data_id: int, type_: str, status: str, result: dict
     ) -> None:
-        applied = await db.finalize(self.pool, data_id, status, _dumps(result))
+        dumped = _dumps(result)
+        logger.debug("result of computation dumped to json")
+        applied = await db.finalize(self.pool, data_id, status, dumped)
         outcome = "success" if status == "done" else "error"
         if applied:
             level = logging.INFO if status == "done" else logging.WARNING

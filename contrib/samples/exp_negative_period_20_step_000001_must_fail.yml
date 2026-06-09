@@ -1,0 +1,10 @@
+type: complex_exponent
+name: Exponent, negative, period 20, step 0.00001, must fail
+magnitude: 7
+shift: "-13-20j"
+frequency: -0.05
+phase: 12
+t_min: -80
+t_max: 100
+t_step: 0.00001
+max_processing_time: 10

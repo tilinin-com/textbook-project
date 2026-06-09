@@ -1,0 +1,10 @@
+type: complex_exponent
+name: Exponent, positive, period 5, step 0.001
+magnitude: 5
+shift: "-5-5j"
+frequency: 0.2
+phase: 0
+t_min: -20
+t_max: 30
+t_step: 0.001
+max_processing_time: 10

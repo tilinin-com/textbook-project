@@ -25,7 +25,7 @@ case "${1}" in
       echo "Submitting file: ${file}" >&2
       t_start=$(date +%s)
       resp="$(curl \
-        -L -Ss --fail --retry 5 --retry-delay 5 --connect-timeout 5 -m 120 \
+        -L -Ss --fail --retry 0 --retry-delay 5 --connect-timeout 5 -m 120 \
         -X PUT -H "Content-Type: ${content_type}" --data-binary "@${file}" "${TEXTBOOK_GATE_URL}/submit")" &&
         (echo "${resp}" | jq -e .id > /dev/null) ||
         {

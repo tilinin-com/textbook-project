@@ -1,2 +1,3 @@
 -r ../project_library/requirements.in
 pyyaml>=6.0,<7
+orjson>=3.11,<4

@@ -4,21 +4,17 @@ A classic, deliberately-iconic microservices playground for infrastructure learn
 (docker-compose, Kubernetes, Prometheus, Grafana, AWS). It evaluates textbook math
 operations (a complex exponent, a Fourier transform) and plots the results with Plotly.
 
-The authoritative specification lives in [`requirements/`](./requirements/) — start at
-[`requirements/requirements.md`](./requirements/requirements.md).
+The authoritative specification for MVP lives in [`mvp/requirements/`](./mvp/requirements/) — start at
+[`mvp/requirements/requirements.md`](./mvp/requirements/requirements.md).
 
 ## Services
 
-In mandatory deployment order: `postgres` -> `migrator` -> `housekeeper` -> `workhorse`
--> `gate` -> `reception`. See `requirements/requirements.md` *Service inventory*.
+In mandatory deployment order:
+`postgres` -> `migrator` -> `housekeeper` -> `workhorse` -> `gate` -> `reception`.
 
 ## Running
 
-All `docker` invocations in this project use the `localhost-tcp` context (see
-`.cursor/skills/docker-context-localhost-tcp`):
-
 ```bash
-export DOCKER_CONTEXT=localhost-tcp
 
 # default single-replica stack; reception UI on http://localhost:8000
 docker compose up --build

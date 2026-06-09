@@ -1,7 +1,7 @@
 """Housekeeper database access: the retention sweep.
 
-Deletes finalized rows older than MAX_DATA_AGE while always retaining the latest
-MAX_DATA_COUNT rows by received_at. Rows with processing_stop IS NULL (status new /
+Deletes finalized rows older than MAX_DATA_AGE or not in the latest MAX_DATA_COUNT rows
+(ordered by received_at). Rows with processing_stop IS NULL (status new /
 processing) are excluded by SQL's NULL comparison semantics — they are never deleted.
 See requirements/workflows.md *Housekeeper*.
 """
@@ -13,7 +13,7 @@ import asyncpg
 _SWEEP_SQL = """
 DELETE FROM data
 WHERE processing_stop < now() - make_interval(secs => $1)
-  AND id NOT IN (
+  OR id NOT IN (
     SELECT id FROM data ORDER BY received_at DESC LIMIT $2
   )
 """

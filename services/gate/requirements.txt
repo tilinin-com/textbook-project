@@ -24,6 +24,8 @@ multidict==6.7.1
     # via
     #   aiohttp
     #   yarl
+orjson==3.11.9
+    # via -r requirements.in
 prometheus-client==0.25.0
     # via -r ../project_library/requirements.in
 propcache==0.5.2

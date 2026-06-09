@@ -7,7 +7,7 @@ requirements/http_api.md *Gate HTTP API*.
 
 from __future__ import annotations
 
-import json
+import orjson as json
 import logging
 import uuid
 import time
@@ -121,7 +121,7 @@ async def submit(request: web.Request) -> web.Response:
             message=str(exc),
         )
 
-    minified = json.dumps(parsed, separators=(",", ":"), ensure_ascii=False)
+    minified = json.dumps(parsed)
     correlation_id = uuid.UUID(correlation_id_var.get())
 
     row_id = await db.insert_and_enqueue(

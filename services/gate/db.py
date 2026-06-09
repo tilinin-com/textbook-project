@@ -23,7 +23,7 @@ RETURNING id
 async def insert_and_enqueue(
     pool: asyncpg.Pool,
     *,
-    input_json: str,
+    input_json: bytes,
     name: str,
     type_: str,
     correlation_id: uuid.UUID,
