@@ -12,10 +12,7 @@ volumes:
 
 services:
   postgres:
-    image: docker.h.tilinin.com:5000/textbook-project/postgres:latest
-    build:
-      context: .
-      dockerfile: services/postgres/Dockerfile
+    image: postgres:18.4-trixie
     container_name: textbook-postgres
     environment:
       POSTGRES_USER: app
@@ -24,7 +21,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "app", "-d", "textbookproject"]

@@ -4,3 +4,4 @@ venv
 __pycache__/
 *.pyc
 services/reception/static/plotly.min.js
+.ruff_cache

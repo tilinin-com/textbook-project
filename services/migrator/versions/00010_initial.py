@@ -9,10 +9,11 @@ the `data` table (see requirements/database_schema.md), the
 via `pgmq.create('new')` (idempotent on its own). The DDL uses
 `IF NOT EXISTS` so a partially-applied revision can be re-run cleanly.
 """
-
 from __future__ import annotations
 
 from alembic import op
+
+from pathlib import Path
 
 revision = "00010"
 down_revision = None
@@ -21,6 +22,19 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # This is pgmq 1.11.1,
+    # see https://github.com/pgmq/pgmq/tree/main/pgmq-extension/sql for versions history.
+
+    try:
+        pgmq_sql_file = Path(__file__).parent.joinpath("00010_pgmq-v1.11.1.sql")
+        with pgmq_sql_file.open() as f:
+            op.execute(f.read())
+    except Exception as e:
+        print(f"Error executing {pgmq_sql_file}: {e}")
+        raise e
+
+    op.execute("SELECT pgmq.create('new')")
+
     op.execute(
         """
         CREATE TABLE IF NOT EXISTS data (
@@ -41,10 +55,9 @@ def upgrade() -> None:
         "CREATE INDEX IF NOT EXISTS idx_data_received_at_desc "
         "ON data (received_at DESC)"
     )
-    op.execute("SELECT pgmq.create('new')")
 
 
 def downgrade() -> None:
-    op.execute("SELECT pgmq.drop_queue('new')")
     op.execute("DROP INDEX IF EXISTS idx_data_received_at_desc")
     op.execute("DROP TABLE IF EXISTS data")
+    op.execute("DROP SCHEMA IF EXISTS pgmq CASCADE")
