@@ -9,20 +9,21 @@ and requirements/observability.md *Metrics*.
 from __future__ import annotations
 
 import asyncio
-import orjson
 import logging
 import math
 
-import db
 import numpy as np
+import orjson
 from aiohttp import web
 from jobs import JOB_CLASSES
+from prometheus_client import Counter, Gauge
+
+import db
 from project_library import env
 from project_library.correlation import correlation_id_var
 from project_library.log import access_log_middleware
 from project_library.metrics import register_default_routes
 from project_library.schemas import SCHEMAS, ValidationError, parse_into
-from prometheus_client import Counter, Gauge
 
 logger = logging.getLogger("workhorse")
 

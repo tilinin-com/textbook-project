@@ -14,9 +14,10 @@ from datetime import timezone
 
 import aiohttp
 from aiohttp import web
+from prometheus_client import Counter, Histogram
+
 from project_library import env
 from project_library.correlation import correlation_id_var
-from prometheus_client import Counter, Histogram
 
 logger = logging.getLogger("reception")
 

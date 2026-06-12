@@ -10,6 +10,7 @@ import asyncio
 
 import numpy as np
 import plotly.graph_objects as go
+
 from project_library.schemas.fourier_transform import FourierTransformSchema
 
 # Plotly's default first colour; both spectrum traces share it per the spec.

@@ -7,10 +7,10 @@ requirements/jobs.md *complex_exponent*.
 from __future__ import annotations
 
 import asyncio
-import struct
 import base64
+import struct
+from math import cos, pi, sin
 
-from math import pi, sin, cos
 from project_library.schemas.complex_exponent import ComplexExponentSchema
 
 

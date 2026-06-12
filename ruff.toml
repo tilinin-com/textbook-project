@@ -1,2 +1,16 @@
+target-version = "py313"
+line-length = 100
+extend-exclude = [
+    "services/reception/static",
+    "services/migrator/versions",
+]
+
+[lint]
+# pycodestyle (E/W), pyflakes (F), and import sorting (I).
+select = ["E", "W", "F", "I"]
+
 [lint.isort]
 known-first-party = ["db", "project_library"]
+
+[format]
+quote-style = "double"

@@ -12,12 +12,13 @@ import asyncio
 import logging
 import time
 
-import db
 from aiohttp import web
+from prometheus_client import Counter
+
+import db
 from project_library import env
 from project_library.log import access_log_middleware
 from project_library.metrics import register_default_routes
-from prometheus_client import Counter
 
 logger = logging.getLogger("housekeeper")
 

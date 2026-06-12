@@ -8,8 +8,9 @@ from __future__ import annotations
 import logging
 
 from aiohttp import web
-from project_library import env, log
 from server import build_app
+
+from project_library import env, log
 
 logger = logging.getLogger("gate")
 

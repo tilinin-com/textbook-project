@@ -8,8 +8,9 @@ psycopg2 here. See requirements/dependencies.md *migrator*.
 from __future__ import annotations
 
 from alembic import context
-from project_library import env as appenv
 from sqlalchemy import create_engine, pool
+
+from project_library import env as appenv
 
 
 def _sqlalchemy_url() -> str:

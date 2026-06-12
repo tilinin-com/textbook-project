@@ -14,9 +14,10 @@ import logging
 import signal
 
 from aiohttp import web
+from server import Worker, build_app
+
 from project_library import env, log
 from project_library.db import create_pool
-from server import Worker, build_app
 
 logger = logging.getLogger("workhorse")
 

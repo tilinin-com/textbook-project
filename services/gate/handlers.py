@@ -12,10 +12,10 @@ import logging
 import time
 import uuid
 
-from aiohttp import web
 import orjson as json
-from prometheus_client import Counter
 import yaml
+from aiohttp import web
+from prometheus_client import Counter
 
 import db
 from project_library.correlation import correlation_id_var

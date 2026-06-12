@@ -13,12 +13,13 @@ import time
 import aiohttp
 import handlers
 from aiohttp import web
+from prometheus_client import Counter, Histogram
+
 from project_library import env
 from project_library.correlation import correlation_id_middleware
 from project_library.db import create_pool
 from project_library.log import PROBE_PATHS, access_log_middleware
 from project_library.metrics import register_default_routes
-from prometheus_client import Counter, Histogram
 
 logger = logging.getLogger("reception")
 
