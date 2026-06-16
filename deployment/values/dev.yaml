@@ -1,0 +1,39 @@
+global:
+  image:
+    registry: docker.h.tilinin.com:5000
+    tag: latest
+    pullPolicy: IfNotPresent
+  env:
+    LOG_FORMAT: plain # one of "json" or "plain"
+    LOG_LEVEL: DEBUG # one of "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+    PGUSER: opaque=postgresql:PGUSER
+    PGPASSWORD: opaque=postgresql:PGPASSWORD
+    PGDATABASE: opaque=postgresql:PGDATABASE
+    PGHOST: external=textbook/db/connection:PGHOST
+    PGPORT: external=textbook/db/connection:PGPORT
+secrets:
+  postgresql:
+    PGUSER: ENC[AES256_GCM,data:IWa2LurPAcWtePH+LXrn6Xs=,iv:QtFDvPV6HvSYv84OqNNfzW+Wt7fO5kv3c4tYosICsMU=,tag:ieSbRmwu6QgNWFHx0rZKqA==,type:str]
+    PGPASSWORD: ENC[AES256_GCM,data:SyHGWIb5Kq/CPkvlXSB1NkGYYyPRSffkYotFw1pkh58Vv7gjrEtipkQtLndyix5ewxZTxJYzBdT05vrBLPYfYA==,iv:GxXG3sRHFuXAv2q4R+eirCly9MPRoGiLe/4iSHUPtzE=,tag:BPAvpH+DBDea4Sq+bZDyZg==,type:str]
+    PGDATABASE: ENC[AES256_GCM,data:qUft9NEvBPTFD6g3,iv:H6FNV/XGn8bu3X76VRsItcdTyZ3JLE7zZamOIk9+qzg=,tag:pRl9uHLc8quJwzRBWgZ4Gg==,type:str]
+migrator:
+  env:
+    ROOT_PGUSER: external=textbook/db/root:PGUSER
+    ROOT_PGPASSWORD: external=textbook/db/root:PGPASSWORD
+    ROOT_PGDATABASE: external=textbook/db/root:PGDATABASE
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IGh2NDcwdyByMjM5
+        aHdzMGNBcTNFVFZTSjh2ZGlaeVlRR1BHYkRrQVhWOE1jdC9qWkRVCjBOMWhURFdG
+        Q3NzR2t5OXpDZ2pVR1lFN25PMVp4VW9JeHR5VEZIOGFBc0UKLS0tIDcvOVJPNnlE
+        WUV6YXBKaElGRDI3TmpxVDI4Vk0xZkxyV0RZc1ZHelBvcmMKTeD+038K8yPNO4Gz
+        v8DF2ztc+lCtjTewSNASIVLGieeVPFYlA0W3b4Am6UmeRRUZeeAbHShyam4KHag6
+        eMSM7w==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
+  encrypted_regex: ^secrets$
+  lastmodified: "2026-06-16T14:56:40Z"
+  mac: ENC[AES256_GCM,data:VcPl1IeyPDsMNQlT7jGymwe97/l8vRAezqdWu7pwOwShC1htsYsYg0tlmNK0hiqBDwtnlByEKUnvZMnWWADq34hHoF5b00/8HnjuVjsqp/OHh76JqD+Gl34MXr725DnAXwOJWFfQT21tlFGJl4hdOpmNq5UwvtLKWYlo4PxP1/Y=,iv:01GcTFzDSftdm7WfLxZVHp8lbCzDpICfSVSKWpB4Q6A=,tag:iMNi80LHpnFwxfOEjqImFQ==,type:str]
+  version: 3.13.1

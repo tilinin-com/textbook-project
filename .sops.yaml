@@ -1,0 +1,8 @@
+creation_rules:
+  - path_regex: ^deployment/values/\w+\.yaml$
+    encrypted_regex: ^secrets$
+    age:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
+stores:
+  yaml:
+    indent: 2

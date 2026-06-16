@@ -1,0 +1,60 @@
+---
+image:
+  registry: docker.h.tilinin.com:5000
+  repository: textbook-project/migrator
+  pullPolicy: IfNotPresent
+  tag: latest
+
+env:
+  LOG_FORMAT: plain # one of "json" or "plain"
+  LOG_LEVEL: DEBUG # one of "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+  MIGRATION_RETRY_INTERVAL: 10
+  MIGRATION_RETRIES_COUNT: 5
+  PGHOST: postgres
+  PGPORT: 5432
+  ROOT_PGUSER: postgres
+  ROOT_PGPASSWORD: password
+  ROOT_PGDATABASE: postgres
+  PGUSER:
+    valueFrom:
+      secretKeyRef:
+        name: postgresql
+        key: PGUSER
+  PGPASSWORD:
+    valueFrom:
+      secretKeyRef:
+        name: postgresql
+        key: PGPASSWORD
+  PGDATABASE:
+    valueFrom:
+      secretKeyRef:
+        name: postgresql
+        key: PGDATABASE
+
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext: {}
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+
+nodeSelector: {}
+affinity: {}
+tolerations: []
+resources: {}
+  # We usually recommend not to specify default resources and to leave this as a conscious
+  # choice for the user. This also increases chances charts run on environments with little
+  # resources, such as Minikube. If you do want to specify resources, uncomment the following
+  # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
+  # limits:
+  #   cpu: 100m
+  #   memory: 128Mi
+  # requests:
+  #   cpu: 100m
+  #   memory: 128Mi
