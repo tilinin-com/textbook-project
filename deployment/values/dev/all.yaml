@@ -1,0 +1,13 @@
+---
+image:
+  registry: docker.h.tilinin.com:5000
+  tag: latest
+  pullPolicy: IfNotPresent
+env:
+  LOG_FORMAT: plain # one of "json" or "plain"
+  LOG_LEVEL: DEBUG # one of "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+  PGUSER: opaque=postgresql:PGUSER
+  PGPASSWORD: opaque=postgresql:PGPASSWORD
+  PGDATABASE: opaque=postgresql:PGDATABASE
+  PGHOST: external=textbook/db/connection:PGHOST
+  PGPORT: external=textbook/db/connection:PGPORT
