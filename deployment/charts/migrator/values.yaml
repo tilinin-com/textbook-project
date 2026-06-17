@@ -12,49 +12,12 @@ env:
   MIGRATION_RETRIES_COUNT: 5
   PGHOST: postgres
   PGPORT: 5432
-  ROOT_PGUSER: postgres
-  ROOT_PGPASSWORD: password
-  ROOT_PGDATABASE: postgres
-  PGUSER:
-    valueFrom:
-      secretKeyRef:
-        name: postgresql
-        key: PGUSER
-  PGPASSWORD:
-    valueFrom:
-      secretKeyRef:
-        name: postgresql
-        key: PGPASSWORD
-  PGDATABASE:
-    valueFrom:
-      secretKeyRef:
-        name: postgresql
-        key: PGDATABASE
+  ROOT_PGUSER: internal=postgres
+  ROOT_PGPASSWORD: internal=postgres
+  ROOT_PGDATABASE: internal=postgres
+  PGUSER: internal=app
+  PGPASSWORD: internal=app
+  PGDATABASE: internal=textbookproject
 
-
-podSecurityContext: {}
-  # fsGroup: 2000
-
-securityContext: {}
-  # capabilities:
-  #   drop:
-  #   - ALL
-  # readOnlyRootFilesystem: true
-  # runAsNonRoot: true
-  # runAsUser: 1000
-
-
-nodeSelector: {}
-affinity: {}
-tolerations: []
-resources: {}
-  # We usually recommend not to specify default resources and to leave this as a conscious
-  # choice for the user. This also increases chances charts run on environments with little
-  # resources, such as Minikube. If you do want to specify resources, uncomment the following
-  # lines, adjust them as necessary, and remove the curly braces after 'resources:'.
-  # limits:
-  #   cpu: 100m
-  #   memory: 128Mi
-  # requests:
-  #   cpu: 100m
-  #   memory: 128Mi
+backoffLimit: 3
+restartPolicy: OnFailure # "Never" or "OnFailure"

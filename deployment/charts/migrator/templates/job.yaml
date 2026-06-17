@@ -1,0 +1,50 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrator
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: migrator
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: migrator
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      restartPolicy: {{ .Values.restartPolicy }}
+      backoffLimit: {{ .Values.backoffLimit }}
+      containers:
+        - name: {{ .Chart.Name }}
+          image: '{{ .Values.image.registry }}/{{ .Values.image.repository }}/{{ .Values.image.tag }}'
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+          {{- range $key, $value := .Values.env }}
+            - name: "{{ $key }}"
+            {{- $value := toString $value }}
+            {{- if (hasPrefix "raw=" $value) }}
+              value: {{ tpl ( $value | trimPrefix "raw=" | quote) $ }}
+            {{- else if (hasPrefix "opaque=" $value) }}
+            {{- $secretName := mustRegexReplaceAll "^opaque=(.*):[^:]*$" $value "${1}" | default "migrator" }}
+            {{- $keyName := mustRegexReplaceAll "^opaque=.*:([^:]*)$" $value "${1}" | default $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName | quote }}
+                  key: {{ $keyName | quote }}
+            {{- else if (hasPrefix "external=" $value) }}
+            {{- $keyName := mustRegexReplaceAll "^external=.*:([^:]*)$" $value "${1}" | default $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: "migrator"
+                  key: {{ $keyName | quote }}
+            {{- else if (hasPrefix "internal=" $value) }}
+              valueFrom:
+                secretKeyRef:
+                  name: "migrator"
+                  key: {{ $key | quote }}
+            {{- else }}
+              value: {{ tpl ($value | quote) $ }}
+            {{- end }}
+          {{- end }}
