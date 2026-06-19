@@ -1,0 +1,116 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: database
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,uninstalled
+    helm.sh/hook-weight: "0"
+  labels:
+    app.kubernetes.io/name: database
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  backoffLimit: {{ .Values.backoffLimit }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: database
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      restartPolicy: {{ .Values.restartPolicy }}
+      containers:
+        - name: {{ .Chart.Name }}
+          image: '{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}'
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+          {{- range $key, $value := .Values.env }}
+            - name: "{{ $key }}"
+            {{- $value := toString $value }}
+            {{- if (hasPrefix "raw=" $value) }}
+              value: {{ tpl ( $value | trimPrefix "raw=" | quote) $ }}
+            {{- else if (hasPrefix "opaque=" $value) }}
+            {{- $secretName := mustRegexReplaceAll "^opaque=(.*):[^:]*$" $value "${1}" | default "database" }}
+            {{- $keyName := mustRegexReplaceAll "^opaque=.*:([^:]*)$" $value "${1}" | default $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName | quote }}
+                  key: {{ $keyName | quote }}
+            {{- else if (hasPrefix "external=" $value) }}
+            {{- $keyName := mustRegexReplaceAll "^external=.*:([^:]*)$" $value "${1}" | default $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: "database"
+                  key: {{ $key | quote }}
+            {{- else if (hasPrefix "internal=" $value) }}
+              valueFrom:
+                secretKeyRef:
+                  name: "database"
+                  key: {{ $key | quote }}
+            {{- else }}
+              value: {{ tpl ($value | quote) $ }}
+            {{- end }}
+          {{- end }}
+          command:
+            - /bin/bash
+            - -xec
+            - |
+              u="${PGUSER}"
+              p="${PGPASSWORD}"
+              d="${PGDATABASE}"
+
+              export PGUSER="${ROOT_PGUSER}"
+              export PGPASSWORD="${ROOT_PGPASSWORD}"
+              export PGDATABASE="${ROOT_PGDATABASE}"
+
+              until pg_isready -h "${PGHOST}" -p "${PGPORT}" -U "${ROOT_PGUSER}" -d "${ROOT_PGDATABASE}"; do
+                echo "Waiting for database to be ready..."
+                sleep 5
+              done
+
+              changed=false
+              echo "Checking if user ${u} exists"
+              existing_user=$(psql -Atqc "select usename from pg_user WHERE usename='${u}'")
+
+              if [[ "${existing_user}" == "${u}" ]]; then
+                echo "User ${u} already exists"
+              else
+                changed=true
+                escaped_password=$(echo "${p}" | sed "s/'/''/g")
+                echo "Creating user ${u}"
+              cat <<__
+              create user ${u} with password '${escaped_password}';
+              __
+              cat <<__ | psql
+              create user ${u} with password '${escaped_password}';
+              __
+              fi
+
+              echo "Checking if database ${d} exists"
+              existing_database=$(psql -Atqc "select datname from pg_database WHERE datname='${d}'")
+
+              if [[ "${existing_database}" == "${d}" ]]; then
+                echo "Database ${d} already exists"
+              else
+                changed=true
+                echo "Creating database ${d}"
+              cat <<__ | psql
+              create database ${d} owner ${u};
+              \c ${d}
+              grant all on schema public to ${u};
+              __
+              fi
+
+              if ${changed}; then
+                echo "Verifying connection"
+                export PGUSER="${u}"
+                export PGPASSWORD="${p}"
+                export PGDATABASE="${d}"
+                psql -Atqc "select 1" || {
+                  echo "Failed to connect to database"
+                  exit 1
+                }
+                echo "Connection verified"
+              fi
+

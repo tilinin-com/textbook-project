@@ -1,0 +1,11 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: migrator-trigger
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: migrator-trigger
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  image: {{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}

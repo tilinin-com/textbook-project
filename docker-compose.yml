@@ -4,8 +4,11 @@
 x-common-environment: &x-common-environment
   LOG_FORMAT: plain # default is "json"
   LOG_LEVEL: DEBUG # default is "INFO"
-  # yes, we write password in plain text here, make sure to change this for production usage:
-  PG_DSN: postgresql://app:app@postgres:5432/textbookproject
+  PGHOST: postgres
+  PGPORT: 5432
+  PGUSER: &PGUSER app
+  PGPASSWORD: &PGPASSWORD app
+  PGDATABASE: &PGDATABASE textbookproject
 
 volumes:
   pgdata: {}
@@ -15,23 +18,23 @@ services:
     image: postgres:18.4-trixie
     container_name: textbook-postgres
     environment:
-      POSTGRES_USER: app
-      POSTGRES_PASSWORD: app
-      POSTGRES_DB: textbookproject
+      POSTGRES_USER: *PGUSER
+      POSTGRES_PASSWORD: *PGPASSWORD
+      POSTGRES_DB: *PGDATABASE
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "app", "-d", "textbookproject"]
+      test: ["CMD", "pg_isready", "-U", *PGUSER, "-d", *PGDATABASE]
       interval: 5s
       timeout: 3s
       retries: 10
       start_period: 5s
 
   migrator:
-    image: docker.h.tilinin.com:5000/textbook-project/migrator:latest
+    image: docker.h.tilinin.com:5000/textbook-project/migrator:3
     build:
       context: .
       dockerfile: services/migrator/Dockerfile
@@ -46,7 +49,7 @@ services:
     restart: on-failure
 
   gate:
-    image: docker.h.tilinin.com:5000/textbook-project/gate:latest
+    image: docker.h.tilinin.com:5000/textbook-project/gate:1
     build:
       context: .
       dockerfile: services/gate/Dockerfile
@@ -73,7 +76,7 @@ services:
       start_period: 5s
 
   housekeeper:
-    image: docker.h.tilinin.com:5000/textbook-project/housekeeper:latest
+    image: docker.h.tilinin.com:5000/textbook-project/housekeeper:1
     build:
       context: .
       dockerfile: services/housekeeper/Dockerfile
@@ -104,7 +107,7 @@ services:
   workhorse:
     # No container_name: workhorse must remain scalable (docker-compose.scale.yml).
     # A fixed container name would force a unique-name collision under --scale.
-    image: docker.h.tilinin.com:5000/textbook-project/workhorse:latest
+    image: docker.h.tilinin.com:5000/textbook-project/workhorse:1
     build:
       context: .
       dockerfile: services/workhorse/Dockerfile
@@ -135,7 +138,7 @@ services:
       start_period: 5s
 
   reception:
-    image: docker.h.tilinin.com:5000/textbook-project/reception:latest
+    image: docker.h.tilinin.com:5000/textbook-project/reception:1
     build:
       context: .
       dockerfile: services/reception/Dockerfile

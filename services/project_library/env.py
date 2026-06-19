@@ -29,7 +29,12 @@ def get_float(name: str, default: float) -> float:
 
 
 # --- Shared across services ---------------------------------------------------
-PG_DSN = get_str("PG_DSN", "postgresql://app:app@postgres:5432/textbookproject")
+PGHOST = get_str("PGHOST", "postgres")
+PGPORT = get_int("PGPORT", 5432)
+PGUSER = get_str("PGUSER", "app")
+PGPASSWORD = get_str("PGPASSWORD", "app")
+PGDATABASE = get_str("PGDATABASE", "textbookproject")
+PG_DSN = f"postgresql://{PGUSER}:{PGPASSWORD}@{PGHOST}:{PGPORT}/{PGDATABASE}"
 GATE_URL = get_str("GATE_URL", "http://gate:5000")
 HTTP_LISTEN_PORT = get_int("HTTP_LISTEN_PORT", 5000)
 LOG_FORMAT = get_str("LOG_FORMAT", "json")

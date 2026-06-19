@@ -4,10 +4,14 @@ kind: Job
 metadata:
   name: migrator
   namespace: {{ .Release.Namespace }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,uninstalled
   labels:
     app.kubernetes.io/name: migrator
     app.kubernetes.io/instance: {{ .Release.Name }}
 spec:
+  backoffLimit: {{ .Values.backoffLimit }}
   template:
     metadata:
       labels:
@@ -15,10 +19,9 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
       restartPolicy: {{ .Values.restartPolicy }}
-      backoffLimit: {{ .Values.backoffLimit }}
       containers:
         - name: {{ .Chart.Name }}
-          image: '{{ .Values.image.registry }}/{{ .Values.image.repository }}/{{ .Values.image.tag }}'
+          image: '{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}'
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
           {{- range $key, $value := .Values.env }}
@@ -38,7 +41,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: "migrator"
-                  key: {{ $keyName | quote }}
+                  key: {{ $key | quote }}
             {{- else if (hasPrefix "internal=" $value) }}
               valueFrom:
                 secretKeyRef:
