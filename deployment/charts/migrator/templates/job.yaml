@@ -7,6 +7,7 @@ metadata:
   annotations:
     helm.sh/hook: pre-install,pre-upgrade
     helm.sh/hook-delete-policy: before-hook-creation,uninstalled
+    helm.sh/hook-weight: "0"
   labels:
     app.kubernetes.io/name: migrator
     app.kubernetes.io/instance: {{ .Release.Name }}
@@ -18,6 +19,45 @@ spec:
         app.kubernetes.io/name: migrator
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      initContainers:
+        - name: initdb
+          image: '{{ .Values.initdb.image.registry }}/{{ .Values.initdb.image.repository }}:{{ .Values.initdb.image.tag }}'
+          imagePullPolicy: {{ .Values.initdb.image.pullPolicy }}
+          restartPolicy: {{ .Values.initdb.restartPolicy }}
+          {{- $combined_env := mustMerge .Values.initdb.env .Values.env }}
+          env:
+          {{- range $key, $value := $combined_env }}
+            - name: "{{ $key }}"
+            {{- $value := toString $value }}
+            {{- if (hasPrefix "raw=" $value) }}
+              value: {{ tpl ( $value | trimPrefix "raw=" | quote) $ }}
+            {{- else if (hasPrefix "opaque=" $value) }}
+            {{- $secretName := mustRegexReplaceAll "^opaque=(.*):[^:]*$" $value "${1}" | default "migrator" }}
+            {{- $keyName := mustRegexReplaceAll "^opaque=.*:([^:]*)$" $value "${1}" | default $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName | quote }}
+                  key: {{ $keyName | quote }}
+            {{- else if (hasPrefix "external=" $value) }}
+            {{- $keyName := mustRegexReplaceAll "^external=.*:([^:]*)$" $value "${1}" | default $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: "migrator"
+                  key: {{ $key | quote }}
+            {{- else if (hasPrefix "internal=" $value) }}
+              valueFrom:
+                secretKeyRef:
+                  name: "migrator"
+                  key: {{ $key | quote }}
+            {{- else }}
+              value: {{ tpl ($value | quote) $ }}
+            {{- end }}
+          {{- end }}
+          command:
+            - /bin/bash
+          args:
+            - -c
+            - {{ .Values.initdb.command | default "echo 'No command provided'; exit 1;" | quote }}
       restartPolicy: {{ .Values.restartPolicy }}
       containers:
         - name: {{ .Chart.Name }}

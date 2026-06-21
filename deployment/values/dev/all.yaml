@@ -2,6 +2,7 @@
 image:
   registry: docker.h.tilinin.com:5000
   pullPolicy: IfNotPresent
+
 env:
   LOG_FORMAT: plain # one of "json" or "plain"
   LOG_LEVEL: DEBUG # one of "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"

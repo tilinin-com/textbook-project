@@ -9,3 +9,4 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name }}
 data:
   image: {{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}
+  checksum: {{ .Values | toJson | sha256sum }}
