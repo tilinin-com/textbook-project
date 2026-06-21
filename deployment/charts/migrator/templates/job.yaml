@@ -20,11 +20,13 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
       initContainers:
-        - name: initdb
-          image: '{{ .Values.initdb.image.registry }}/{{ .Values.initdb.image.repository }}:{{ .Values.initdb.image.tag }}'
-          imagePullPolicy: {{ .Values.initdb.image.pullPolicy }}
-          restartPolicy: {{ .Values.initdb.restartPolicy }}
-          {{- $combined_env := mustMerge .Values.initdb.env .Values.env }}
+        - name: {{ .Values.init.name | quote }}
+          image: '{{ .Values.init.image.registry }}/{{ .Values.init.image.repository }}:{{ .Values.init.image.tag }}'
+          imagePullPolicy: {{ .Values.init.image.pullPolicy }}
+          {{- with (.Values.init).restartPolicy }}
+          restartPolicy: {{ . }}
+          {{- end }}
+          {{- $combined_env := mustMerge .Values.init.env .Values.env }}
           env:
           {{- range $key, $value := $combined_env }}
             - name: "{{ $key }}"
@@ -53,11 +55,17 @@ spec:
               value: {{ tpl ($value | quote) $ }}
             {{- end }}
           {{- end }}
+          {{- with .Values.init.command }}
+          {{- if eq (kindOf .) "slice" }}
+          command:
+            {{ toYaml . | nindent 12 }}
+          {{- else }}
           command:
             - /bin/bash
-          args:
             - -c
-            - {{ .Values.initdb.command | default "echo 'No command provided'; exit 1;" | quote }}
+            - {{ . | toString | quote }}
+          {{- end }}
+          {{- end }}
       restartPolicy: {{ .Values.restartPolicy }}
       containers:
         - name: {{ .Chart.Name }}

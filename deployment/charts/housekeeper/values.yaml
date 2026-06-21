@@ -1,0 +1,35 @@
+---
+image:
+  registry: docker.h.tilinin.com:5000
+  repository: textbook-project/housekeeper
+  pullPolicy: IfNotPresent
+  tag: latest
+
+env:
+  LOG_FORMAT: plain # one of "json" or "plain"
+  LOG_LEVEL: DEBUG # one of "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+  MAX_DATA_AGE: 3600
+  MAX_DATA_COUNT: 10
+  DATA_POLL_INTERVAL: 300
+  HTTP_LISTEN_PORT: 5000
+  PG_POOL_MIN_SIZE: 1
+  PG_POOL_MAX_SIZE: 10
+  PGHOST: postgres
+  PGPORT: 5432
+  PGUSER: internal=app
+  PGPASSWORD: internal=app
+  PGDATABASE: internal=textbookproject
+
+replicas: 1
+
+init:
+  name: wait-for-postgres
+  image:
+    registry: index.docker.io
+    pullPolicy: IfNotPresent
+    repository: ptilin/swiss-army-knife
+    tag: 4
+  command:
+   - wait-for-postgresql-db
+  env:
+    TIMEOUT: 300

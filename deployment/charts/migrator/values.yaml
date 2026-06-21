@@ -19,15 +19,16 @@ env:
 backoffLimit: 0
 restartPolicy: Never # "Never" or "OnFailure"
 
-initdb:
+init:
+  name: initdb
   image:
     registry: index.docker.io
     pullPolicy: IfNotPresent
     repository: ptilin/swiss-army-knife
     tag: 2
-  command: create-postgresql-user-and-db
+  command:
+   - create-postgresql-user-and-db
   restartPolicy: Never
-  script: init-postgresql-db.bash
   env:
     INITDB_TIMEOUT: 60
     ROOT_PGUSER: internal=app

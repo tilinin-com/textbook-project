@@ -2,9 +2,7 @@
 image:
   tag: 3
 
-initdb:
-  image:
-    tag: 3
+init:
   env:
     ROOT_PGUSER: external=textbook/db/root:PGUSER
     ROOT_PGPASSWORD: external=textbook/db/root:PGPASSWORD
