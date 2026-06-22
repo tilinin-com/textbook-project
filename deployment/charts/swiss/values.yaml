@@ -1,0 +1,17 @@
+---
+image:
+  registry: index.docker.io
+  pullPolicy: IfNotPresent
+  repository: ptilin/swiss-army-knife
+  tag: 4
+
+env:
+  PGHOST: postgres
+  PGPORT: 5432
+  PGUSER: internal=app
+  PGPASSWORD: internal=app
+  PGDATABASE: internal=textbookproject
+
+command:
+  - sleep
+  - infinity

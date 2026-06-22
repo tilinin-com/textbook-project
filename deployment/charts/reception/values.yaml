@@ -1,7 +1,7 @@
 ---
 image:
   registry: docker.h.tilinin.com:5000
-  repository: textbook-project/gate
+  repository: textbook-project/reception
   pullPolicy: IfNotPresent
   tag: latest
 
