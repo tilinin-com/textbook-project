@@ -1,0 +1,39 @@
+---
+image:
+  registry: docker.h.tilinin.com:5000
+  repository: textbook-project/workhorse
+  pullPolicy: IfNotPresent
+  tag: latest
+
+env:
+  LOG_FORMAT: plain # one of "json" or "plain"
+  LOG_LEVEL: DEBUG # one of "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+
+  PGHOST: postgres
+  PGPORT: 5432
+  PGUSER: internal=app
+  PGPASSWORD: internal=app
+  PGDATABASE: internal=textbookproject
+
+  PG_POOL_MIN_SIZE: 1
+  PG_POOL_MAX_SIZE: 10
+
+  HTTP_LISTEN_PORT: 5000
+
+  WORKHORSE_POLL_INTERVAL: 3
+  WORKHORSE_DEFAULT_PROCESSING_TIMEOUT: 5
+  WORKHORSE_VT_MARGIN: 2
+
+replicas: 1
+
+init:
+  name: wait-for-postgres
+  image:
+    registry: index.docker.io
+    pullPolicy: IfNotPresent
+    repository: ptilin/swiss-army-knife
+    tag: 4
+  command:
+   - wait-for-postgresql-db
+  env:
+    TIMEOUT: 300

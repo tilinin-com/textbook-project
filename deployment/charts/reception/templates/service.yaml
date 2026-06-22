@@ -1,0 +1,17 @@
+---
+{{- with .Values.service }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: "reception"
+  namespace: {{ $.Release.Namespace | quote }}
+  labels:
+    app.kubernetes.io/name: "reception"
+    app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+spec:
+  type: {{ .type }}
+  ports: {{ toYaml .ports | nindent 4 }}
+  selector:
+    app.kubernetes.io/name: "reception"
+    app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+{{- end }}
