@@ -1,0 +1,10 @@
+---
+ingresses:
+  ui:
+    enabled: false
+    hostname: textbook-project.h.tilinin.com
+    service: reception
+  api:
+    enabled: false
+    hostname: api.textbook-project.h.tilinin.com
+    service: gate

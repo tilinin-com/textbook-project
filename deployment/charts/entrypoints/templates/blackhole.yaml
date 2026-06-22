@@ -1,0 +1,39 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: "entrypoints-blackhole"
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    app.kubernetes.io/name: "entrypoints-blackhole"
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+spec:
+  ports:
+    - protocol: TCP
+      port: 10101
+      targetPort: 10101
+  # selector: NONE
+
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: "entrypoints-blackhole"
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    app.kubernetes.io/name: "entrypoints-blackhole"
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+spec:
+  errors:
+    # 1. Catch 503 errors (which happen when a k8s backend service has 0 active pods)
+    status:
+      - "503"
+    # 2. Force rewrite whatever it caught directly into a hard 404 status code
+    statusRewrites:
+      "503": 404
+    # 3. Traefik requires a service destination to pull the error payload from. 
+    # We point it to a dead/dummy definition.
+    service:
+      name: "entrypoints-blackhole"
+      port: 10101
+    query: "/404.html"
