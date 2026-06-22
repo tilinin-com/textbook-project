@@ -1,3 +1,7 @@
 ---
 image:
   tag: 1
+
+ingress:
+  enabled: true
+  hostname: textbook-dev.h.tilinin.com

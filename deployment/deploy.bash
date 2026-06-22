@@ -12,4 +12,3 @@ helm upgrade gate charts/gate --install --timeout=5m -n dev -f values/dev/all.ya
 helm upgrade reception charts/reception --install --timeout=5m -n dev -f values/dev/all.yaml -f values/dev/reception.yaml --debug
 
 helm upgrade swiss charts/swiss --install --timeout=5m -n dev -f values/dev/all.yaml -f values/dev/swiss.yaml --debug
-helm upgrade entrypoints charts/entrypoints --install --timeout=5m -n dev -f values/dev/all.yaml -f values/dev/entrypoints.yaml

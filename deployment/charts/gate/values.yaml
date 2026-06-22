@@ -34,6 +34,13 @@ service:
       port: *http_listen_port
       targetPort: http
 
+ingress:
+  enabled: false
+  hostname: api.textbook-project.h.tilinin.com
+  paths:
+    - path: /submit
+      pathType: Exact
+
 init:
   name: wait-for-postgres
   image:
