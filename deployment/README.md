@@ -9,7 +9,6 @@ We use [kubernetes](https://kubernetes.io/docs/setup) and [helm](https://helm.sh
         install -o root -g root -m 0755 linux-amd64/helm /usr/local/bin/helm
         cd /tmp
         rm -fr /tmp/textbook
-        https://helm.sh/docs/intro/install
 
 # Encryption at rest
 Some of value files may contain secrets. We still want to store them in git so we have to encrypt them. To do so we leverage [SOPS](https://getsops.io/docs/) and [helm-secrets plugin](https://github.com/jkroepke/helm-secrets/wiki/Installation).

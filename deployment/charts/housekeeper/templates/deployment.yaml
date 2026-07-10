@@ -104,3 +104,9 @@ spec:
               value: {{ tpl ($value | quote) $ }}
             {{- end }}
           {{- end }}
+          {{- with .Values.ports }}
+          ports: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.resources }}
+          resources: {{ toYaml . | nindent 12 }}
+          {{- end }}

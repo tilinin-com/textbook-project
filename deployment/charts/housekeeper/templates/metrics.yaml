@@ -1,0 +1,39 @@
+{{- if .Values.metrics.enabled }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: "housekeeper-metrics"
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    app.kubernetes.io/name: "housekeeper-metrics"
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: metrics
+      port: 8080
+      targetPort: {{ .Values.metrics.port }}
+  selector:
+    app.kubernetes.io/name: "housekeeper"
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: "housekeeper-metrics"
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    # this is how you get mandatory labels for service monitor
+    # kubectl get prometheus -n monitoring -o jsonpath='{ .items[*].spec.serviceMonitorSelector }'|yq -P
+    release: prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: "housekeeper-metrics"
+      app.kubernetes.io/instance: {{ .Release.Name | quote }}
+  endpoints:
+  - port: metrics
+    path: {{ .Values.metrics.path }}
+    interval: {{ .Values.metrics.interval }}
+{{- end }}

@@ -11,7 +11,7 @@ env:
   MAX_DATA_AGE: 3600
   MAX_DATA_COUNT: 10
   DATA_POLL_INTERVAL: 300
-  HTTP_LISTEN_PORT: 5000
+  HTTP_LISTEN_PORT: &http_listen_port 5000
   PG_POOL_MIN_SIZE: 1
   PG_POOL_MAX_SIZE: 10
   PGHOST: postgres
@@ -21,6 +21,13 @@ env:
   PGDATABASE: internal=textbookproject
 
 replicas: 1
+resources:
+  limits:
+    cpu: 50m
+    memory: 70Mi
+  requests:
+    cpu: 50m
+    memory: 50Mi
 
 init:
   name: wait-for-postgres
@@ -33,3 +40,13 @@ init:
    - wait-for-postgresql-db
   env:
     TIMEOUT: 300
+
+ports:
+  - name: http
+    containerPort: *http_listen_port
+
+metrics:
+  enabled: true
+  port: http
+  interval: 20s
+  path: /metrics

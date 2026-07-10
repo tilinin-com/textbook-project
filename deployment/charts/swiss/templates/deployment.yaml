@@ -67,3 +67,6 @@ spec:
             - {{ . | toString | quote }}
           {{- end }}
           {{- end }}
+          {{- with .Values.resources }}
+          resources: {{ toYaml . | nindent 12 }}
+          {{- end }}
