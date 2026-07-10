@@ -1,0 +1,6 @@
+---
+deployment:
+  enabled: false
+
+one-off:
+  enabled: false

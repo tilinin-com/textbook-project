@@ -1,0 +1,5 @@
+apiVersion: v2
+name: stdapp
+description: Library chart for Textbook Project components, a.k.a. `Standard Application` library.
+type: library
+version: 0.1.0
