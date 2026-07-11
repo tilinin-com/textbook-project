@@ -1,0 +1,30 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Test current component",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "type": "shell",
+      "command": "/usr/bin/env",
+      "args": [ "time", "-f", "Exit code: %x; Time: %E", "${workspaceFolder}/.vscode/test.bash" ],
+      "options": {
+        "cwd": "${fileDirname}",
+        "env": {
+          "FILE_BASENAME": "${fileBasename}",
+          "FILE_DIRNAME": "${fileDirname}",
+          "FILE_PATH": "${file}",
+          "WORKSPACE_FOLDER": "${workspaceFolder}"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": false,
+        "clear": true
+      }
+    }
+  ]
+}

@@ -3,6 +3,114 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .Release.Name | quote }}
+  name: {{ include "stdapp.name" $ | quote }}
   namespace: {{ .Release.Namespace | quote }}
+  labels:
+    app.kubernetes.io/name: {{ include "stdapp.name" $ | quote }}
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+spec:
+  replicas: {{ .Values.deployment.replicas | default 1 }}
+  revisionHistoryLimit: {{ .Values.deployment.revisionHistoryLimit | default 3 }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "stdapp.name" $ | quote }}
+      app.kubernetes.io/instance: {{ .Release.Name | quote }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: {{ .Values.deployment.maxSurge | default 0 }}
+      maxUnavailable: {{ .Values.deployment.maxUnavailable | default 1 }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "stdapp.name" $ | quote }}
+        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+    spec:
+      {{- with .Values.init }}
+      initContainers:
+        - name: init
+          image: '{{ .image.registry }}/{{ .image.repository }}:{{ .image.tag }}'
+          restartPolicy: {{ .restartPolicy | default "Never" }}
+          {{- with .image.pullPolicy }}
+          imagePullPolicy: {{ . }}
+          {{- end }}
+          {{- $combined_env := deepCopy $.Values.env | mustMergeOverwrite (dig "env" (dict) .) }}
+          env:
+          {{- range $key, $value := $combined_env }}
+            - name: "{{ $key }}"
+            {{- $value := toString $value }}
+            {{- if (hasPrefix "tpl=" $value) }}
+              value: {{ tpl ( $value | trimPrefix "tpl=" | quote) $ }}
+            {{- else if (hasPrefix "opaque=" $value) }}
+            {{- $secretName := mustRegexReplaceAll "^opaque=(.*):[^:]*$" $value "${1}" | default (include "stdapp.name" $) }}
+            {{- $keyName := mustRegexReplaceAll "^opaque=.*:([^:]*)$" $value "${1}" | default $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName | quote }}
+                  key: {{ $keyName | quote }}
+            {{- else if (hasPrefix "external=" $value) }}
+            {{- $keyName := mustRegexReplaceAll "^external=.*:([^:]*)$" $value "${1}" | default $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "stdapp.name" $ | quote }}
+                  key: {{ $keyName | quote }}
+            {{- else if (hasPrefix "internal=" $value) }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "stdapp.name" $ | quote }}
+                  key: {{ $key | quote }}
+            {{- else }}
+              value: {{ $value | quote }}
+            {{- end }}
+          {{- end }}
+          {{- with .command }}
+          {{- if eq (kindOf .) "slice" }}
+          command:
+            {{- toYaml . | nindent 12 }}
+          {{- else }}
+          command:
+            - /bin/bash
+            - -c
+            - {{ . | toString | quote }}
+          {{- end }}
+          {{- end }}
+      {{- end }}
+      containers:
+        - name: {{ include "stdapp.name" $ | quote }}
+          image: '{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}'
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+          {{- range $key, $value := .Values.env }}
+            - name: "{{ $key }}"
+            {{- $value := toString $value }}
+            {{- if (hasPrefix "tpl=" $value) }}
+              value: {{ tpl ( $value | trimPrefix "tpl=" | quote) $ }}
+            {{- else if (hasPrefix "opaque=" $value) }}
+            {{- $secretName := mustRegexReplaceAll "^opaque=(.*):[^:]*$" $value "${1}" | default (include "stdapp.name" $) }}
+            {{- $keyName := mustRegexReplaceAll "^opaque=.*:([^:]*)$" $value "${1}" | default $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secretName | quote }}
+                  key: {{ $keyName | quote }}
+            {{- else if (hasPrefix "external=" $value) }}
+            {{- $keyName := mustRegexReplaceAll "^external=.*:([^:]*)$" $value "${1}" | default $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "stdapp.name" $ | quote }}
+                  key: {{ $keyName | quote }}
+            {{- else if (hasPrefix "internal=" $value) }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "stdapp.name" $ | quote }}
+                  key: {{ $key | quote }}
+            {{- else }}
+              value: {{ tpl ($value | quote) $ }}
+            {{- end }}
+          {{- end }}
+          {{- with .Values.ports }}
+          ports: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.resources }}
+          resources: {{ toYaml . | nindent 12 }}
+          {{- end }}
 {{- end }}

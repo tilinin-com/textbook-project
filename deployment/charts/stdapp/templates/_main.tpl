@@ -1,8 +1,13 @@
 {{- define "stdapp.main" -}}
-{{-   if index .Values "deployment" | dig "enabled" false -}}
-{{-     include "stdapp.deployment" . -}}
+{{-   if index .Values "deployment" -}}
+{{-     if dig "enabled" false .Values.deployment -}}
+{{-       include "stdapp.secrets" $ -}}
+{{-       include "stdapp.deployment" $ -}}
+{{-     end -}}
 {{-   end -}}
-{{-   if index .Values "one-off" | dig "enabled" false -}}
-{{-     include "stdapp.one-off" . -}}
+{{-   if index .Values "serviceMonitor" -}}
+{{-     if dig "enabled" false .Values.serviceMonitor -}}
+{{-       include "stdapp.serviceMonitor" $ -}}
+{{-     end -}}
 {{-   end -}}
 {{- end -}}

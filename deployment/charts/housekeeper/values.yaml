@@ -1,4 +1,8 @@
 ---
+deployment:
+  enabled: true
+  replicas: 1
+
 image:
   registry: docker.h.tilinin.com:5000
   repository: textbook-project/housekeeper
@@ -20,17 +24,11 @@ env:
   PGPASSWORD: internal=app
   PGDATABASE: internal=textbookproject
 
-replicas: 1
-resources:
-  limits:
-    cpu: 50m
-    memory: 70Mi
-  requests:
-    cpu: 50m
-    memory: 50Mi
+ports:
+  - name: http
+    containerPort: *http_listen_port
 
 init:
-  name: wait-for-postgres
   image:
     registry: index.docker.io
     pullPolicy: IfNotPresent
@@ -41,12 +39,14 @@ init:
   env:
     TIMEOUT: 300
 
-ports:
-  - name: http
-    containerPort: *http_listen_port
 
-metrics:
+resources:
+  limits:
+    cpu: 50m
+    memory: 70Mi
+  requests:
+    cpu: 50m
+    memory: 50Mi
+
+serviceMonitor:
   enabled: true
-  port: http
-  interval: 20s
-  path: /metrics
