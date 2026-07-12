@@ -31,9 +31,7 @@ spec:
         - name: init
           image: '{{ .image.registry }}/{{ .image.repository }}:{{ .image.tag }}'
           restartPolicy: {{ .restartPolicy | default "Never" }}
-          {{- with .image.pullPolicy }}
-          imagePullPolicy: {{ . }}
-          {{- end }}
+          imagePullPolicy: {{ .image.pullPolicy | default "IfNotPresent" }}
           {{- $combined_env := deepCopy $.Values.env | mustMergeOverwrite (dig "env" (dict) .) }}
           env:
           {{- range $key, $value := $combined_env }}
@@ -65,8 +63,7 @@ spec:
           {{- end }}
           {{- with .command }}
           {{- if eq (kindOf .) "slice" }}
-          command:
-            {{- toYaml . | nindent 12 }}
+          command: {{- toYaml . | nindent 12 }}
           {{- else }}
           command:
             - /bin/bash
@@ -74,11 +71,15 @@ spec:
             - {{ . | toString | quote }}
           {{- end }}
           {{- end }}
+          {{- with .resources }}
+          resources: {{ toYaml . | nindent 12 }}
+          {{- end }}
       {{- end }}
       containers:
         - name: {{ include "stdapp.name" $ | quote }}
           image: '{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}'
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          restartPolicy: {{ .Values.deployment.restartPolicy | default "Never" }}
+          imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
           env:
           {{- range $key, $value := .Values.env }}
             - name: "{{ $key }}"
@@ -104,7 +105,7 @@ spec:
                   name: {{ include "stdapp.name" $ | quote }}
                   key: {{ $key | quote }}
             {{- else }}
-              value: {{ tpl ($value | quote) $ }}
+              value: {{ $value | quote }}
             {{- end }}
           {{- end }}
           {{- with .Values.ports }}

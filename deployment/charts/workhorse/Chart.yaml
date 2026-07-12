@@ -2,3 +2,7 @@ apiVersion: v2
 name: workhorse
 type: application
 version: 0.1.0
+dependencies:
+  - name: stdapp
+    version: 0.1.0
+    repository: "file://../stdapp"

@@ -1,8 +1,11 @@
 ---
+job:
+  enabled: true
+  backoffLimit: 0
+
 image:
   registry: docker.h.tilinin.com:5000
   repository: textbook-project/migrator
-  pullPolicy: IfNotPresent
   tag: latest
 
 env:
@@ -16,19 +19,13 @@ env:
   PGPASSWORD: internal=app
   PGDATABASE: internal=textbookproject
 
-backoffLimit: 0
-restartPolicy: Never # "Never" or "OnFailure"
-
 init:
-  name: initdb
   image:
     registry: index.docker.io
-    pullPolicy: IfNotPresent
     repository: ptilin/swiss-army-knife
-    tag: 2
+    tag: 4
   command:
    - create-postgresql-user-and-db
-  restartPolicy: Never
   env:
     INITDB_TIMEOUT: 60
     ROOT_PGUSER: internal=app
