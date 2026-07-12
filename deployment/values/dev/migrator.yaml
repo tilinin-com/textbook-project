@@ -7,3 +7,6 @@ init:
     ROOT_PGUSER: external=textbook/db/root:PGUSER
     ROOT_PGPASSWORD: external=textbook/db/root:PGPASSWORD
     ROOT_PGDATABASE: external=textbook/db/root:PGDATABASE
+
+serviceMonitor:
+  enabled: false

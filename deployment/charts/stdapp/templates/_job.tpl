@@ -41,11 +41,10 @@ spec:
                   name: {{ $secretName | quote }}
                   key: {{ $keyName | quote }}
             {{- else if (hasPrefix "external=" $value) }}
-            {{- $keyName := mustRegexReplaceAll "^external=.*:([^:]*)$" $value "${1}" | default $key }}
               valueFrom:
                 secretKeyRef:
                   name: {{ include "stdapp.name" $ | quote }}
-                  key: {{ $keyName | quote }}
+                  key: {{ $key | quote }}
             {{- else if (hasPrefix "internal=" $value) }}
               valueFrom:
                 secretKeyRef:
@@ -88,11 +87,10 @@ spec:
                   name: {{ $secretName | quote }}
                   key: {{ $keyName | quote }}
             {{- else if (hasPrefix "external=" $value) }}
-            {{- $keyName := mustRegexReplaceAll "^external=.*:([^:]*)$" $value "${1}" | default $key }}
               valueFrom:
                 secretKeyRef:
                   name: {{ include "stdapp.name" $ | quote }}
-                  key: {{ $keyName | quote }}
+                  key: {{ $key | quote }}
             {{- else if (hasPrefix "internal=" $value) }}
               valueFrom:
                 secretKeyRef:
@@ -101,6 +99,16 @@ spec:
             {{- else }}
               value: {{ $value | quote }}
             {{- end }}
+          {{- end }}
+          {{- with .Values.command }}
+          {{- if eq (kindOf .) "slice" }}
+          command: {{- toYaml . | nindent 12 }}
+          {{- else }}
+          command:
+            - /bin/bash
+            - -c
+            - {{ . | toString | quote }}
+          {{- end }}
           {{- end }}
           {{- with .Values.resources }}
           resources: {{ toYaml . | nindent 12 }}

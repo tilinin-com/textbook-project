@@ -11,3 +11,6 @@ env:
   PGDATABASE: opaque=postgresql:PGDATABASE
   PGHOST: external=textbook/db/connection:PGHOST
   PGPORT: external=textbook/db/connection:PGPORT
+
+serviceMonitor:
+  enabled: true

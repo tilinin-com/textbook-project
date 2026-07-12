@@ -47,11 +47,10 @@ spec:
                   name: {{ $secretName | quote }}
                   key: {{ $keyName | quote }}
             {{- else if (hasPrefix "external=" $value) }}
-            {{- $keyName := mustRegexReplaceAll "^external=.*:([^:]*)$" $value "${1}" | default $key }}
               valueFrom:
                 secretKeyRef:
                   name: {{ include "stdapp.name" $ | quote }}
-                  key: {{ $keyName | quote }}
+                  key: {{ $key | quote }}
             {{- else if (hasPrefix "internal=" $value) }}
               valueFrom:
                 secretKeyRef:
@@ -78,7 +77,7 @@ spec:
       containers:
         - name: {{ include "stdapp.name" $ | quote }}
           image: '{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}'
-          restartPolicy: {{ .Values.deployment.restartPolicy | default "Never" }}
+          restartPolicy: {{ .Values.deployment.restartPolicy | default "Always" }}
           imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
           env:
           {{- range $key, $value := .Values.env }}
@@ -94,11 +93,10 @@ spec:
                   name: {{ $secretName | quote }}
                   key: {{ $keyName | quote }}
             {{- else if (hasPrefix "external=" $value) }}
-            {{- $keyName := mustRegexReplaceAll "^external=.*:([^:]*)$" $value "${1}" | default $key }}
               valueFrom:
                 secretKeyRef:
                   name: {{ include "stdapp.name" $ | quote }}
-                  key: {{ $keyName | quote }}
+                  key: {{ $key | quote }}
             {{- else if (hasPrefix "internal=" $value) }}
               valueFrom:
                 secretKeyRef:
@@ -110,6 +108,16 @@ spec:
           {{- end }}
           {{- with .Values.ports }}
           ports: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.command }}
+          {{- if eq (kindOf .) "slice" }}
+          command: {{- toYaml . | nindent 12 }}
+          {{- else }}
+          command:
+            - /bin/bash
+            - -c
+            - {{ . | toString | quote }}
+          {{- end }}
           {{- end }}
           {{- with .Values.resources }}
           resources: {{ toYaml . | nindent 12 }}

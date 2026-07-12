@@ -12,7 +12,7 @@
 {{-     else if (hasPrefix "external=" $value) }}
 {{-       $secretName := mustRegexReplaceAll "^external=(.+):[^:]*$" $value "${1}" | default nil }}
 {{-       $keyName := mustRegexReplaceAll "^external=.+:([^:]*)$" $value "${1}" | default $key }}
-{{-       if eq $secretName nil }}
+{{-       if not $secretName }}
 {{          fail (cat "Invalid external secret reference: " $value) }}
 {{-       end }}
 {{-       $_ := set $external_secrets $key (dict "secret" $secretName "key" $keyName) }}

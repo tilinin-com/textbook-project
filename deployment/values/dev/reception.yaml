@@ -2,6 +2,9 @@
 image:
   tag: 1
 
+service:
+  enabled: true
+
 ingress:
   enabled: true
   hostname: textbook-dev.h.tilinin.com

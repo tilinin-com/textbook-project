@@ -10,4 +10,10 @@
 {{-   if (.Values.serviceMonitor).enabled -}}
 {{-     include "stdapp.serviceMonitor" $ -}}
 {{-   end -}}
+{{-   if (.Values.service).enabled -}}
+{{-     include "stdapp.service" $ -}}
+{{-   end -}}
+{{-   if (.Values.ingress).enabled -}}
+{{-     include "stdapp.ingress" $ -}}
+{{-   end -}}
 {{- end -}}

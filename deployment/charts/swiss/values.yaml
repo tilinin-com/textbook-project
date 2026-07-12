@@ -1,7 +1,10 @@
 ---
+deployment:
+  enabled: true
+  replicas: 1
+
 image:
   registry: index.docker.io
-  pullPolicy: IfNotPresent
   repository: ptilin/swiss-army-knife
   tag: 4
 

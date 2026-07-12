@@ -44,4 +44,4 @@ init:
 resources: null
 
 serviceMonitor:
-  enabled: true
+  enabled: false
