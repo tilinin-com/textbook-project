@@ -20,6 +20,7 @@ env:
   PGDATABASE: internal=textbookproject
 
 init:
+  enabled: true
   image:
     registry: index.docker.io
     repository: ptilin/swiss-army-knife

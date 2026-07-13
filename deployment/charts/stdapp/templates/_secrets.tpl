@@ -34,7 +34,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name | quote }}
 spec:
   refreshInterval: {{ (.Values.externalSecrets).refreshInterval | default "5m" }}
-  refreshPolicy: {{ (.Values.externalSecrets).refreshPolicy | default "Periodic" }}
+  refreshPolicy: {{ (.Values.externalSecrets).refreshPolicy | default "OnChange" }}
   secretStoreRef:
     name: {{ ((.Values.externalSecrets).secretStoreRef).name | default "secret-store" }}
     kind: SecretStore

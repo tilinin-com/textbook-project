@@ -21,6 +21,7 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name | quote }}
     spec:
       {{- with .Values.init }}
+      {{-   if .enabled }}
       initContainers:
         - name: init
           image: '{{ .image.registry }}/{{ .image.repository }}:{{ .image.tag }}'
@@ -67,8 +68,9 @@ spec:
           {{- with .resources }}
           resources: {{ toYaml . | nindent 12 }}
           {{- end }}
+      {{-   end }}
       {{- end }}
-      restartPolicy: {{ .Values.job.podRestartPolicy | default "Never" }}
+      restartPolicy: {{ .Values.job.restartPolicy | default "Never" }}
       containers:
         - name: {{ include "stdapp.name" $ | quote }}
           image: '{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}'

@@ -27,6 +27,7 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name | quote }}
     spec:
       {{- with .Values.init }}
+      {{-   if .enabled }}
       initContainers:
         - name: init
           image: '{{ .image.registry }}/{{ .image.repository }}:{{ .image.tag }}'
@@ -73,6 +74,7 @@ spec:
           {{- with .resources }}
           resources: {{ toYaml . | nindent 12 }}
           {{- end }}
+      {{-   end }}
       {{- end }}
       containers:
         - name: {{ include "stdapp.name" $ | quote }}

@@ -32,6 +32,7 @@ ports:
     containerPort: *http_listen_port
 
 init:
+  enabled: true
   image:
     registry: index.docker.io
     repository: ptilin/swiss-army-knife
