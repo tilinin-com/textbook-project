@@ -1,0 +1,688 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "definitions": {
+    "dnsname": {
+      "$ref": "#/definitions/k8sname",
+      "required": []
+    },
+    "feature_switch": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "required": []
+    },
+    "hostname": {
+      "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$",
+      "type": "string"
+    },
+    "hostname_with_port": {
+      "pattern": "^(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])(?:\\.(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9]))*(?::[0-9]+)?$",
+      "type": "string"
+    },
+    "http_path": {
+      "pattern": "^\\/(?:(?:[a-zA-Z0-9_.~%!$\u0026'()*+,;=:@]|%[0-9a-fA-F]{2})+(?:\\/(?:[a-zA-Z0-9_.~%!$\u0026'()*+,;=:@]|%[0-9a-fA-F]{2})+)*)?\\/?$",
+      "type": "string"
+    },
+    "http_path_with_query_string": {
+      "pattern": "^\\/(?:(?:[a-zA-Z0-9_.~%!$\u0026'()*+,;=:@]|%[0-9a-fA-F]{2})+(?:\\/(?:[a-zA-Z0-9_.~%!$\u0026'()*+,;=:@]|%[0-9a-fA-F]{2})+)*)?\\/?(?:\\?(?:[a-zA-Z0-9_.~%!$\u0026'()*+,;=:@\\/?]|%[0-9a-fA-F]{2})*)?$",
+      "type": "string"
+    },
+    "k8sname": {
+      "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$",
+      "type": "string"
+    },
+    "k8sresources": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "limits": {
+              "$ref": "#/definitions/k8sresources_limits",
+              "required": []
+            },
+            "requests": {
+              "$ref": "#/definitions/k8sresources_requests",
+              "required": []
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "required": []
+    },
+    "k8sresources_limits": {
+      "$ref": "#/definitions/k8sresources_requests",
+      "required": []
+    },
+    "k8sresources_requests": {
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "cpu": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+m$",
+              "type": "string"
+            },
+            {
+              "maximum": 128,
+              "minimum": 0.001,
+              "type": "number"
+            }
+          ],
+          "description": "CPU limit",
+          "required": []
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]+([MKG]i|[MG])$",
+              "type": "string"
+            },
+            {
+              "minimum": 67108864,
+              "type": "integer"
+            }
+          ],
+          "description": "memory limit",
+          "required": []
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "k8stime": {
+      "pattern": "^([0-9]+(h|m|s|ms|us|ns))+$",
+      "type": "string"
+    },
+    "oci_image": {
+      "additionalProperties": false,
+      "description": "OCI image information",
+      "properties": {
+        "pullPolicy": {
+          "default": "IfNotPresent",
+          "description": "pull policy",
+          "enum": [
+            "Always",
+            "Never",
+            "IfNotPresent"
+          ],
+          "required": []
+        },
+        "registry": {
+          "$ref": "#/definitions/hostname_with_port",
+          "description": "registry to use",
+          "required": []
+        },
+        "repository": {
+          "$ref": "#/definitions/oci_image_repository",
+          "description": "repository (image name) to use",
+          "required": []
+        },
+        "tag": {
+          "$ref": "#/definitions/oci_image_tag",
+          "description": "image tag to use",
+          "required": []
+        }
+      },
+      "required": [
+        "registry",
+        "repository",
+        "tag"
+      ],
+      "type": "object"
+    },
+    "oci_image_command": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "required": []
+    },
+    "oci_image_repository": {
+      "pattern": "^[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*(?:/[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*)*$",
+      "type": "string"
+    },
+    "oci_image_tag": {
+      "anyOf": [
+        {
+          "pattern": "^[\\w][\\w.-]{0,127}$",
+          "type": "string"
+        },
+        {
+          "minimum": 1,
+          "type": "integer"
+        }
+      ],
+      "required": []
+    },
+    "port": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/portname",
+          "required": []
+        },
+        {
+          "$ref": "#/definitions/portnumber",
+          "required": []
+        }
+      ],
+      "required": []
+    },
+    "portname": {
+      "$ref": "#/definitions/k8sname",
+      "required": []
+    },
+    "portnumber": {
+      "maximum": 65535,
+      "minimum": 20,
+      "type": "integer"
+    }
+  },
+  "properties": {
+    "command": {
+      "$ref": "#/definitions/oci_image_command",
+      "description": "command to run in the main container",
+      "required": []
+    },
+    "deployment": {
+      "additionalProperties": false,
+      "description": "deployment settings",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/feature_switch",
+          "default": false,
+          "description": "whether to create a Deployment for the application",
+          "required": []
+        },
+        "maxSurge": {
+          "default": 0,
+          "description": "maximum number of pods that can be created above the desired number of replicas during the RollingUpdate",
+          "maximum": 5,
+          "minimum": 0,
+          "title": "maxSurge",
+          "type": "integer"
+        },
+        "maxUnavailable": {
+          "default": 1,
+          "description": "maximum number of pods that can be unavailable during the RollingUpdate",
+          "maximum": 5,
+          "minimum": 0,
+          "title": "maxUnavailable",
+          "type": "integer"
+        },
+        "replicas": {
+          "default": 1,
+          "description": "number of replicas for the application",
+          "maximum": 10,
+          "minimum": 1,
+          "title": "replicas",
+          "type": "integer"
+        },
+        "restartPolicy": {
+          "default": "Always",
+          "description": "restart policy for pods",
+          "enum": [
+            "Always",
+            "OnFailure",
+            "Never"
+          ],
+          "required": [],
+          "title": "restartPolicy"
+        },
+        "revisionHistoryLimit": {
+          "default": 3,
+          "description": "revision history limit for the application",
+          "maximum": 20,
+          "minimum": 1,
+          "title": "revisionHistoryLimit",
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "title": "deployment",
+      "type": "object"
+    },
+    "env": {
+      "additionalProperties": {
+        "description": "evar1: value1                           - plain value\nevar2: tpl={{ .Chart.Name }}            - template value\nevar3: internal=secret-value            - create co-named secret, place 'secret-value' there under key 'evar3'\n                                          and then refer in container environment. Combine with SOPS if needed.\nevar4: external=path/to/secret:key-name - take value from external secret\nevar5: opaque=secret-name:key-name      - take value from independentopaque secret",
+        "type": [
+          "string",
+          "integer",
+          "boolean",
+          "null"
+        ]
+      },
+      "description": "environment variables to set in the main container",
+      "required": [],
+      "title": "env",
+      "type": "object"
+    },
+    "externalSecrets": {
+      "additionalProperties": false,
+      "description": "how do we interact with outer secrets engine",
+      "properties": {
+        "refreshInterval": {
+          "$ref": "#/definitions/k8stime",
+          "default": "5m",
+          "description": "how often to refresh the secrets",
+          "required": []
+        },
+        "refreshPolicy": {
+          "default": "OnChange",
+          "description": "refresh policy for external secrets",
+          "enum": [
+            "OnChange",
+            "CreatedOnce"
+          ],
+          "title": "refreshPolicy",
+          "type": "string"
+        },
+        "secretStoreRef": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "$ref": "#/definitions/k8sname",
+              "default": "secret-store",
+              "description": "name of the secret store that points to appropriate secrets service (HCP Vault, AWS Secrets Manager, etc.)",
+              "required": []
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "title": "secretStoreRef",
+          "type": "object"
+        }
+      },
+      "required": [],
+      "title": "externalSecrets",
+      "type": "object"
+    },
+    "global": {
+      "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+      "required": [],
+      "title": "global",
+      "type": "object"
+    },
+    "image": {
+      "$ref": "#/definitions/oci_image",
+      "description": "image to use for the main container",
+      "required": []
+    },
+    "ingress": {
+      "additionalProperties": false,
+      "description": "ingress settings",
+      "else": {
+        "required": [
+          "hostname",
+          "paths"
+        ]
+      },
+      "if": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "const": false,
+                "required": []
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "required": []
+          }
+        },
+        "required": []
+      },
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/feature_switch",
+          "default": false,
+          "description": "whether to create an Ingress for the application",
+          "required": []
+        },
+        "hostname": {
+          "$ref": "#/definitions/hostname",
+          "description": "hostname to expose the application",
+          "type": "string"
+        },
+        "paths": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "description": "path to expose",
+                "type": "string"
+              },
+              "pathType": {
+                "default": "Prefix",
+                "description": "path type",
+                "enum": [
+                  "Exact",
+                  "Prefix",
+                  "ImplementationSpecific"
+                ],
+                "required": []
+              },
+              "serviceName": {
+                "$ref": "#/definitions/dnsname",
+                "default": "{{ .Chart.Name }}",
+                "description": "name of the backend service",
+                "required": []
+              },
+              "servicePort": {
+                "$ref": "#/definitions/port",
+                "default": "http",
+                "description": "port of the backend service",
+                "required": []
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "title": "paths",
+          "type": "array"
+        }
+      },
+      "required": [],
+      "then": {
+        "required": []
+      },
+      "title": "ingress",
+      "type": "object"
+    },
+    "init": {
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "else": {
+            "required": [
+              "env",
+              "image"
+            ]
+          },
+          "if": {
+            "properties": {
+              "enabled": {
+                "anyOf": [
+                  {
+                    "const": false,
+                    "required": []
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "required": []
+              }
+            },
+            "required": []
+          },
+          "required": [],
+          "then": {
+            "required": []
+          },
+          "type": "object"
+        }
+      ],
+      "description": "init container settings",
+      "properties": {
+        "command": {
+          "$ref": "#/definitions/oci_image_command",
+          "description": "command to run in the init container",
+          "required": []
+        },
+        "enabled": {
+          "$ref": "#/definitions/feature_switch",
+          "description": "whether to create an init container",
+          "required": []
+        },
+        "env": {
+          "additionalProperties": {
+            "description": "Environment variables for the init container.\n  * All same rules as for env variables in main container apply.\n  * All variables from main container copied into init container, and then overridden by init container variables",
+            "type": [
+              "string",
+              "integer",
+              "boolean",
+              "null"
+            ]
+          },
+          "description": "environment variables to set in the init container",
+          "required": [],
+          "title": "env",
+          "type": "object"
+        },
+        "image": {
+          "$ref": "#/definitions/oci_image",
+          "description": "image to use for the init container",
+          "required": []
+        },
+        "resources": {
+          "$ref": "#/definitions/k8sresources",
+          "description": "resources for the init container",
+          "required": []
+        },
+        "restartPolicy": {
+          "default": "Never",
+          "description": "restart policy for the init container",
+          "enum": [
+            "OnFailure",
+            "Never"
+          ],
+          "required": [],
+          "title": "restartPolicy"
+        }
+      },
+      "required": [],
+      "title": "init"
+    },
+    "job": {
+      "additionalProperties": false,
+      "description": "job settings",
+      "properties": {
+        "backoffLimit": {
+          "default": 0,
+          "description": "backoff limit for the job",
+          "maximum": 6,
+          "minimum": 0,
+          "title": "backoffLimit",
+          "type": "integer"
+        },
+        "enabled": {
+          "$ref": "#/definitions/feature_switch",
+          "default": false,
+          "description": "whether to create a Job for the application",
+          "required": []
+        },
+        "restartPolicy": {
+          "default": "Never",
+          "description": "restart policy for the pod",
+          "enum": [
+            "OnFailure",
+            "Never"
+          ],
+          "required": [],
+          "title": "restartPolicy"
+        }
+      },
+      "required": [],
+      "title": "job",
+      "type": "object"
+    },
+    "ports": {
+      "default": [],
+      "description": "Assign names to ports used in main container, convenient for later use in `serviceMonitor` and `service` templates.",
+      "items": {
+        "additionalProperties": {
+          "$ref": "#/definitions/port"
+        },
+        "properties": {
+          "containerPort": {
+            "$ref": "#/definitions/portnumber",
+            "required": []
+          },
+          "name": {
+            "$ref": "#/definitions/portname",
+            "required": []
+          }
+        },
+        "required": [
+          "name",
+          "containerPort"
+        ],
+        "type": "object"
+      },
+      "title": "ports",
+      "type": "array"
+    },
+    "resources": {
+      "$ref": "#/definitions/k8sresources",
+      "description": "resources for the main container",
+      "required": []
+    },
+    "service": {
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": []
+        },
+        {
+          "required": [],
+          "type": "object"
+        }
+      ],
+      "description": "service settings",
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/feature_switch",
+          "default": false,
+          "description": "whether to create a Service for the application",
+          "required": []
+        },
+        "ports": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "$ref": "#/definitions/portname",
+                "description": "name of the port",
+                "required": []
+              },
+              "port": {
+                "$ref": "#/definitions/portnumber",
+                "description": "numeric value for port",
+                "required": []
+              },
+              "targetPort": {
+                "$ref": "#/definitions/port",
+                "description": "numeric value for target port",
+                "required": []
+              }
+            },
+            "required": [
+              "name",
+              "port"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "title": "ports",
+          "type": "array"
+        },
+        "type": {
+          "default": "ClusterIP",
+          "description": "type of the service",
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ],
+          "required": [],
+          "title": "type"
+        }
+      },
+      "required": [],
+      "title": "service"
+    },
+    "serviceMonitor": {
+      "additionalProperties": false,
+      "description": "service monitor settings",
+      "properties": {
+        "containerPort": {
+          "$ref": "#/definitions/port",
+          "default": "http",
+          "description": "container port to scrape metrics from",
+          "required": []
+        },
+        "enabled": {
+          "$ref": "#/definitions/feature_switch",
+          "default": false,
+          "description": "whether to create a ServiceMonitor for the application",
+          "required": []
+        },
+        "interval": {
+          "$ref": "#/definitions/k8stime",
+          "default": "20s",
+          "description": "interval at which to scrape the metrics endpoint",
+          "required": []
+        },
+        "path": {
+          "$ref": "#/definitions/http_path_with_query_string",
+          "default": "/metrics",
+          "description": "path to the metrics endpoint",
+          "required": []
+        }
+      },
+      "required": [],
+      "title": "serviceMonitor",
+      "type": "object"
+    },
+    "stdapp": {
+      "additionalProperties": false,
+      "description": "reserved for including this library chart",
+      "properties": {
+        "global": {
+          "additionalProperties": false,
+          "description": "global settings for this library chart",
+          "required": [],
+          "title": "global",
+          "type": "object"
+        }
+      },
+      "required": [],
+      "title": "stdapp",
+      "type": "object"
+    }
+  },
+  "required": [
+    "env",
+    "image"
+  ],
+  "type": "object"
+}

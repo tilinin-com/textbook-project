@@ -4,6 +4,10 @@
 #   k8sname: 
 #     type: string
 #     pattern: "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+#   k8stime:
+#     type: string
+#     pattern: "^([0-9]+(h|m|s|ms|us|ns))+$"
+#   # @schema
 #   dnsname:
 #     $ref: "#/definitions/k8sname"
 #   portname:
@@ -19,112 +23,159 @@
 #   hostname:
 #     type: string
 #     pattern: "^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$"
+#   hostname_with_port:
+#     type: string
+#     pattern: "^(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])(?:\\.(?:[a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9]))*(?::[0-9]+)?$"
+#   oci_image_repository:
+#     type: string
+#     pattern: "^[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*(?:/[a-z0-9]+(?:(?:[._]|__|[-]+)[a-z0-9]+)*)*$"
+#   oci_image_tag:
+#     anyOf:
+#       - type: string
+#         pattern: "^[\\w][\\w.-]{0,127}$"
+#       - type: integer
+#         minimum: 1
+#   oci_image:
+#     type: object
+#     required: ["registry", "repository", "tag"]
+#     additionalProperties: false
+#     description: OCI image information
+#     properties:
+#       registry:
+#         $ref: "#/definitions/hostname_with_port"
+#         description: registry to use
+#       repository:
+#         $ref: "#/definitions/oci_image_repository"
+#         description: repository (image name) to use
+#       tag:
+#         $ref: "#/definitions/oci_image_tag"
+#         description: image tag to use
+#       pullPolicy:
+#         enum: ["Always", "Never", "IfNotPresent"]
+#         description: pull policy
+#         default: IfNotPresent
+#   oci_image_command:
+#     anyOf:
+#       - type: array
+#         items:
+#           type: string
+#       - type: string
+#   http_path:
+#     type: string
+#     pattern: "^\\/(?:(?:[a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+(?:\\/(?:[a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+)*)?\\/?$"
+#   http_path_with_query_string:
+#     type: string
+#     pattern: "^\\/(?:(?:[a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+(?:\\/(?:[a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+)*)?\\/?(?:\\?(?:[a-zA-Z0-9_.~%!$&'()*+,;=:@\\/?]|%[0-9a-fA-F]{2})*)?$"
+#   k8sresources_requests:
+#    type: object
+#    minProperties: 1
+#    additionalProperties: false
+#    properties:
+#      cpu:
+#        anyOf:
+#          - type: string
+#            pattern: "^[0-9]+m$"
+#          - type: number
+#            minimum: 0.001
+#            maximum: 128
+#        description: CPU limit
+#        required: false
+#      memory:
+#        anyOf:
+#          - type: string
+#            pattern: "^[0-9]+([MKG]i|[MG])$"
+#          - type: integer
+#            minimum: 67108864
+#        description: memory limit
+#        required: false
+#   k8sresources_limits:
+#     $ref: "#/definitions/k8sresources_requests"
+#   k8sresources:
+#     anyOf:
+#       - type: object
+#         minProperties: 1
+#         additionalProperties: false
+#         properties:
+#           requests:
+#             $ref: "#/definitions/k8sresources_requests"
+#           limits:
+#             $ref: "#/definitions/k8sresources_limits"
+#       - type: "null"
+#   feature_switch:
+#     anyOf:
+#       - type: boolean
+#       - type: "null"
+# required:
+#   - env
+#   - image
 # @schema.root
+
+
+# @schema
+# type: object
+# description: reserved for including this library chart
+# @schema
+stdapp:
+  # @schema
+  # type: object
+  # description: global settings for this library chart
+  # @schema
+  global: {}
+
 
 # @schema
 # type: object
 # description: how do we interact with outer secrets engine
 # @schema
 externalSecrets:
+
   # @schema
-  # type: string
+  # $ref: "#/definitions/k8stime"
   # description: how often to refresh the secrets
-  # pattern: "^([0-9]+(h|m|s|ms|us|ns))+$"
   # default: "5m"
   # @schema
   refreshInterval: 1m
+
   # @schema
   # type: string
   # description: refresh policy for external secrets
-  # enum:
-  #   - OnChange
-  #   - CreatedOnce
+  # enum: ["OnChange", "CreatedOnce"]
   # default: OnChange
   # @schema
   refreshPolicy: OnChange
+
   # @schema
   # type: object
   # required: ["name"]
   # @schema
   secretStoreRef:
+
     # @schema
-    # type: string
+    # $ref: "#/definitions/k8sname"
     # description: name of the secret store that points to appropriate secrets service (HCP Vault, AWS Secrets Manager, etc.)
-    # pattern: "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
     # default: secret-store
     # @schema
     name: secret-store
 
-# @schema
-# type: object
-# default: {}
-# description: environment variables to set in the main container
-# additionalProperties: true
-# patternProperties:
-#   "^.+$":
-#     type: ["string", "integer", "boolean", "null"]
-#     description: |
-#       evar1: value1                           - plain value
-#       evar2: tpl={{ .Chart.Name }}            - template value
-#       evar3: internal=secret-value            - create co-named secret, place 'secret-value' there under key 'evar3'
-#                                                 and then refer in container environment. Combine with SOPS if needed.
-#       evar4: external=path/to/secret:key-name - take value from external secret
-#       evar5: opaque=secret-name:key-name      - take value from independentopaque secret
-# @schema
-env:
-  # @schema
-  # required: false
-  # @schema
-  VARIABLE_NAME_1: value1
-  # @schema
-  # required: false
-  # @schema
-  VARIABLE_NAME_2: 2
-  # @schema
-  # required: false
-  # @schema
-  VARIABLE_NAME_3: "tpl={{ .Chart.Name }}"
-  # @schema
-  # required: false
-  # @schema
-  VARIABLE_NAME_4: "internal=secret-value"
-  # @schema
-  # required: false
-  # @schema
-  VARIABLE_NAME_5: "external=path/to/secret:key-name"
-  # @schema
-  # required: false
-  # @schema
-  VARIABLE_NAME_6: "opaque=secret-name:key-name"
 
 # @schema
 # type: object
+# description: environment variables to set in the main container
+# additionalProperties:
+#   type: ["string", "integer", "boolean", "null"]
+#   description: |
+#     evar1: value1                           - plain value
+#     evar2: tpl={{ .Chart.Name }}            - template value
+#     evar3: internal=secret-value            - create co-named secret, place 'secret-value' there under key 'evar3'
+#                                               and then refer in container environment. Combine with SOPS if needed.
+#     evar4: external=path/to/secret:key-name - take value from external secret
+#     evar5: opaque=secret-name:key-name      - take value from independentopaque secret
+# @schema
+env: {}
+
+# @schema
+# $ref: "#/definitions/oci_image"
 # description: image to use for the main container
-# properties:
-#   registry:
-#     type: string
-#     description: registry to use for the image
-#     required: true
-#   repository:
-#     type: string
-#     description: repository to use for the image
-#     required: true
-#   tag:
-#     type: [string, integer]
-#     description: tag to use for the image
-#     required: true
-#   pullPolicy:
-#     description: pull policy to use for the image
-#     anyOf:
-#       - type: string
-#         enum:
-#           - Always
-#           - Never
-#           - IfNotPresent
-#       - type: null
-#     required: false
-#     default: IfNotPresent
-# additionalProperties: false
 # @schema
 image:
   registry: index.docker.io
@@ -132,283 +183,242 @@ image:
   tag: 4
   pullPolicy: IfNotPresent
 
+
 # @schema
 # description: Assign names to ports used in main container, convenient for later use in `serviceMonitor` and `service` templates.
-# required: false
 # default: []
-# anyOf:
-#   - type: null
-#   - type: array
-#     items:
-#       type: object
-#       properties:
-#         name:
-#           type: string
-#           required: true
-#         containerPort:
-#           type: integer
-#           minimum: 1
-#           maximum: 65533
-#           required: true
-#       additionalProperties: true
-#       patternProperties:
-#         "^.+$":
-#           anyOf:
-#             - type: integer
-#               minimum: 1
-#               maximum: 65534
-#             - type: string
+# type: array
+# items:
+#   type: object
+#   required: ["name", "containerPort"]
+#   properties:
+#     name:
+#       $ref: "#/definitions/portname"
+#     containerPort:
+#       $ref: "#/definitions/portnumber"
+#   additionalProperties:
+#     $ref: "#/definitions/port"
 # @schema
 ports:
   - name: http
     containerPort: 5000
 
+
 # @schema
+# $ref: "#/definitions/oci_image_command"
 # description: command to run in the main container
-# required: false
-# anyOf:
-#   - type: array
-#     items:
-#       type: string
-#   - type: string
-#   - type: null
 # @schema
 command: ["/bin/sleep", "10"]
 
-# @schema
-# definitions:
-#   resources:
-#     required: false
-#     anyOf:
-#       - type: null
-#       - type: object
-#         properties:
-#           cpu:
-#             type: ["string", "number", "null"]
-#             description: CPU limit
-#             required: false
-#           memory:
-#             type: ["string", "number", "null"]
-#             description: memory limit
-#             required: false
-#         additionalProperties: false
-# type: object
-# description: resources for the main container
-# properties:
-#   limits:
-#     $ref: "#/definitions/resources"
-#   requests:
-#     $ref: "#/definitions/resources"
-# @schema
-resources: { limits: { cpu: 100m, memory: 128Mi }, requests: { cpu: 10m, memory: 64Mi } } # resources to request for the main container (omitted by default)
 
 # @schema
-# type: ["object", "null"]
+# $ref: "#/definitions/k8sresources"
+# description: resources for the main container
+# @schema
+resources: { limits: { cpu: 100m, memory: 128Mi }, requests: { cpu: 10m, memory: 64Mi } }
+
+
+# @schema
 # description: init container settings
-# required: false
-# additionalProperties: false
-# default: {}
-# properties:
-#   enabled:
-#     required: false
-#     description: whether to create an init container
-#     default: false
-#   env:
-#     type: object
-#     required: true
-#     default: {}
-#     description: |
-#       Environment variables for the init container.
-#         * All same rules as for env variables in main container apply.
-#         * All variables from main container copied into init container, and then overridden by init container variables
-#   image:
-#     type: object
-#     required: true
-#     description: image to use for the init container
-#     properties:
-#       registry:
-#         type: string
-#         required: true
-#         description: registry to use for the init container image
-#       repository:
-#         type: string
-#         required: true
-#         description: repository to use for the init container image
-#       tag:
-#         type: [string, integer]
-#         required: true
-#         description: tag to use for the init container image
-#       pullPolicy:
-#         enum:
-#           - Always
-#           - Never
-#           - IfNotPresent
-#         required: false
-#         default: IfNotPresent
-#         description: pull policy for the init container image
-#   restartPolicy:
-#     enum:
-#       - OnFailure
-#       - Never
-#     required: false
-#     description: restart policy for the init container
-#     default: Never
-#   command:
-#     description: command to run in the init container
-#     required: false
-#     anyOf:
-#       - type: array
-#         items:
-#           type: string
-#       - type: string
-#       - type: null
-#   resources:
-#     type: object
-#     description: resources for the init container
-#     properties:
-#       limits:
-#         $ref: "#/definitions/resources"
-#       requests:
-#         $ref: "#/definitions/resources"
-#     additionalProperties: false
+# anyOf:
+#   - type: "null"
+#   - type: object
+#     if:
+#       properties:
+#         enabled:
+#           anyOf:
+#             - const: false
+#             - type: "null"
+#     then:
+#       required: []
+#     else:
+#       required: ["env", "image"]
 # @schema
 init:
+
+  # @schema
+  # $ref: "#/definitions/feature_switch"
+  # description: whether to create an init container
+  # @schema
   enabled: false
-  env:
-    VARIABLE_NAME_1: override-for-value1
-    VARIABLE_NAME_7: "1 - overridden, 2-6 - copied, 7 - added"
+
+  # @schema
+  # type: object
+  # description: environment variables to set in the init container
+  # additionalProperties:
+  #   type: ["string", "integer", "boolean", "null"]
+  #   description: |
+  #     Environment variables for the init container.
+  #       * All same rules as for env variables in main container apply.
+  #       * All variables from main container copied into init container, and then overridden by init container variables
+  # @schema
+  env: {}
+
+  # @schema
+  # $ref: "#/definitions/oci_image"
+  # description: image to use for the init container
+  # @schema
   image:
     registry: index.docker.io
     repository: ptilin/my-app
     tag: 4
     pullPolicy: IfNotPresent
+
+  # @schema
+  # enum: ["OnFailure", "Never"]
+  # description: restart policy for the init container
+  # default: Never
+  # @schema
   restartPolicy: Never
+
+  # @schema
+  # $ref: "#/definitions/oci_image_command"
+  # description: command to run in the init container
+  # @schema
   command: [ "/bin/sleep", "10" ]
+
+  # @schema
+  # $ref: "#/definitions/k8sresources"
+  # description: resources for the init container
+  # @schema
   resources: { limits: { cpu: 100m, memory: 128Mi }, requests: { cpu: 10m, memory: 64Mi } }
 
-# @schema
-# type: object
-# description: deployment settings
-# required: false
-# properties:
-#   enabled:
-#     type: ["boolean", "null", "string", "number"]
-#     description: whether to create a Deployment for the application
-#     default: false
-#     required: false
-#   replicas:
-#     type: integer
-#     description: number of replicas for the application
-#     default: 1
-#     minimum: 1
-#     maximum: 10
-#     required: false
-#   revisionHistoryLimit:
-#     type: integer
-#     minimum: 1
-#     maximum: 20
-#     required: false
-#     default: 3
-#     description: revision history limit for the application
-#   maxSurge:
-#     type: integer
-#     minimum: 0
-#     maximum: 5
-#     required: false
-#     default: 0
-#     description: maximum number of pods that can be created above the desired number of replicas during the RollingUpdate
-#   maxUnavailable:
-#     type: integer
-#     minimum: 0
-#     maximum: 5
-#     required: false
-#     default: 1
-#     description: maximum number of pods that can be unavailable during the RollingUpdate
-#   restartPolicy:
-#     enum:
-#       - Always
-#       - OnFailure
-#       - Never
-#     required: false
-#     default: Always
-#     description: restart policy for pods
-# @schema
-deployment:
-  enabled: false
-  replicas: 1
-  revisionHistoryLimit: 3
-  maxSurge: 0
-  maxUnavailable: 1
-  restartPolicy: Always
 
 # @schema
 # type: object
 # description: job settings
-# required: false
-# properties:
-#   enabled:
-#     type: ["boolean", "null", "string", "number"]
-#     description: whether to create a Job for the application
-#     default: false
-#     required: false
-#   backoffLimit:
-#     type: integer
-#     minimum: 0
-#     maximum: 6
-#     required: false
-#     default: 0
-#     description: backoff limit for the job
-#   restartPolicy:
-#     enum:
-#       - OnFailure
-#       - Never
-#     required: false
-#     default: Never
 # @schema
 job:
+
+  # @schema
+  # $ref: "#/definitions/feature_switch"
+  # description: whether to create a Job for the application
+  # default: false
+  # required: false
+  # @schema
   enabled: false
+
+  # @schema
+  # type: integer
+  # description: backoff limit for the job
+  # minimum: 0
+  # maximum: 6
+  # required: false
+  # default: 0
+  # @schema
   backoffLimit: 0
+
+  # @schema
+  # enum: ["OnFailure", "Never"]
+  # description: restart policy for the pod
+  # required: false
+  # default: Never
+  # @schema
   restartPolicy: Never
+
+
+# @schema
+# type: object
+# description: deployment settings
+# @schema
+deployment:
+
+  # @schema
+  # $ref: "#/definitions/feature_switch"
+  # description: whether to create a Deployment for the application
+  # required: false
+  # default: false
+  # @schema
+  enabled: false
+
+  # @schema
+  # type: integer
+  # description: number of replicas for the application
+  # minimum: 1
+  # maximum: 10
+  # required: false
+  # default: 1
+  # @schema
+  replicas: 1
+
+  # @schema
+  # type: integer
+  # description: revision history limit for the application
+  # minimum: 1
+  # maximum: 20
+  # required: false
+  # default: 3
+  # @schema
+  revisionHistoryLimit: 3
+
+  # @schema
+  # type: integer
+  # description: maximum number of pods that can be created above the desired number of replicas during the RollingUpdate
+  # minimum: 0
+  # maximum: 5
+  # required: false
+  # default: 0
+  # @schema
+  maxSurge: 0
+
+  # @schema
+  # type: integer
+  # description: maximum number of pods that can be unavailable during the RollingUpdate
+  # minimum: 0
+  # maximum: 5
+  # required: false
+  # default: 1
+  # @schema
+  maxUnavailable: 1
+
+  # @schema
+  # enum: ["Always", "OnFailure", "Never"]
+  # description: restart policy for pods
+  # required: false
+  # default: Always
+  # @schema
+  restartPolicy: Always
+
 
 # @schema
 # type: object
 # description: service monitor settings
-# required: false
-# properties:
-#   enabled:
-#     type: ["boolean", "null", "string", "number"]
-#     description: whether to create a ServiceMonitor for the application
-#     default: false
-#     required: false
-#   containerPort:
-#     anyOf:
-#       - type: string
-#       - type: integer
-#         minimum: 1
-#         maximum: 65535
-#       - type: null
-#     default: http
-#     required: false
-#     description: container port to scrape metrics from, can be "name" or "number"
-#   path:
-#     type: string
-#     description: path to the metrics endpoint
-#     default: /metrics
-#     required: false
-#   interval:
-#     description: interval at which to scrape the metrics endpoint
-#     anyOf:
-#       - type: string
-#         pattern: "^([0-9]+(h|m|s|ms|us|ns))+$"
-#       - type: null
-#     default: 20s
-#     required: false
 # @schema
 serviceMonitor:
-  enabled: false # whether to create a ServiceMonitor for the application (default is "false")
-  containerPort: http # container port to scrape metrics from, can be "name" or "number" (default is "http")
-  path: /metrics # path to the metrics endpoint (default is "/metrics")
-  interval: 20s # interval at which to scrape the metrics endpoint (default is "20s")
+
+  # @schema
+  # $ref: "#/definitions/feature_switch"
+  # description: whether to create a ServiceMonitor for the application
+  # required: false
+  # default: false
+  # @schema
+  enabled: false
+
+#   containerPort:
+  # @schema
+  # $ref: "#/definitions/port"
+  # description: container port to scrape metrics from
+  # required: false
+  # default: http
+  # @schema
+  containerPort: http
+
+  # @schema
+  # $ref: "#/definitions/http_path_with_query_string"
+  # description: path to the metrics endpoint
+  # required: false
+  # default: /metrics
+  # @schema
+  path: /metrics
+
+  # @schema
+  # $ref: "#/definitions/k8stime"
+  # description: interval at which to scrape the metrics endpoint
+  # required: false
+  # default: 20s
+  # @schema
+  interval: 20s
+
 
 # @schema
 # description: service settings
@@ -417,49 +427,48 @@ serviceMonitor:
 #   - type: null
 #   - type: object
 #     properties:
-#       enabled:
-#         type: ["boolean", "null", "string", "number"]
-#         description: whether to create a Service for the application
-#         default: false
-#         required: false
-#       type:
-#         enum:
-#           - ClusterIP
-#           - NodePort
-#           - LoadBalancer
-#         default: ClusterIP
-#         required: false
-#       ports:
-#         type: array
-#         items:
-#           type: object
-#           properties:
-#             name:
-#               type: string
-#               required: true
-#               description: name of the port
-#             port:
-#               type: integer
-#               minimum: 1
-#               maximum: 65535
-#               required: true
-#               description: numeric value for port
-#             targetPort:
-#               anyOf:
-#                 - type: string
-#                 - type: integer
-#                   minimum: 1
-#                   maximum: 65535
-#               required: false
-#               description: numeric value for target port
 # @schema
 service:
+
+  # @schema
+  # $ref: "#/definitions/feature_switch"
+  # description: whether to create a Service for the application
+  # required: false
+  # default: false
+  # @schema
   enabled: false
+
+  # @schema
+  # enum: ["ClusterIP", "NodePort", "LoadBalancer"]
+  # description: type of the service
+  # required: false
+  # default: ClusterIP
+  # @schema
   type: ClusterIP
+
+  # @schema
+  # type: array
+  # minItems: 1
+  # items:
+  #   type: object
+  #   required: ["name", "port"]
+  #   properties:
+  #     name:
+  #       $ref: "#/definitions/portname"
+  #       description: name of the port
+  #     port:
+  #       $ref: "#/definitions/portnumber"
+  #       description: numeric value for port
+  #     targetPort:
+  #       $ref: "#/definitions/port"
+  #       description: numeric value for target port
+  #   additionalProperties: false
+  # @schema
   ports:
     - name: http
       port: 5000
       targetPort: 5000
+
 
 # @schema
 # type: object
@@ -468,17 +477,18 @@ service:
 #   properties:
 #     enabled:
 #       anyOf:
-#         - const: true
-#         - const: "true"
+#         - const: false
+#         - type: "null"
 # then:
-#   required: ["hostname", "paths"]
-# else:
 #   required: []
+# else:
+#   required: ["hostname", "paths"]
 # @schema
 ingress:
   # @schema
+  # $ref: "#/definitions/feature_switch"
   # description: whether to create an Ingress for the application
-  # type: ["boolean", "null", "string"]
+  # default: false
   # @schema
   enabled: false
 

@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+
+real0="$(realpath -e "${0}")"
+workdir="$(dirname "${real0}")"
+
+cd "${workdir}"
+
+#set -x
+ename="${1:-dev}"
+
+for component in migrator housekeeper workhorse gate reception swiss; do
+	declare -a extra_values_files=()
+	for values_file in values/${ename}/{all,${component}}.yaml; do
+		[[ -f "${values_file}" ]] || continue
+		extra_values_files+=(-f "${values_file}")
+	done
+
+	declare -a cmd=("helm" "lint" "charts/${component}" "--quiet" "${extra_values_files[@]}")
+
+	echo + "${cmd[@]}"
+
+	"${cmd[@]}" 2> >(grep -v 'level=INFO msg="found symbolic link in path. Contents of linked file included and used" path=')
+done
+echo "All components linted successfully"

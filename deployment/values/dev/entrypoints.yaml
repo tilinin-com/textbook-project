@@ -1,8 +1,0 @@
----
-ingresses:
-  ui:
-    enabled: true
-    hostname: textbook-dev.h.tilinin.com
-  api:
-    enabled: true
-    hostname: api.textbook-dev.h.tilinin.com
