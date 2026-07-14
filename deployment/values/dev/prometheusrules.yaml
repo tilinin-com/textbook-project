@@ -1,0 +1,18 @@
+---
+prometheusrules:
+  applications:
+    groups:
+      - name: workhorse
+        interval: 1m
+        labels:
+          app: workhorse
+        rules:
+          - alert: WorkhorseUtilization3m
+            expr: avg_over_time(workhorse_in_flight[3m]) > 0.2
+            for: 2m
+            keep_firing_for: 3m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Utilization is high"
+              description: 'Utilization is high for the last 3 minutes: {{ $value | printf "%.2f" }}'

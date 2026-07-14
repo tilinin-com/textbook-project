@@ -1,9 +1,9 @@
-{
-  "yaml.schemas": {
-    "deployment/charts/stdapp/values.full.schema.json": [
-      "!deployment/values/*/secrets.yaml",
-      "!deployment/values/*/all.yaml",
-      "deployment/values/*/*.yaml"
-    ]
-  }
-}
+// {
+//   "yaml.schemas": {
+//     "deployment/charts/stdapp/values.full.schema.json": [
+//       "!deployment/values/*/secrets.yaml",
+//       "!deployment/values/*/all.yaml",
+//       "deployment/values/*/*.yaml"
+//     ]
+//   }
+// }

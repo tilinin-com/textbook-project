@@ -1,15 +1,15 @@
 #!/bin/bash
-set -e
-#export HELM_DIFF_USE_UPGRADE_DRY_RUN=true (this is for "server-side" diff)
+set -euo pipefail
 
-#helm diff --detailed-exitcode upgrade --install --namespace dev secrets charts/secrets -f values/dev/all.yaml -f secrets://values/dev/secrets.yaml
-helm upgrade secrets  charts/secrets --install --timeout=1m -n dev -f values/dev/all.yaml -f secrets://values/dev/secrets.yaml --debug
+real0="$(realpath -e "${0}")"
+workdir="$(dirname "${real0}")"
 
-helm upgrade migrator charts/migrator --install --timeout=5m -n dev -f values/dev/all.yaml -f values/dev/migrator.yaml --debug
+cd "${workdir}"
 
-helm upgrade housekeeper charts/housekeeper --install --timeout=5m -n dev -f values/dev/all.yaml -f values/dev/housekeeper.yaml --debug
-helm upgrade workhorse charts/workhorse --install --timeout=5m -n dev -f values/dev/all.yaml -f values/dev/workhorse.yaml --debug
-helm upgrade gate charts/gate --install --timeout=5m -n dev -f values/dev/all.yaml -f values/dev/gate.yaml --debug
-helm upgrade reception charts/reception --install --timeout=5m -n dev -f values/dev/all.yaml -f values/dev/reception.yaml --debug
+#set -x
+ename="${1:-dev}"
 
-helm upgrade swiss charts/swiss --install --timeout=5m -n dev -f values/dev/all.yaml -f values/dev/swiss.yaml --debug
+for component in secrets migrator housekeeper workhorse gate reception swiss prometheusrules; do
+	helm upgrade "${component}" charts/"${component}" \
+		--install --timeout=5m -n "${ename}" -f values/"${ename}"/all.yaml -f secrets://values/"${ename}"/"${component}".yaml --debug
+done

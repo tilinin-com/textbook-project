@@ -1,0 +1,20 @@
+{{- range $name, $prometheusrule := .Values.prometheusrules }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $.Release.Namespace | quote }}
+  labels:
+    app.kubernetes.io/name: {{ $name | quote }}
+    app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+    {{- /* this is how you get mandatory labels for service monitor
+    kubectl get prometheus -n monitoring -o jsonpath='{ .items[*].spec.serviceMonitorSelector }'|yq -P
+    */}}
+    release: prometheus-stack
+spec:
+  groups:
+    {{- range $prometheusrule.groups }}
+    - {{ nindent 6 (toYaml .) }}
+    {{- end }}
+{{- end }}
