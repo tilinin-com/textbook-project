@@ -1,37 +1,72 @@
 # textbook-project default stack (single-replica). See requirements/deployment.md.
 # Scale workhorse with the docker-compose.scale.yml overlay.
+x-postgres-host-info: &x-postgres-host-info
+  PGHOST: &PGHOST postgres
+  PGPORT: &PGPORT 5432
+  ROOT_PGUSER: &ROOT_PGUSER postgres
+  ROOT_PGPASSWORD: &ROOT_PGPASSWORD postgres
+  ROOT_PGDATABASE: &ROOT_PGDATABASE postgres
+
 
 x-common-environment: &x-common-environment
   LOG_FORMAT: plain # default is "json"
   LOG_LEVEL: DEBUG # default is "INFO"
-  PGHOST: postgres
-  PGPORT: 5432
-  PGUSER: &PGUSER app
-  PGPASSWORD: &PGPASSWORD app
-  PGDATABASE: &PGDATABASE textbookproject
+  PGHOST: *PGHOST
+  PGPORT: *PGPORT
+  PGUSER: app
+  PGPASSWORD: app
+  PGDATABASE: textbookproject
+
+x-services-dependencies: &x-services-dependencies
+  postgres:
+    condition: service_healthy
+  migrator:
+    condition: service_completed_successfully
+
+x-services-healthcheck: &x-services-healthcheck
+  interval: 5s
+  timeout: 3s
+  retries: 6
+  start_period: 5s
 
 volumes:
-  pgdata: {}
+  pgdata:
+    driver: local
+    name: textbook-postgres
 
 services:
   postgres:
     image: postgres:18.4-trixie
     container_name: textbook-postgres
     environment:
-      POSTGRES_USER: *PGUSER
-      POSTGRES_PASSWORD: *PGPASSWORD
-      POSTGRES_DB: *PGDATABASE
+      POSTGRES_USER: *ROOT_PGUSER
+      POSTGRES_PASSWORD: *ROOT_PGPASSWORD
+      POSTGRES_DB: *ROOT_PGDATABASE
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", *PGUSER, "-d", *PGDATABASE]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-      start_period: 5s
+      <<: *x-services-healthcheck
+      test: ["CMD", "pg_isready", "-U", *ROOT_PGUSER, "-d", *ROOT_PGDATABASE]
+  
+  create_db_user:
+    image: docker.h.tilinin.com:5000/textbook-project/swiss-army-knife:5
+    build:
+      context: services/swiss-army-knife
+      dockerfile: Dockerfile
+    container_name: textbook-create-db-user
+    environment:
+      <<:
+        - *x-common-environment
+        - *x-postgres-host-info
+      INITDB_TIMEOUT: 60
+    command: create-postgresql-user-and-db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: on-failure
 
   migrator:
     image: docker.h.tilinin.com:5000/textbook-project/migrator:3
@@ -44,6 +79,8 @@ services:
       MIGRATION_RETRY_INTERVAL: "10"
       MIGRATION_RETRIES_COUNT: "5"
     depends_on:
+      create_db_user:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
     restart: on-failure
@@ -63,17 +100,11 @@ services:
     ports:
       - "8001:5000"
     depends_on:
-      postgres:
-        condition: service_healthy
-      migrator:
-        condition: service_completed_successfully
+      <<: *x-services-dependencies
     restart: unless-stopped
     healthcheck:
+      <<: *x-services-healthcheck
       test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:5000/livez', timeout=2); sys.exit(0)"]
-      interval: 5s
-      timeout: 3s
-      retries: 6
-      start_period: 5s
 
   housekeeper:
     image: docker.h.tilinin.com:5000/textbook-project/housekeeper:1
@@ -92,17 +123,11 @@ services:
     ports:
       - "8002:5000"
     depends_on:
-      postgres:
-        condition: service_healthy
-      migrator:
-        condition: service_completed_successfully
+      <<: *x-services-dependencies
     restart: unless-stopped
     healthcheck:
+      <<: *x-services-healthcheck
       test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:5000/livez', timeout=2); sys.exit(0)"]
-      interval: 5s
-      timeout: 3s
-      retries: 6
-      start_period: 5s
 
   workhorse:
     # No container_name: workhorse must remain scalable (docker-compose.scale.yml).
@@ -123,19 +148,13 @@ services:
     ports:
       - "8003:5000"
     depends_on:
-      postgres:
-        condition: service_healthy
-      migrator:
-        condition: service_completed_successfully
+      <<: *x-services-dependencies
     restart: unless-stopped
     stop_signal: SIGTERM
     stop_grace_period: 10s
     healthcheck:
+      <<: *x-services-healthcheck
       test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:5000/livez', timeout=2); sys.exit(0)"]
-      interval: 5s
-      timeout: 3s
-      retries: 6
-      start_period: 5s
 
   reception:
     image: docker.h.tilinin.com:5000/textbook-project/reception:1
@@ -154,16 +173,10 @@ services:
     ports:
       - "8000:5000"
     depends_on:
-      postgres:
-        condition: service_healthy
-      migrator:
-        condition: service_completed_successfully
+      <<: *x-services-dependencies
       gate:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
+      <<: *x-services-healthcheck
       test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:5000/livez', timeout=2); sys.exit(0)"]
-      interval: 5s
-      timeout: 3s
-      retries: 6
-      start_period: 5s

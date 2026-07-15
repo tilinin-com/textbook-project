@@ -1,0 +1,82 @@
+#!/bin/bash
+set -e
+
+function log() { echo "[$(date +%FT%T%z)]" "${@}"; }
+
+function check_env() {
+	local -a errors=()
+	for v in "${@}"; do
+		[[ -n "${!v}" ]] || errors+=("  * ${v} is not set")
+	done
+	[[ ${#errors[@]} -eq 0 ]] || {
+		IFS=$'\n'
+		log "ERRORS:\n${errors[*]}"
+		return 1
+	}
+}
+
+
+log "Check required environment variables"
+check_env PGUSER PGPASSWORD PGDATABASE ROOT_PGUSER ROOT_PGPASSWORD ROOT_PGDATABASE PGHOST PGPORT INITDB_TIMEOUT 
+
+u="${PGUSER}"
+p="${PGPASSWORD}"
+d="${PGDATABASE}"
+
+export PGUSER="${ROOT_PGUSER}"
+export PGPASSWORD="${ROOT_PGPASSWORD}"
+export PGDATABASE="${ROOT_PGDATABASE}"
+
+log "Check database connectivity"
+deadline=$(( $(date +%s) + ${INITDB_TIMEOUT} ))
+
+until pg_isready ; do
+	if [[ $(date +%s) -ge ${deadline} ]]; then
+		log "ERROR: Database does not respond. Timed out after ${INITDB_TIMEOUT} seconds."
+		exit 1
+	fi
+	log "Database not ready, waiting..."
+	sleep 5
+done
+
+changed=false
+log "Check if user ${u} exists"
+existing_user=$(psql -Atqc "select usename from pg_user WHERE usename='${u}'")
+
+if [[ "${existing_user}" == "${u}" ]]; then
+	log "User ${u} already exists, keeping hands off."
+else
+	changed=true
+	escaped_password=$(echo "${p}" | sed "s/'/''/g")
+	log "Create user ${u}"
+	cat <<-__ | psql
+	create user ${u} with password '${escaped_password}';
+	__
+fi
+
+log "Check if database ${d} exists"
+existing_database=$(psql -Atqc "select datname from pg_database WHERE datname='${d}'")
+
+if [[ "${existing_database}" == "${d}" ]]; then
+	log "Database ${d} already exists, keeping hands off."
+else
+	changed=true
+	log "Creating database ${d}"
+	cat <<-__ | psql
+	create database ${d} owner ${u};
+	\c ${d}
+	grant all on schema public to ${u};
+	__
+fi
+
+if ${changed}; then
+	log "Verifying connection for suggested user, password and database"
+	export PGUSER="${u}"
+	export PGPASSWORD="${p}"
+	export PGDATABASE="${d}"
+	psql -Atqc "select 1" || {
+		log "ERROR: Failed to connect to database"
+		exit 1
+	}
+	log "Connection verified"
+fi

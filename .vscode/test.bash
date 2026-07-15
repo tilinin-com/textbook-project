@@ -18,13 +18,10 @@ function helm_chart_path() {
 
 	local path="$(dirname "${file_path}")"
 	while path_below_dir "${path}" "${base_dir}"; do
-		[[ -f "${path}/Chart.yaml" ]] || {
-			path="$(dirname "${path}")"
-			continue
-		}
-		echo "${path}"
-		break
+		! [[ -f "${path}/Chart.yaml" ]] || break
+		path="$(dirname "${path}")"
 	done
+	echo "${path}"
 }
 
 path_below_dir || {
@@ -32,9 +29,15 @@ path_below_dir || {
 	exit 2
 }
 
-deployment_dir="${WORKSPACE_FOLDER}/deployment"
+fp="${FILE_PATH}"
+fn="$(basename "${fp}")"
+workspace_root_dir="${WORKSPACE_FOLDER}"
+deployment_dir="${workspace_root_dir}/deployment"
 
-if is_helm_chart_component "${FILE_PATH}" "${deployment_dir}"; then
+if [[ "${fp}" == "${workspace_root_dir}/ruff.toml" ]]; then
+	cd "${workspace_root_dir}"
+	venv/bin/ruff check .
+elif is_helm_chart_component "${fp}" "${deployment_dir}"; then
 	chart_name="$(basename "$(helm_chart_path)")"
 	cd "${deployment_dir}"
 	cmd=(helm template "${chart_name}" "charts/${chart_name}" -f values/dev/all.yaml --dry-run=client --debug -n dev)

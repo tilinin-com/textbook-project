@@ -1,11 +1,8 @@
 # textbook-project
 
-A classic, deliberately-iconic microservices playground for infrastructure learning
-(docker-compose, Kubernetes, Prometheus, Grafana, AWS). It evaluates textbook math
-operations (a complex exponent, a Fourier transform) and plots the results with Plotly.
+A classic, deliberately-iconic microservices playground for infrastructure learning (docker-compose, Kubernetes, Prometheus, Grafana, AWS). It evaluates textbook math operations (a complex exponent, a Fourier transform) and plots the results with Plotly.
 
-The authoritative specification for MVP lives in [`mvp/requirements/`](./mvp/requirements/) — start at
-[`mvp/requirements/requirements.md`](./mvp/requirements/requirements.md).
+The authoritative specification for MVP lives in [`docs/mvp/requirements/`](./docs/mvp/requirements/) — start at [`docs/mvp/requirements/requirements.md`](./docs/mvp/requirements/requirements.md).
 
 ## Services
 

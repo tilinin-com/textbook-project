@@ -1,0 +1,34 @@
+#!/bin/bash
+set -e
+
+function log() { echo "[$(date +%FT%T%z)]" "${@}"; }
+
+function check_env() {
+	local -a errors=()
+	for v in "${@}"; do
+		[[ -n "${!v}" ]] || errors+=("  * ${v} is not set")
+	done
+	[[ ${#errors[@]} -eq 0 ]] || {
+		IFS=$'\n'
+		log "ERRORS:\n${errors[*]}"
+		return 1
+	}
+}
+
+log "Check required environment variables"
+check_env PGUSER PGPASSWORD PGDATABASE PGHOST PGPORT TIMEOUT
+
+log "Verifying connection for suggested user, password and database"
+deadline=$(( $(date +%s) + TIMEOUT ))
+
+until psql -Atqc "select 1"; do
+	if [[ $(date +%s) -ge ${deadline} ]]; then
+		log "ERROR: Database does not respond. Timed out after ${TIMEOUT} seconds."
+		exit 1
+	fi
+	log "Database not ready, waiting..."
+	sleep 5
+done
+
+log "Connection confirmed for suggested user, password and database"
+exit 0
