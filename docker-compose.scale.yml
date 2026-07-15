@@ -1,7 +1,7 @@
 # Opt-in overlay for scaling workhorse beyond a single replica.
 # Its ONLY change is to drop workhorse's host-published port so Docker can run N
 # replicas (the default docker-compose.yml publishes 8003:5000, which cannot scale).
-# See requirements/deployment.md *Compose layout*.
+# See docs/mvp/requirements/deployment.md *Compose layout*.
 #
 # The `!reset` tag clears the base file's `ports` value instead of concatenating with
 # it (plain `ports: []` would merge to the base port and still bind 8003). See the

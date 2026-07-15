@@ -1,0 +1,28 @@
+---
+description: Active Postgres/pgmq schema facts — bytea columns (ADR-0050), SQL-vendored pgmq (ADR-0020), no compiled extension
+globs: ["services/migrator/versions/**", "services/migrator/env.py", "services/*/db.py", "services/reception/handlers.py"]
+alwaysApply: false
+---
+
+# Database active state
+
+## Schema facts (override MVP baseline)
+
+- `data.input` and `data.result` are **`bytea`**, not `text` ([ADR-0050](../../docs/adr/00050-store-data-columns-as-bytea-with-orjson.md))
+- pgmq `v1.11.1` is installed via vendored raw SQL in `00010_pgmq-v1.11.1.sql`, executed by `00010_initial.py` — **not** `CREATE EXTENSION pgmq` ([ADR-0020](../../docs/adr/00020-vendor-pgmq-as-raw-sql-not-extension.md))
+- `pg_extension` has **no** `pgmq` row — pgmq is a schema of plain functions
+- Migration numbering uses step-10 revisions: `00010`, `00020`, `00030`, …
+
+## Reception bytea handling
+
+`services/reception/handlers.py` decodes `row["result"].decode("utf-8")` before emitting the JSON response body — the only non-`db.py` file that directly touches the bytea column shape.
+
+## Patterns to follow
+
+- New schema changes: new numbered Alembic revision under `services/migrator/versions/`
+- pgmq version bumps: replace vendored `.sql` in a new revision, never `ALTER EXTENSION`
+
+## Patterns to avoid
+
+- Do not add `CREATE EXTENSION pgmq`
+- Do not assume `data.input`/`data.result` are `text` per MVP `database_schema.md`

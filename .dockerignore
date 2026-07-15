@@ -1,4 +1,4 @@
-# Build context is the repo root for every image (see requirements/deployment.md).
+# Build context is the repo root for every image (see docs/mvp/requirements/deployment.md).
 # Keep the context small but DO NOT exclude services/reception/static (the vendored
 # plotly.min.js must be COPYable into the reception image).
 .git
@@ -8,6 +8,5 @@
 **/*.pyc
 **/*.pyo
 *.sw[a-z]
-IMPLEMENTATION_PLAN.md
-requirements/
+docs
 .env

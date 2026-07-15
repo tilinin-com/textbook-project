@@ -1,7 +1,7 @@
 """Gate's database access: the transactional INSERT + pgmq enqueue.
 
 The row and the queue message either both appear or neither does (single
-transaction). See requirements/workflows.md *Gate*.
+transaction). See docs/mvp/requirements/workflows.md *Gate*.
 """
 
 from __future__ import annotations

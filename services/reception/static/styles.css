@@ -1,6 +1,6 @@
 /* Hand-written styles, Tango palette. No CSS framework.
    Tokens live under [data-theme="light"] / [data-theme="dark"].
-   See requirements/workflows.md *Theming*. */
+   See docs/mvp/requirements/workflows.md *Theming*. */
 
 [data-theme="light"] {
   --page: #eeeeec;

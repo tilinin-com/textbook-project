@@ -1,4 +1,4 @@
-# textbook-project default stack (single-replica). See requirements/deployment.md.
+# textbook-project default stack (single-replica). See docs/mvp/requirements/deployment.md.
 # Scale workhorse with the docker-compose.scale.yml overlay.
 x-postgres-host-info: &x-postgres-host-info
   PGHOST: &PGHOST postgres
@@ -52,7 +52,7 @@ services:
       test: ["CMD", "pg_isready", "-U", *ROOT_PGUSER, "-d", *ROOT_PGDATABASE]
   
   create_db_user:
-    image: docker.h.tilinin.com:5000/textbook-project/swiss-army-knife:5
+    image: docker.h.tilinin.com:5000/textbook-project/swiss-army-knife:6
     build:
       context: services/swiss-army-knife
       dockerfile: Dockerfile
@@ -69,7 +69,7 @@ services:
     restart: on-failure
 
   migrator:
-    image: docker.h.tilinin.com:5000/textbook-project/migrator:3
+    image: docker.h.tilinin.com:5000/textbook-project/migrator:4
     build:
       context: .
       dockerfile: services/migrator/Dockerfile
@@ -86,7 +86,7 @@ services:
     restart: on-failure
 
   gate:
-    image: docker.h.tilinin.com:5000/textbook-project/gate:1
+    image: docker.h.tilinin.com:5000/textbook-project/gate:2
     build:
       context: .
       dockerfile: services/gate/Dockerfile
@@ -107,7 +107,7 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:5000/livez', timeout=2); sys.exit(0)"]
 
   housekeeper:
-    image: docker.h.tilinin.com:5000/textbook-project/housekeeper:1
+    image: docker.h.tilinin.com:5000/textbook-project/housekeeper:2
     build:
       context: .
       dockerfile: services/housekeeper/Dockerfile
@@ -132,7 +132,7 @@ services:
   workhorse:
     # No container_name: workhorse must remain scalable (docker-compose.scale.yml).
     # A fixed container name would force a unique-name collision under --scale.
-    image: docker.h.tilinin.com:5000/textbook-project/workhorse:1
+    image: docker.h.tilinin.com:5000/textbook-project/workhorse:2
     build:
       context: .
       dockerfile: services/workhorse/Dockerfile
@@ -157,7 +157,7 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:5000/livez', timeout=2); sys.exit(0)"]
 
   reception:
-    image: docker.h.tilinin.com:5000/textbook-project/reception:1
+    image: docker.h.tilinin.com:5000/textbook-project/reception:2
     build:
       context: .
       dockerfile: services/reception/Dockerfile

@@ -11,7 +11,11 @@ In mandatory deployment order:
 
 ## Running
 
+All `docker` invocations in this project use the `localhost-tcp` context (see
+`.cursor/skills/docker-context-localhost-tcp`):
+
 ```bash
+export DOCKER_CONTEXT=localhost-tcp
 
 # default single-replica stack; reception UI on http://localhost:8000
 docker compose up --build

@@ -2,7 +2,7 @@
 
 Schemas are stdlib dataclasses with an ``__post_init__`` that runs validation rules in
 order, raising ``ValidationError`` on the first failure. Stdlib only — no Pydantic.
-See requirements/jobs.md *Validation contract*.
+See docs/mvp/requirements/jobs.md *Validation contract*.
 """
 
 from __future__ import annotations

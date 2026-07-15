@@ -1,7 +1,7 @@
 """Typed environment-variable helpers and resolved configuration.
 
 Every service reads its configuration from the process environment at startup. The
-defaults here mirror requirements/configuration.md; compose overrides them per service.
+defaults here mirror docs/mvp/requirements/configuration.md; compose overrides them per service.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ def get_float(name: str, default: float) -> float:
     return float(value)
 
 
+# ADR-0040: PG_DSN is assembled from discrete PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE, not read directly from the environment. See docs/adr/00040-assemble-pg-dsn-from-discrete-env-vars.md.
 # --- Shared across services ---------------------------------------------------
 PGHOST = get_str("PGHOST", "postgres")
 PGPORT = get_int("PGPORT", 5432)

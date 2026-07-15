@@ -2,7 +2,7 @@
 
 Single source of truth for what each job-type's YAML/JSON input must look like.
 Consumed by gate (synchronous validation) and workhorse (re-validation).
-See requirements/jobs.md *Validation contract*.
+See docs/mvp/requirements/jobs.md *Validation contract*.
 """
 
 from __future__ import annotations

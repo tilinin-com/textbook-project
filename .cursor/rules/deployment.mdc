@@ -1,0 +1,36 @@
+---
+description: Active deployment facts — private registry/tagging (ADR-0080, compose-only), create_db_user bootstrap (ADR-0030), tuned stop_grace_period
+globs: ["docker-compose*.yml", "services/swiss-army-knife/**", "services/*/Dockerfile"]
+alwaysApply: false
+---
+
+# Deployment active state
+
+## Service topology
+
+Seven compose services (MVP had six): `postgres`, **`create_db_user`** (swiss-army-knife), `migrator`, `housekeeper`, `workhorse`, `gate`, `reception`.
+
+`create_db_user` is a one-shot bootstrap that creates the `app` role and `textbookproject` database before migrator runs ([ADR-0030](../../docs/adr/00030-bootstrap-postgres-role-via-swiss-army-knife.md)).
+
+## Postgres image
+
+- Vanilla `postgres:18.4-trixie` — no custom `services/postgres/` image ([ADR-0020](../../docs/adr/00020-vendor-pgmq-as-raw-sql-not-extension.md))
+- Volume mount: `pgdata:/var/lib/postgresql` (PG18 layout, not `/var/lib/postgresql/data`)
+
+## Private registry ([ADR-0080](../../docs/adr/00080-publish-images-to-private-registry.md))
+
+Custom service images use `docker.h.tilinin.com:5000/textbook-project/<service>:<integer-tag>`. Tags are hand-incremented per service. Helm values mirror this convention but are governed separately — see `deployment/README.md`.
+
+## swiss-army-knife build context exception
+
+`create_db_user` builds from `services/swiss-army-knife` context (not repo root) — the only service with a non-root Dockerfile context.
+
+## Tuning drift from MVP
+
+- `workhorse.stop_grace_period`: **10s** (MVP documented 20s)
+- Postgres healthcheck shares `x-services-healthcheck` anchor (`retries: 6`, MVP documented dedicated `retries: 10`)
+
+## Patterns to avoid
+
+- Do not assume registry-less local-only workflow without checking compose `image:` keys
+- Do not recreate `services/postgres/` custom image

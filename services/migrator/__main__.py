@@ -3,7 +3,7 @@
 Runs to completion on startup. Retries up to MIGRATION_RETRIES_COUNT times with
 MIGRATION_RETRY_INTERVAL seconds between attempts (constant, no back-off), logging each
 retry at WARNING and the final failure at CRITICAL before a non-zero exit.
-See requirements/configuration.md *Migrator* and requirements/dependencies.md.
+See docs/mvp/requirements/configuration.md *Migrator* and docs/mvp/requirements/dependencies.md.
 """
 
 from __future__ import annotations

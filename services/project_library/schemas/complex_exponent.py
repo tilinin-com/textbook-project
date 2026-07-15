@@ -1,4 +1,4 @@
-"""Schema for the ``complex_exponent`` job type. See requirements/jobs.md."""
+"""Schema for the ``complex_exponent`` job type. See docs/mvp/requirements/jobs.md."""
 
 from __future__ import annotations
 

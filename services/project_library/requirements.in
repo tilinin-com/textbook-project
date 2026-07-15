@@ -1,6 +1,6 @@
 # Direct dependencies of the shared library. NEVER compiled standalone — each service
 # includes this file via `-r ../project_library/requirements.in` and compiles a single
-# coherent lockfile. See requirements/dependencies.md.
+# coherent lockfile. See docs/mvp/requirements/dependencies.md.
 aiohttp>=3.10,<4
 asyncpg>=0.30,<1
 prometheus_client>=0.21,<1

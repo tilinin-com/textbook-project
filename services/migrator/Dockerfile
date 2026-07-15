@@ -1,5 +1,5 @@
 # Migrator: runs `alembic upgrade head` once (with retries) then exits.
-# Build context is the repo root. See requirements/deployment.md *Dockerfile conventions*.
+# Build context is the repo root. See docs/mvp/requirements/deployment.md *Dockerfile conventions*.
 FROM python:3.13-slim-trixie
 
 WORKDIR /app

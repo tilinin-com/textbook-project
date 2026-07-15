@@ -1,0 +1,30 @@
+---
+description: Active logging/metrics module boundaries — access_log_middleware lives in log.py, not a separate module (ADR-0100)
+globs: ["services/project_library/log.py", "services/project_library/correlation.py", "services/project_library/metrics.py"]
+alwaysApply: false
+---
+
+# Observability active state
+
+## Access logging ([ADR-0100](../../docs/adr/00100-add-access-log-middleware-to-log-py.md))
+
+`access_log_middleware` and its helpers (`_log_access`, `_route_template`, `PROBE_PATHS`) live in `services/project_library/log.py` — not a separate `middleware.py`.
+
+All four HTTP services (`gate`, `workhorse`, `housekeeper`, `reception`) import and register it from `project_library.log`.
+
+`PROBE_PATHS` demotes `/livez`, `/readyz`, `/startupz`, `/metrics` to TRACE level in access logs.
+
+## MVP baseline note
+
+`docs/mvp/requirements/dependencies.md` says `log.py` is "formatters + filter only, no middleware" — that is stale; follow ADR-0100.
+
+## Unchanged from MVP
+
+- Correlation ID via `X-Correlation-ID` header (`project_library/correlation.py`)
+- `LOG_FORMAT` (`json` vs `plain`), custom TRACE level
+- `/metrics`, `/livez`, `/readyz`, `/startupz` on every custom HTTP service (`project_library/metrics.py`)
+
+## Patterns to avoid
+
+- Do not duplicate access-log middleware in individual services
+- Do not assume middleware belongs in a separate module per MVP wording

@@ -6,6 +6,8 @@ Revises: 00020
 Changes the `data.result` column from `text` to `bytea`. This allows to use orjson to serialize the result without utf-8 conversion.
 """
 
+# ADR-0050: data.result text->bytea for orjson compatibility. See docs/adr/00050-store-data-columns-as-bytea-with-orjson.md.
+
 from __future__ import annotations
 
 from alembic import op

@@ -1,7 +1,7 @@
 """Fourier-transform job: DFT of a real, uniformly-sampled signal.
 
 Renders the raw signal (2D) alongside its complex spectrum (3D stems + curve).
-Pure math, no IO. See requirements/jobs.md *fourier_transform*.
+Pure math, no IO. See docs/mvp/requirements/jobs.md *fourier_transform*.
 """
 
 from __future__ import annotations
@@ -44,6 +44,7 @@ class FourierTransform:
         if p.window != "none":
             s = s * _WINDOW_FUNCS[p.window](n)
 
+        # ADR-0060: np.fft.fft + Figure.to_dict() run monolithically — GIL-blocks the whole process for this job's duration. See docs/adr/00060-accept-workhorse-yield-gil-asymmetry.md.
         x = np.fft.fft(s) / n
         freq = np.fft.fftfreq(n, d=dt)
         if p.t_start != 0:

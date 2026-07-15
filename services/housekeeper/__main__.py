@@ -2,7 +2,7 @@
 
 Runs one asyncio event loop hosting (a) a minimal aiohttp app for /metrics +
 health probes and (b) the background retention sweep loop. See
-requirements/workflows.md *Housekeeper*.
+docs/mvp/requirements/workflows.md *Housekeeper*.
 """
 
 from __future__ import annotations

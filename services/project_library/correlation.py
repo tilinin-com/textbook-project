@@ -2,7 +2,7 @@
 
 A correlation ID is minted at the earliest point a submission enters the system
 (reception, or gate when called directly) and propagated unchanged via the
-``X-Correlation-ID`` header. See requirements/observability.md *Correlation ID*.
+``X-Correlation-ID`` header. See docs/mvp/requirements/observability.md *Correlation ID*.
 """
 
 from __future__ import annotations

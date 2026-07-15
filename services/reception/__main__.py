@@ -1,7 +1,7 @@
 """Reception entrypoint.
 
 Serves the single-page app, static assets, the JSON API over the data table, and
-proxies submissions to gate. See requirements/http_api.md *Reception HTTP API*.
+proxies submissions to gate. See docs/mvp/requirements/http_api.md *Reception HTTP API*.
 """
 
 from __future__ import annotations

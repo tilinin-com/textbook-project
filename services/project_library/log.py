@@ -1,6 +1,6 @@
 """Structured logging: json + plain formatters, correlation filter, TRACE level.
 
-See requirements/observability.md *Logging*, *Formatter implementation*, and
+See docs/mvp/requirements/observability.md *Logging*, *Formatter implementation*, and
 *Custom TRACE level*.
 """
 
@@ -184,6 +184,7 @@ def _log_access(logger: logging.Logger, request: web.Request, status: int, start
     logger.log(level, "http request", extra=extra)
 
 
+# ADR-0100: access_log_middleware lives here, not in a separate middleware module. See docs/adr/00100-add-access-log-middleware-to-log-py.md.
 @web.middleware
 async def access_log_middleware(request: web.Request, handler):
     logger = logging.getLogger("http")

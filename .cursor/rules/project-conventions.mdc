@@ -1,0 +1,34 @@
+---
+description: Global project conventions — tech mandates, documentation layers (MVP baseline vs ADR ledger)
+alwaysApply: true
+---
+
+# textbook-project conventions
+
+## Tech mandates (unchanged from MVP)
+
+- Python 3.13, `aiohttp`, `asyncpg` for all custom HTTP services
+- Plotly for figures; vendored `plotly.min.js` (no CDNs)
+- Per-service `requirements.in` → `pip-compile` → `requirements.txt` lockfiles
+
+## Documentation layers (Ledger vs Active State)
+
+1. **Frozen baseline**: `docs/mvp/requirements/` — point-in-time MVP spec. Do not edit to reflect post-MVP reality.
+2. **Ledger (why)**: `docs/adr/` — Architecture Decision Records documenting deviations from the baseline. Read relevant ADRs before assuming an MVP doc is still current.
+3. **Active state (what)**: `.cursor/rules/*.mdc` — concise facts about how the code works today.
+
+When MVP docs and active code disagree, the ADRs explain why; the rules describe what to follow when coding.
+
+## Docker
+
+All `docker` CLI invocations use the `localhost-tcp` context:
+
+```bash
+export DOCKER_CONTEXT=localhost-tcp
+```
+
+See `.cursor/skills/docker-context-localhost-tcp`.
+
+## Before implementing architectural changes
+
+Check `docs/adr/README.md` for accepted ADRs governing the area. If a change contradicts an accepted ADR, propose a new ADR that supersedes it — do not silently diverge.

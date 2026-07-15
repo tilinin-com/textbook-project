@@ -2,8 +2,8 @@
 minimal aiohttp app that serves /metrics + health probes alongside the loop.
 
 A single asyncio event loop runs both halves in one process; both register
-against the default Prometheus REGISTRY. See requirements/workflows.md *Workhorse*
-and requirements/observability.md *Metrics*.
+against the default Prometheus REGISTRY. See docs/mvp/requirements/workflows.md *Workhorse*
+and docs/mvp/requirements/observability.md *Metrics*.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import logging
 import math
 
 import numpy as np
+# ADR-0050: orjson for data.result (bytea) serialization. See docs/adr/00050-store-data-columns-as-bytea-with-orjson.md.
 import orjson
 from aiohttp import web
 from jobs import JOB_CLASSES

@@ -2,7 +2,7 @@
 
 All status UPDATEs are conditional on the expected current status so concurrent
 replicas (and abandonment recovery) never clobber a finalized row. See
-requirements/workflows.md *Workhorse*.
+docs/mvp/requirements/workflows.md *Workhorse*.
 """
 
 from __future__ import annotations

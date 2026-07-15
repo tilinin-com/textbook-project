@@ -2,8 +2,8 @@
 ``data`` table, and the server-side proxy to gate.
 
 The browser only ever talks to reception; submissions are proxied to gate over a
-single shared aiohttp.ClientSession. See requirements/http_api.md *Reception HTTP API*
-and requirements/workflows.md *Reception (server-side proxy)*.
+single shared aiohttp.ClientSession. See docs/mvp/requirements/http_api.md *Reception HTTP API*
+and docs/mvp/requirements/workflows.md *Reception (server-side proxy)*.
 """
 
 from __future__ import annotations
@@ -99,6 +99,7 @@ async def get_result(request: web.Request) -> web.Response:
         return web.json_response({"error": "not found"}, status=404)
     if row["status"] in ("new", "processing"):
         return web.json_response({"error": "not finalized"}, status=409)
+    # ADR-0050: data.result is bytea; decode before emitting as the JSON response body.
     return web.Response(
         text=row["result"].decode("utf-8"), content_type="application/json", charset="utf-8"
     )

@@ -1,0 +1,26 @@
+---
+description: Active env-var contract — discrete PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE, computed PG_DSN (ADR-0040)
+globs: ["docker-compose*.yml", "services/project_library/env.py", "services/migrator/env.py"]
+alwaysApply: false
+---
+
+# Environment active state
+
+## Runtime Postgres connectivity ([ADR-0040](../../docs/adr/00040-assemble-pg-dsn-from-discrete-env-vars.md))
+
+- Services configure Postgres via five discrete vars: `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`
+- `PG_DSN` is **computed** in `services/project_library/env.py` — not a settable environment variable
+- `services/migrator/env.py` consumes `project_library.env.PG_DSN` and rewrites to `postgresql+psycopg2://` for Alembic
+
+## Bootstrap vars (compose only, not runtime)
+
+`ROOT_PGUSER`, `ROOT_PGPASSWORD`, `ROOT_PGDATABASE` are used by `create_db_user` only — see [ADR-0030](../../docs/adr/00030-bootstrap-postgres-role-via-swiss-army-knife.md) and `deployment.mdc`. Do not confuse with runtime `PG*`.
+
+## Patterns to avoid
+
+- Do not read `PG_DSN` from `os.environ` anywhere
+- Do not document or wire a single `PG_DSN` connection-string env var (MVP pattern, retired)
+
+## MVP baseline note
+
+`docs/mvp/requirements/configuration.md` documents `PG_DSN` as a direct env var — that is stale; follow ADR-0040.

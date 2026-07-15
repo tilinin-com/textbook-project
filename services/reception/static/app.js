@@ -1,6 +1,6 @@
 // Reception SPA: submission-form lifecycle, requests-table polling, result popup,
 // delete confirmation, and theme switching. Vanilla ES2022 module — no bundler.
-// See requirements/workflows.md *Browser* sections, *Theming*, *Result popup rendering*.
+// See docs/mvp/requirements/workflows.md *Browser* sections, *Theming*, *Result popup rendering*.
 
 const REFRESH_MS = window.RECEPTION_REFRESH_INTERVAL_MS || 3000;
 

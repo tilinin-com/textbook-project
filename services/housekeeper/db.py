@@ -3,7 +3,7 @@
 Deletes finalized rows older than MAX_DATA_AGE or not in the latest MAX_DATA_COUNT rows
 (ordered by received_at). Rows with processing_stop IS NULL (status new /
 processing) are excluded by SQL's NULL comparison semantics — they are never deleted.
-See requirements/workflows.md *Housekeeper*.
+See docs/mvp/requirements/workflows.md *Housekeeper*.
 """
 
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """Gate entrypoint: HTTP service that accepts, validates, and queues submissions.
 
-Launched as `python /app`. See requirements/http_api.md and requirements/workflows.md.
+Launched as `python /app`. See docs/mvp/requirements/http_api.md and docs/mvp/requirements/workflows.md.
 """
 
 from __future__ import annotations

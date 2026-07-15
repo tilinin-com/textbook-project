@@ -2,7 +2,7 @@
 
 Identical across all four custom services. Uses the default global REGISTRY so a single
 process (e.g. workhorse: HTTP server + background loop) exposes aggregated metrics.
-See requirements/observability.md *Metrics* and *Health probes*.
+See docs/mvp/requirements/observability.md *Metrics* and *Health probes*.
 """
 
 from __future__ import annotations

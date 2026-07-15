@@ -1,7 +1,7 @@
 """Complex-exponent job: evaluates f(t) = magnitude*e^{i(2*pi*freq*t + phase)} + shift.
 
 Pure math, no IO. Renders a single Scatter3d helix (x=t, y=Re, z=Im). See
-requirements/jobs.md *complex_exponent*.
+docs/mvp/requirements/jobs.md *complex_exponent*.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ class ComplexExponent:
         self._error = ""
         self._result: dict | None = None
 
+    # ADR-0060: manual struct-pack loop, yields via asyncio.sleep(0) every 100 samples — keeps the event loop (and /metrics) responsive. See docs/adr/00060-accept-workhorse-yield-gil-asymmetry.md.
     async def compute(self) -> None:
         p = self.params
         # +0.5*t_step so the final sample at t_max is included up to fp tolerance.

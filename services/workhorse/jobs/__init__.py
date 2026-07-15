@@ -2,7 +2,7 @@
 
 One class per job type, mirroring the SCHEMAS registry in project_library/schemas.
 Each class implements compute()/errormsg()/result() and is pure local math (no IO).
-See requirements/jobs.md *Job architecture*.
+See docs/mvp/requirements/jobs.md *Job architecture*.
 """
 
 from __future__ import annotations

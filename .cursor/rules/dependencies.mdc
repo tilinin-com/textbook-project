@@ -1,0 +1,30 @@
+---
+description: Active dependency facts — orjson in gate+workhorse only (ADR-0050), ruff.toml + requirements_dev (ADR-0090)
+globs: ["services/gate/requirements*.in", "services/gate/requirements*.txt", "services/workhorse/requirements*.in", "services/workhorse/requirements*.txt", "ruff.toml", "requirements_dev.*"]
+alwaysApply: false
+---
+
+# Dependencies active state
+
+## orjson ([ADR-0050](../../docs/adr/00050-store-data-columns-as-bytea-with-orjson.md))
+
+- `orjson>=3.11,<4` is pinned in **gate** and **workhorse** only
+- `gate/handlers.py` imports `orjson as json`
+- `reception`, `housekeeper`, `migrator`, `project_library` do **not** use orjson
+- MVP `dependencies.md` says "no orjson" — that is stale for gate/workhorse
+
+## Ruff and dev tooling ([ADR-0090](../../docs/adr/00090-relocate-ruff-config-and-lock-dev-tooling.md))
+
+- Lint/format config lives in root `ruff.toml` (no root `pyproject.toml`)
+- Rules: `E`, `W`, `F`, `I` + isort `known-first-party = ["db", "project_library"]`
+- `extend-exclude`: `services/reception/static`, `services/migrator/versions`
+- Dev tooling pinned in `requirements_dev.in` / `requirements_dev.txt` (`pip-tools`, `ruff`)
+
+## Runtime lockfiles (unchanged from MVP)
+
+Per-service `requirements.in` → `pip-compile` → `requirements.txt`; `project_library/requirements.in` included via `-r` from each service.
+
+## Patterns to avoid
+
+- Do not add `orjson` to reception/housekeeper/migrator
+- Do not recreate root `pyproject.toml` for ruff config

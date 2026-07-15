@@ -2,7 +2,7 @@
 
 Deliberately does NOT call logging.fileConfig — the migrator's own project_library
 logging setup owns the root logger. Runtime services use asyncpg; only Alembic uses
-psycopg2 here. See requirements/dependencies.md *migrator*.
+psycopg2 here. See docs/mvp/requirements/dependencies.md *migrator*.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from sqlalchemy import create_engine, pool
 from project_library import env as appenv
 
 
+# ADR-0040: consumes project_library.env.PG_DSN.
 def _sqlalchemy_url() -> str:
     url = appenv.PG_DSN
     if url.startswith("postgresql://"):

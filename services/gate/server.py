@@ -1,7 +1,7 @@
 """Gate aiohttp app factory: middleware wiring, asyncpg pool lifecycle, routes.
 
-See requirements/http_api.md, requirements/workflows.md *Gate*, and
-requirements/observability.md.
+See docs/mvp/requirements/http_api.md, docs/mvp/requirements/workflows.md *Gate*, and
+docs/mvp/requirements/observability.md.
 """
 
 from __future__ import annotations

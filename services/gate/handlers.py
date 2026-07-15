@@ -1,8 +1,8 @@
 """Gate request handlers: the single user-facing PUT /submit endpoint.
 
 Strict Content-Type dispatch -> parse -> validate against project_library.schemas
--> transactional INSERT + pgmq.send. See requirements/workflows.md *Gate* and
-requirements/http_api.md *Gate HTTP API*.
+-> transactional INSERT + pgmq.send. See docs/mvp/requirements/workflows.md *Gate* and
+docs/mvp/requirements/http_api.md *Gate HTTP API*.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ import logging
 import time
 import uuid
 
+# ADR-0050: orjson (aliased as json) — data.input is bytea, no utf-8 round-trip needed. See docs/adr/00050-store-data-columns-as-bytea-with-orjson.md.
 import orjson as json
 import yaml
 from aiohttp import web

@@ -2,8 +2,8 @@
 app that serves /metrics + health probes alongside it.
 
 A single asyncio event loop runs both halves in one process; both register against
-the default Prometheus REGISTRY. See requirements/workflows.md *Housekeeper* and
-requirements/observability.md *Metrics*.
+the default Prometheus REGISTRY. See docs/mvp/requirements/workflows.md *Housekeeper* and
+docs/mvp/requirements/observability.md *Metrics*.
 """
 
 from __future__ import annotations

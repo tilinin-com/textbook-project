@@ -1,0 +1,33 @@
+---
+description: Active workhorse job-execution facts — event-loop yielding asymmetry between complex_exponent and fourier_transform (ADR-0060)
+globs: ["services/workhorse/**", "services/project_library/schemas/**"]
+alwaysApply: false
+---
+
+# Workhorse jobs active state
+
+## Event-loop yielding asymmetry ([ADR-0060](../../docs/adr/00060-accept-workhorse-yield-gil-asymmetry.md))
+
+**No fix implemented** — this documents current behavior.
+
+### complex_exponent
+
+- Hand-rolled pure-Python loop (no numpy/plotly package)
+- Yields via `await asyncio.sleep(0)` every 100 samples
+- Keeps the event loop (and `/metrics`, `/livez`) responsive during computation
+
+### fourier_transform
+
+- Calls `np.fft.fft`/`fftshift` and `go.Figure(...).to_dict()` as **monolithic** blocking calls
+- Only the stem-assembly loop yields (every 1000 points)
+- **GIL-blocks the entire workhorse process** for the FFT + figure serialization duration — health/metrics endpoints on that replica become unresponsive
+
+Under `docker-compose.scale.yml`, other workhorse replicas stay healthy; single-replica deployments have a real availability gap during slow FFT jobs.
+
+## Guidance for new/modified jobs
+
+Before "fixing" the inconsistency between job types, read ADR-0060. If adding yielding to a numpy-heavy job, consider `asyncio.to_thread` rather than hand-chunking vectorized operations.
+
+## Plotly.js version
+
+Vendored `plotly.min.js` is **v3.5.1**, matching MVP spec — not a deviation.

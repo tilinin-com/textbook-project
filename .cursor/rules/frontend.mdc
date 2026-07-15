@@ -1,0 +1,25 @@
+---
+description: Active reception frontend facts — single-attempt uploads (ADR-0070, AUTO_ATTEMPTS=1)
+globs: ["services/reception/static/**", "services/reception/templates/**"]
+alwaysApply: false
+---
+
+# Reception frontend active state
+
+## Upload retry behavior ([ADR-0070](../../docs/adr/00070-ship-reception-with-single-upload-attempt.md))
+
+- `AUTO_ATTEMPTS = 1` in `services/reception/static/app.js` — **no automatic retries**
+- MVP `workflows.md` specifies 3-attempt cycle (1 initial + 2 auto-retries, 3000ms apart) — that is stale
+- Manual-retry button (`manualRetry`) still works for transient 5xx/network failures
+- Retry-loop machinery (`uploadWithRetries`, `RETRY_DELAY_MS`) is intentionally left in place for easy re-enablement
+
+## Plotly.js
+
+Vendored `plotly.min.js` is **v3.5.1**, matching MVP `dependencies.md` — not a deviation. Do not document a version bump.
+
+## Unchanged from MVP
+
+- Vanilla ES2022 module, no bundler
+- Theme selector (Tango light/dark + system, cookie-persisted)
+- Result popup rendering via `Plotly.newPlot`
+- Table polling, delete confirmation dialog

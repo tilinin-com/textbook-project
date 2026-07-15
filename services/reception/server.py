@@ -1,8 +1,8 @@
 """Reception aiohttp app factory: middleware wiring, asyncpg pool + shared gate
 ClientSession lifecycle, routes, and the browser-facing HTTP metrics.
 
-See requirements/http_api.md, requirements/workflows.md *Reception (server-side
-proxy)*, and requirements/observability.md *Metrics*.
+See docs/mvp/requirements/http_api.md, docs/mvp/requirements/workflows.md *Reception (server-side
+proxy)*, and docs/mvp/requirements/observability.md *Metrics*.
 """
 
 from __future__ import annotations

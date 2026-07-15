@@ -4,7 +4,7 @@ Runs one asyncio event loop hosting (a) a minimal aiohttp app for /metrics +
 health probes and (b) the background pgmq processing loop. On SIGTERM it sets a
 shutdown flag and cancels any in-flight compute so the row is finalized as
 "interrupted by worker shutdown" before the process exits 0. See
-requirements/workflows.md *Workhorse* and requirements/deployment.md.
+docs/mvp/requirements/workflows.md *Workhorse* and docs/mvp/requirements/deployment.md.
 """
 
 from __future__ import annotations

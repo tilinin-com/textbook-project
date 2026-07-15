@@ -1,4 +1,4 @@
-"""Schema for the ``fourier_transform`` job type. See requirements/jobs.md."""
+"""Schema for the ``fourier_transform`` job type. See docs/mvp/requirements/jobs.md."""
 
 from __future__ import annotations
 

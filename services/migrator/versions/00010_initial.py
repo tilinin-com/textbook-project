@@ -4,7 +4,7 @@ Revision ID: 00010
 Revises: None
 
 Creates everything the runtime needs in a single idempotent revision:
-the `data` table (see requirements/database_schema.md), the
+the `data` table (see docs/mvp/requirements/database_schema.md), the
 `idx_data_received_at_desc` secondary index, and the pgmq `new` queue
 via `pgmq.create('new')` (idempotent on its own). The DDL uses
 `IF NOT EXISTS` so a partially-applied revision can be re-run cleanly.
@@ -22,6 +22,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # ADR-0020: pgmq vendored as raw SQL, not CREATE EXTENSION'd. See docs/adr/00020-vendor-pgmq-as-raw-sql-not-extension.md.
     # This is pgmq 1.11.1,
     # see https://github.com/pgmq/pgmq/tree/main/pgmq-extension/sql for versions history.
 
