@@ -8,7 +8,7 @@ prometheusrules:
           app: workhorse
         rules:
           - alert: WorkhorseUtilization3m
-            expr: avg_over_time(workhorse_in_flight[3m]) > 0.2
+            expr: avg by (namespace) (avg_over_time(workhorse_in_flight[3m])) > 0.2
             for: 2m
             keep_firing_for: 3m
             labels:

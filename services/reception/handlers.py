@@ -57,6 +57,14 @@ async def index(request: web.Request) -> web.Response:
     return web.Response(text=_render_index(), content_type="text/html", charset="utf-8")
 
 
+async def favicon(request: web.Request) -> web.StreamResponse:
+    target = (STATIC_DIR / "favicon.ico").resolve()
+
+    if STATIC_DIR.resolve() not in target.parents or not target.is_file():
+        raise web.HTTPNotFound()
+    return web.FileResponse(target, headers={"Cache-Control": "public, max-age=3600"})
+
+
 async def static_asset(request: web.Request) -> web.StreamResponse:
     filename = request.match_info["filename"]
     target = (STATIC_DIR / filename).resolve()

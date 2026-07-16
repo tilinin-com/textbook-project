@@ -1,6 +1,6 @@
 ---
-description: Active logging/metrics module boundaries — access_log_middleware lives in log.py, not a separate module (ADR-0100)
-globs: ["services/project_library/log.py", "services/project_library/correlation.py", "services/project_library/metrics.py"]
+description: Active logging/metrics contract — access_log_middleware in log.py (ADR-0100); slim Prometheus surface, no default collectors (ADR-0110)
+globs: ["services/project_library/log.py", "services/project_library/correlation.py", "services/project_library/metrics.py", "services/gate/server.py", "services/gate/handlers.py", "services/reception/server.py", "services/workhorse/server.py", "services/housekeeper/server.py"]
 alwaysApply: false
 ---
 
@@ -14,7 +14,17 @@ All four HTTP services (`gate`, `workhorse`, `housekeeper`, `reception`) import 
 
 `PROBE_PATHS` demotes `/livez`, `/readyz`, `/startupz`, `/metrics` to TRACE level in access logs.
 
+## Prometheus metrics ([ADR-0110](../../docs/adr/00110-disable-default-prometheus-collectors-and-drop-gate-validation-detail.md))
+
+**Default collectors disabled.** Every custom HTTP service (`gate`, `reception`, `workhorse`, `housekeeper`) unregisters `GC_COLLECTOR`, `PLATFORM_COLLECTOR`, and `PROCESS_COLLECTOR` at import time. `/metrics` exposes only project-registered metrics — no `process_*`, `python_*`, or `python_gc_*` series.
+
+**Gate submission verdicts.** `gate_submissions_total{type,outcome}` is the sole Prometheus counter for inbound submissions. `outcome` ∈ `accepted` | `rejected_validation` | `rejected_unknown_type` | `rejected_malformed`. There is no `gate_validation_failures_total`; validation `reason` is for structured logs only.
+
+**HTTP request metrics.** `gate` and `reception` each expose service-prefixed HTTP middleware metrics (`gate_http_requests_total`, `gate_http_request_duration_seconds`, `reception_http_requests_total`, `reception_http_request_duration_seconds`) with `{path,method,status}` / `{path,method}` labels. Middleware skips `PROBE_PATHS` (no labeled series for health/metrics routes).
+
 ## MVP baseline note
+
+`docs/mvp/requirements/observability.md` still says default collectors must not be disabled and gate must expose `gate_validation_failures_total` — that is stale; follow ADR-0110.
 
 `docs/mvp/requirements/dependencies.md` says `log.py` is "formatters + filter only, no middleware" — that is stale; follow ADR-0100.
 
@@ -23,8 +33,11 @@ All four HTTP services (`gate`, `workhorse`, `housekeeper`, `reception`) import 
 - Correlation ID via `X-Correlation-ID` header (`project_library/correlation.py`)
 - `LOG_FORMAT` (`json` vs `plain`), custom TRACE level
 - `/metrics`, `/livez`, `/readyz`, `/startupz` on every custom HTTP service (`project_library/metrics.py`)
+- Workhorse/housekeeper domain metrics (`workhorse_*`, `housekeeper_*`)
 
 ## Patterns to avoid
 
 - Do not duplicate access-log middleware in individual services
 - Do not assume middleware belongs in a separate module per MVP wording
+- Do not re-enable default `prometheus_client` collectors
+- Do not add `gate_validation_failures_total` or put validation `reason` on any Prometheus metric

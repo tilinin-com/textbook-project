@@ -1,0 +1,2 @@
+# Evaluates uncommitted changes to see if they warrant a new ADR via the adr-skill.
+/adr-skill Compare my current uncommitted working changes against the codebase. Evaluate if these shifts warrant a new ADR. If NO, explicitly tell me to move on. If YES, explain why in the chat and write the proposed ADR text directly into a temporary file at `docs/adr_draft.md` so that i can reuse it later. Overwrite `docs/adr_draft.md` if it already exists.

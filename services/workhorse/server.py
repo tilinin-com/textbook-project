@@ -17,7 +17,7 @@ import numpy as np
 import orjson
 from aiohttp import web
 from jobs import JOB_CLASSES
-from prometheus_client import Counter, Gauge
+from prometheus_client import REGISTRY, GC_COLLECTOR, PLATFORM_COLLECTOR, PROCESS_COLLECTOR, Counter, Gauge
 
 import db
 from project_library import env
@@ -27,6 +27,11 @@ from project_library.metrics import register_default_routes
 from project_library.schemas import SCHEMAS, ValidationError, parse_into
 
 logger = logging.getLogger("workhorse")
+
+# Disable generic prometheus_client collectors (GC, platform, process).
+REGISTRY.unregister(GC_COLLECTOR)
+REGISTRY.unregister(PLATFORM_COLLECTOR)
+REGISTRY.unregister(PROCESS_COLLECTOR)
 
 MESSAGES = Counter(
     "workhorse_messages_processed_total",

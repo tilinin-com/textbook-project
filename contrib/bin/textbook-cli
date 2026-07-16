@@ -1,4 +1,4 @@
-#!/bin/bash -
+#!/bin/bash
 # This requires `apt-get install curl jq`
 TEXTBOOK_GATE_URL=${TEXTBOOK_GATE_URL:-http://api.textbook-dev.h.tilinin.com}
 
@@ -14,24 +14,38 @@ usage() {
 case "${1}" in
   submit)
     shift
-    case "${1}" in
-      -j) content_type="application/json" ; shift ;;
-      -y) content_type="application/yaml" ; shift ;;
-      *) content_type="application/yaml" ;;
-    esac
+    content_type="application/yaml"
+    aggregate_errors=false
+    at_least_one_error=false
+    while true; do
+      case "${1}" in
+        -j) content_type="application/json" ; shift ;;
+        -y) content_type="application/yaml" ; shift ;;
+        -a) aggregate_errors=true; shift ;;
+        *) break ;;
+      esac
+    done
     echo "Content-Type: ${content_type}" >&2
     for file in "${@}"; do
-      [[ -f "${file}" ]] || { echo "File not found: ${file}" >&2 ; exit 1 ; }
+      [[ -f "${file}" ]] || {
+        echo "File not found: ${file}" >&2
+        ${aggregate_errors} || exit 1
+        at_least_one_error=true
+        continue
+      }
+
       echo "Submitting file: ${file}" >&2
       t_start=$(date +%s)
       resp="$(curl \
-        -L -Ss --fail --retry 0 --retry-delay 5 --connect-timeout 5 -m 120 \
+        -L -Ss --fail-with-body --retry 0 --retry-delay 5 --connect-timeout 5 -m 120 \
         -X PUT -H "Content-Type: ${content_type}" --data-binary "@${file}" "${TEXTBOOK_GATE_URL}/submit")" &&
         (echo "${resp}" | jq -e .id > /dev/null) ||
         {
           echo "Failed to submit file: ${file}" >&2
           echo "API response: ${resp}" >&2
-          exit 1
+          ${aggregate_errors} || exit 1
+          at_least_one_error=true
+          continue
         }
         id="$(echo "${resp}" | jq -r .id)"
         echo "OK, $(($(date +%s) - t_start))s, id: ${id}"

@@ -13,7 +13,7 @@ import logging
 import time
 
 from aiohttp import web
-from prometheus_client import Counter
+from prometheus_client import REGISTRY, GC_COLLECTOR, PLATFORM_COLLECTOR, PROCESS_COLLECTOR, Counter
 
 import db
 from project_library import env
@@ -21,6 +21,11 @@ from project_library.log import access_log_middleware
 from project_library.metrics import register_default_routes
 
 logger = logging.getLogger("housekeeper")
+
+# Disable generic prometheus_client collectors (GC, platform, process).
+REGISTRY.unregister(GC_COLLECTOR)
+REGISTRY.unregister(PLATFORM_COLLECTOR)
+REGISTRY.unregister(PROCESS_COLLECTOR)
 
 SWEEPS = Counter(
     "housekeeper_sweeps_total",

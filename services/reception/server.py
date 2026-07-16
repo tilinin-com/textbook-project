@@ -13,7 +13,7 @@ import time
 import aiohttp
 import handlers
 from aiohttp import web
-from prometheus_client import Counter, Histogram
+from prometheus_client import REGISTRY, GC_COLLECTOR, PLATFORM_COLLECTOR, PROCESS_COLLECTOR, Counter, Histogram
 
 from project_library import env
 from project_library.correlation import correlation_id_middleware
@@ -22,6 +22,11 @@ from project_library.log import PROBE_PATHS, access_log_middleware
 from project_library.metrics import register_default_routes
 
 logger = logging.getLogger("reception")
+
+# Disable generic prometheus_client collectors (GC, platform, process).
+REGISTRY.unregister(GC_COLLECTOR)
+REGISTRY.unregister(PLATFORM_COLLECTOR)
+REGISTRY.unregister(PROCESS_COLLECTOR)
 
 HTTP_REQUESTS = Counter(
     "reception_http_requests_total",
@@ -33,16 +38,6 @@ HTTP_REQUEST_DURATION = Histogram(
     "Per-route request latency.",
     ["path", "method"],
 )
-
-
-def _route_template(request: web.Request) -> str | None:
-    match_info = request.match_info
-    if match_info is None or match_info.route.resource is None:
-        return None
-    canonical = match_info.route.resource.canonical
-    if canonical.startswith("/static"):
-        return "/static/*"
-    return canonical
 
 
 @web.middleware
@@ -69,6 +64,16 @@ def _record(request: web.Request, status: int, start: float) -> None:
     duration = time.monotonic() - start
     HTTP_REQUESTS.labels(path=path, method=request.method, status=str(status)).inc()
     HTTP_REQUEST_DURATION.labels(path=path, method=request.method).observe(duration)
+
+
+def _route_template(request: web.Request) -> str | None:
+    match_info = request.match_info
+    if match_info is None or match_info.route.resource is None:
+        return None
+    canonical = match_info.route.resource.canonical
+    if canonical.startswith("/static") or canonical == "/favicon.ico":
+        return "/static/*"
+    return canonical
 
 
 @web.middleware
@@ -119,6 +124,7 @@ def build_app() -> web.Application:
     app.router.add_delete("/api/data/{id}", handlers.delete_data)
     app.router.add_put("/api/submit", handlers.submit)
     app.router.add_get("/static/{filename:.*}", handlers.static_asset)
+    app.router.add_get("/favicon.ico", handlers.favicon)
     register_default_routes(app)
     app.on_startup.append(_on_startup)
     app.on_cleanup.append(_on_cleanup)

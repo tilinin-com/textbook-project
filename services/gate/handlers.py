@@ -29,11 +29,6 @@ SUBMISSIONS = Counter(
     "Inbound submissions by job type and final outcome.",
     ["type", "outcome"],
 )
-VALIDATION_FAILURES = Counter(
-    "gate_validation_failures_total",
-    "Validation rejections broken down by failing rule.",
-    ["type", "reason"],
-)
 
 _YAML_TYPES = frozenset({"application/x-yaml", "text/yaml", "application/yaml"})
 _JSON_TYPES = frozenset({"application/json"})
@@ -121,7 +116,6 @@ async def submit(request: web.Request) -> web.Response:
             "validation failed",
             extra={"type": type_str, "reason": reason, "http_status": 400},
         )
-        VALIDATION_FAILURES.labels(type=type_str, reason=reason).inc()
         return _reject(
             type_label=type_str,
             outcome="rejected_validation",

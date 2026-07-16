@@ -27,3 +27,4 @@ Architecture Decision Records capture important decisions made after the MVP bas
 - [Publish images to private registry](00080-publish-images-to-private-registry.md) (accepted, 2026-07-15)
 - [Relocate ruff config and lock dev tooling](00090-relocate-ruff-config-and-lock-dev-tooling.md) (accepted, 2026-07-15)
 - [Add access log middleware to log.py](00100-add-access-log-middleware-to-log-py.md) (accepted, 2026-07-15)
+- [Disable default Prometheus collectors and drop gate validation-failure detail metrics](00110-disable-default-prometheus-collectors-and-drop-gate-validation-detail.md) (proposed, 2026-07-16)
