@@ -35,9 +35,9 @@ ports:
 init:
   enabled: true
   image:
-    registry: index.docker.io
-    repository: ptilin/swiss-army-knife
-    tag: 4
+    registry: docker.h.tilinin.com:5000
+    repository: textbook-project/swiss-army-knife
+    tag: latest
   command:
    - wait-for-postgresql-db
   env:

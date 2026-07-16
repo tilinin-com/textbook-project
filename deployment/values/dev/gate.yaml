@@ -1,6 +1,6 @@
 ---
 image:
-  tag: 1
+  tag: 2
 
 ingress:
   enabled: true
