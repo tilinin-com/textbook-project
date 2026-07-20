@@ -1,6 +1,6 @@
 ---
 image:
-  tag: 2
+  tag: 3
 
 service:
   enabled: true

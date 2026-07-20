@@ -17,7 +17,7 @@ env:
   DATA_POLL_INTERVAL: 300
   HTTP_LISTEN_PORT: &http_listen_port 5000
   PG_POOL_MIN_SIZE: 1
-  PG_POOL_MAX_SIZE: 10
+  PG_POOL_MAX_SIZE: 2
   PGHOST: postgres
   PGPORT: 5432
   PGUSER: internal=app
