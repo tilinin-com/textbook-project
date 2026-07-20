@@ -1,6 +1,6 @@
 ---
-status: accepted
-date: 2026-07-15
+status: superseded
+date: 2026-07-20
 decision-makers: unattributed — retroactive documentation pass
 ---
 
@@ -71,4 +71,4 @@ Chosen option: "Leave both jobs as-is and document the asymmetry", because this 
 ## More Information
 
 * MVP baseline: [`docs/mvp/requirements/jobs.md`](../mvp/requirements/jobs.md) (pure in-process `compute()` for all job types)
-* Supersede this ADR when a fix for `fourier_transform` event-loop blocking is chosen and implemented
+* Superseded by: [ADR-0120](00120-replace-workhorse-numpy-plotly-with-chunked-pure-python-dft.md) (2026-07-20) — `fourier_transform` now uses chunked pure-Python DFT with cooperative yielding; numpy/plotly removed from workhorse

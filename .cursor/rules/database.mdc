@@ -1,6 +1,6 @@
 ---
-description: Active Postgres/pgmq schema facts — bytea columns (ADR-0050), SQL-vendored pgmq (ADR-0020), no compiled extension
-globs: ["services/migrator/versions/**", "services/migrator/env.py", "services/*/db.py", "services/reception/handlers.py"]
+description: Active Postgres/pgmq schema facts — bytea columns (ADR-0050), SQL-vendored pgmq (ADR-0020), housekeeper sweep predicate (ADR-0140)
+globs: ["services/migrator/versions/**", "services/migrator/env.py", "services/*/db.py", "services/reception/handlers.py", "services/housekeeper/db.py"]
 alwaysApply: false
 ---
 
@@ -17,6 +17,16 @@ alwaysApply: false
 
 `services/reception/handlers.py` decodes `row["result"].decode("utf-8")` before emitting the JSON response body — the only non-`db.py` file that directly touches the bytea column shape.
 
+## Housekeeper sweep predicate ([ADR-0140](../../docs/adr/00140-restrict-housekeeper-sweep-to-finalized-rows.md))
+
+`services/housekeeper/db.py` `_SWEEP_SQL`:
+
+- Only rows with `processing_stop IS NOT NULL` (finalized: `done` or `error`) are eligible for deletion — in-flight rows (`new`/`processing`) are never deleted
+- Keep-set = newest `MAX_DATA_COUNT` rows by `received_at DESC` **among rows finalized within `MAX_DATA_AGE`**
+- All other finalized rows are deleted (AND semantics, not MVP's OR)
+
+MVP `workflows.md` describes the old OR predicate — that is stale; follow ADR-0140.
+
 ## Patterns to follow
 
 - New schema changes: new numbered Alembic revision under `services/migrator/versions/`
@@ -26,3 +36,4 @@ alwaysApply: false
 
 - Do not add `CREATE EXTENSION pgmq`
 - Do not assume `data.input`/`data.result` are `text` per MVP `database_schema.md`
+- Do not add status values to the housekeeper delete predicate without revisiting ADR-0140

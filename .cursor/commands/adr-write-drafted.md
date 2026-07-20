@@ -1,2 +1,2 @@
 # Write the drafted ADR text to the ADR directory
-/adr-skill Write the ADR drafted at `docs/adr_draft.md` to a new file in `docs/adr/` and update any affected .mdc active rules in-place.
+/adr-skill Write the ADR drafted at `docs/adr_draft.md` to a new file in `docs/adr/` and update any affected .mdc active rules in-place. When ADR comments written directly into the source code - wrap whem as multiple comment lines with 120-character width limit

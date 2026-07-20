@@ -13,6 +13,7 @@ import pathlib
 from datetime import timezone
 
 import aiohttp
+import asyncpg
 from aiohttp import web
 from prometheus_client import Counter, Histogram
 
@@ -31,6 +32,26 @@ GATE_PROXY_DURATION = Histogram(
     "Latency of the upstream PUT /submit call to gate.",
 )
 
+DB_POOL_ACQUIRE_DURATION = Histogram(
+    "reception_db_pool_acquire_duration_seconds",
+    "Duration of database pool acquire.",
+)
+DB_POOL_ACQUIRE_ERRORS = Counter(
+    "reception_db_pool_acquire_errors_total",
+    "Number of database pool acquire errors.",
+)
+
+DB_OPERATION_DURATION = Histogram(
+    "reception_db_operation_duration_seconds",
+    "Duration of database operations.",
+    ["context", "statement", "table"],
+)
+DB_OPERATION_ERRORS = Counter(
+    "reception_db_operation_errors_total",
+    "Number of database operation errors.",
+    ["context", "statement", "table"],
+)
+
 _BASE_DIR = pathlib.Path(__file__).resolve().parent
 STATIC_DIR = _BASE_DIR / "static"
 TEMPLATES_DIR = _BASE_DIR / "templates"
@@ -39,6 +60,20 @@ _DATA_PROJECTION = (
     "SELECT id, received_at, processing_start, processing_stop, "
     "name, type, status, correlation_id FROM data ORDER BY received_at DESC"
 )
+
+
+async def get_db_connection(request: web.Request) -> asyncpg.Connection:
+    try:
+        with DB_POOL_ACQUIRE_DURATION.time():
+            return await request.app["pool"].acquire(timeout=1)
+    except Exception:
+        DB_POOL_ACQUIRE_ERRORS.inc()
+        raise
+
+
+async def release_db_connection(request: web.Request, conn: asyncpg.Connection) -> None:
+    if conn is not None:
+        await request.app["pool"].release(conn)
 
 
 def _iso_utc_ms(dt) -> str | None:
@@ -74,7 +109,16 @@ async def static_asset(request: web.Request) -> web.StreamResponse:
 
 
 async def list_data(request: web.Request) -> web.Response:
-    rows = await request.app["pool"].fetch(_DATA_PROJECTION)
+    conn = await get_db_connection(request)
+    try:
+        with DB_OPERATION_DURATION.labels(context="list_tasks", statement="select", table="data").time():
+            rows = await conn.fetch(_DATA_PROJECTION)
+    except Exception:
+        DB_OPERATION_ERRORS.labels(context="list_tasks", statement="select", table="data").inc()
+        raise
+    finally:
+        await release_db_connection(request, conn)
+
     payload = [
         {
             "id": row["id"],
@@ -100,22 +144,38 @@ def _parse_id(request: web.Request) -> int:
 
 async def get_result(request: web.Request) -> web.Response:
     data_id = _parse_id(request)
-    row = await request.app["pool"].fetchrow(
-        "SELECT status, result FROM data WHERE id = $1", data_id
-    )
+    row = None
+    conn = await get_db_connection(request)
+    try:
+        with DB_OPERATION_DURATION.labels(context="get_result", statement="select", table="data").time():
+            row = await conn.fetchrow("SELECT status, result FROM data WHERE id = $1", data_id)
+    except Exception:
+        DB_OPERATION_ERRORS.labels(context="get_result", statement="select", table="data").inc()
+        raise
+    finally:
+        await release_db_connection(request, conn)
+
     if row is None:
         return web.json_response({"error": "not found"}, status=404)
     if row["status"] in ("new", "processing"):
         return web.json_response({"error": "not finalized"}, status=409)
     # ADR-0050: data.result is bytea; decode before emitting as the JSON response body.
-    return web.Response(
-        text=row["result"].decode("utf-8"), content_type="application/json", charset="utf-8"
-    )
+    return web.Response(text=row["result"].decode("utf-8"), content_type="application/json", charset="utf-8")
 
 
 async def delete_data(request: web.Request) -> web.Response:
     data_id = _parse_id(request)
-    tag = await request.app["pool"].execute("DELETE FROM data WHERE id = $1", data_id)
+    tag = None
+    conn = await get_db_connection(request)
+    try:
+        with DB_OPERATION_DURATION.labels(context="delete_task", statement="delete", table="data").time():
+            tag = await conn.execute("DELETE FROM data WHERE id = $1", data_id)
+    except Exception:
+        DB_OPERATION_ERRORS.labels(context="delete_task", statement="delete", table="data").inc()
+        raise
+    finally:
+        await release_db_connection(request, conn)
+
     if int(tag.rsplit(" ", 1)[-1]) == 0:
         return web.json_response({"error": "not found"}, status=404)
     return web.Response(status=204)

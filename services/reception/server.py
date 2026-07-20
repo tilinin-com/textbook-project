@@ -13,7 +13,14 @@ import time
 import aiohttp
 import handlers
 from aiohttp import web
-from prometheus_client import REGISTRY, GC_COLLECTOR, PLATFORM_COLLECTOR, PROCESS_COLLECTOR, Counter, Histogram
+from prometheus_client import (
+    GC_COLLECTOR,
+    PLATFORM_COLLECTOR,
+    PROCESS_COLLECTOR,
+    REGISTRY,
+    Counter,
+    Histogram,
+)
 
 from project_library import env
 from project_library.correlation import correlation_id_middleware

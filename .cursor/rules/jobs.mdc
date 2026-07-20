@@ -1,32 +1,35 @@
 ---
-description: Active workhorse job-execution facts — event-loop yielding asymmetry between complex_exponent and fourier_transform (ADR-0060)
+description: Active workhorse job-execution facts — chunked pure-Python compute with cooperative yielding (ADR-0120)
 globs: ["services/workhorse/**", "services/project_library/schemas/**"]
 alwaysApply: false
 ---
 
 # Workhorse jobs active state
 
-## Event-loop yielding asymmetry ([ADR-0060](../../docs/adr/00060-accept-workhorse-yield-gil-asymmetry.md))
+## Chunked pure-Python compute ([ADR-0120](../../docs/adr/00120-replace-workhorse-numpy-plotly-with-chunked-pure-python-dft.md))
 
-**No fix implemented** — this documents current behavior.
+Both job types follow the same pattern: no `numpy` or `plotly` Python package; long loops yield via `await asyncio.sleep(0)` every 100 iterations; figures are static Plotly-format dicts with base64 `bdata` arrays built via `struct.pack`.
 
 ### complex_exponent
 
-- Hand-rolled pure-Python loop (no numpy/plotly package)
-- Yields via `await asyncio.sleep(0)` every 100 samples
-- Keeps the event loop (and `/metrics`, `/livez`) responsive during computation
+- Hand-rolled pure-Python loop evaluating the complex exponential
+- Yields every 100 samples
+- Single Scatter3d figure with `bdata` wire format
 
 ### fourier_transform
 
-- Calls `np.fft.fft`/`fftshift` and `go.Figure(...).to_dict()` as **monolithic** blocking calls
-- Only the stem-assembly loop yields (every 1000 points)
-- **GIL-blocks the entire workhorse process** for the FFT + figure serialization duration — health/metrics endpoints on that replica become unresponsive
+- O(N²) pure-Python DFT via `cmath.exp` double loop (not numpy FFT)
+- Detrending, frequency-axis generation, phase correction, and figure packing all chunk with periodic yields
+- `window` parameter removed from `FourierTransformSchema` — unknown fields rejected
+- Large signals (e.g. 10k-sample stress fixtures) are bounded by per-job `max_processing_time`
 
-Under `docker-compose.scale.yml`, other workhorse replicas stay healthy; single-replica deployments have a real availability gap during slow FFT jobs.
+Supersedes [ADR-0060](../../docs/adr/00060-accept-workhorse-yield-gil-asymmetry.md) (numpy/plotly asymmetry).
 
 ## Guidance for new/modified jobs
 
-Before "fixing" the inconsistency between job types, read ADR-0060. If adding yielding to a numpy-heavy job, consider `asyncio.to_thread` rather than hand-chunking vectorized operations.
+- Chunk every O(N) or larger loop with `await asyncio.sleep(0)` so `/livez`, `/readyz`, and `/metrics` stay responsive
+- Emit Plotly `bdata` dicts directly — do not add the `plotly` Python package
+- Do not reintroduce `numpy` into workhorse requirements
 
 ## Plotly.js version
 

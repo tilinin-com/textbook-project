@@ -1,11 +1,12 @@
 #!/bin/bash
 # This requires `apt-get install curl jq`
 TEXTBOOK_GATE_URL=${TEXTBOOK_GATE_URL:-http://api.textbook-dev.h.tilinin.com}
+TEXTBOOK_GATE_URL=http://localhost:8001
 
 usage() {
   echo "Usage: $0 <command> <arguments>"
   echo "Commands:"
-  echo "  submit [-j|-y] <file1> <file2> ..."
+  echo "  submit [-j|-y] [-a] <file1> <file2> ..."
   echo "  help"
 }
 

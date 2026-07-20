@@ -1,5 +1,5 @@
 ---
-description: Active dependency facts — orjson in gate+workhorse only (ADR-0050), ruff.toml + requirements_dev (ADR-0090)
+description: Active dependency facts — orjson in gate+workhorse only (ADR-0050), ruff.toml + requirements_dev (ADR-0090), workhorse has no numpy/plotly (ADR-0120)
 globs: ["services/gate/requirements*.in", "services/gate/requirements*.txt", "services/workhorse/requirements*.in", "services/workhorse/requirements*.txt", "ruff.toml", "requirements_dev.*"]
 alwaysApply: false
 ---
@@ -12,6 +12,12 @@ alwaysApply: false
 - `gate/handlers.py` imports `orjson as json`
 - `reception`, `housekeeper`, `migrator`, `project_library` do **not** use orjson
 - MVP `dependencies.md` says "no orjson" — that is stale for gate/workhorse
+
+## Workhorse runtime deps ([ADR-0120](../../docs/adr/00120-replace-workhorse-numpy-plotly-with-chunked-pure-python-dft.md))
+
+- Workhorse `requirements.in` contains only the project-library include and `orjson` — **no `numpy`, no `plotly`**
+- Both jobs use pure-Python compute and manual Plotly `bdata` assembly
+- MVP `dependencies.md` lists numpy/plotly for workhorse — that is stale; follow ADR-0120
 
 ## Ruff and dev tooling ([ADR-0090](../../docs/adr/00090-relocate-ruff-config-and-lock-dev-tooling.md))
 
@@ -27,4 +33,5 @@ Per-service `requirements.in` → `pip-compile` → `requirements.txt`; `project
 ## Patterns to avoid
 
 - Do not add `orjson` to reception/housekeeper/migrator
+- Do not add `numpy` or `plotly` to workhorse (or any service) "for convenience"
 - Do not recreate root `pyproject.toml` for ruff config

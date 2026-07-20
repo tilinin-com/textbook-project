@@ -144,9 +144,7 @@ def setup(service: str, *, log_format: str | None = None, log_level: str | None 
 
     handler = logging.StreamHandler(sys.stdout)
     handler.addFilter(CorrelationIdFilter())
-    handler.setFormatter(
-        PlainFormatter(service) if log_format == "plain" else JsonFormatter(service)
-    )
+    handler.setFormatter(PlainFormatter(service) if log_format == "plain" else JsonFormatter(service))
 
     root = logging.getLogger()
     for existing in list(root.handlers):
@@ -184,7 +182,12 @@ def _log_access(logger: logging.Logger, request: web.Request, status: int, start
     logger.log(level, "http request", extra=extra)
 
 
-# ADR-0100: access_log_middleware lives here, not in a separate middleware module. See docs/adr/00100-add-access-log-middleware-to-log-py.md.
+"""
+ADR-0100: access_log_middleware lives here, not in a separate middleware module. For context, see
+docs/adr/00100-add-access-log-middleware-to-log-py.md. This colocation is intentional and enforced by ADR-0100.
+"""
+
+
 @web.middleware
 async def access_log_middleware(request: web.Request, handler):
     logger = logging.getLogger("http")

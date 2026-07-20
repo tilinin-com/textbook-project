@@ -24,15 +24,7 @@ multidict==6.7.1
     # via
     #   aiohttp
     #   yarl
-narwhals==2.21.2
-    # via plotly
-numpy==2.4.6
-    # via -r requirements.in
 orjson==3.11.9
-    # via -r requirements.in
-packaging==26.2
-    # via plotly
-plotly==6.7.0
     # via -r requirements.in
 prometheus-client==0.25.0
     # via -r ../project_library/requirements.in

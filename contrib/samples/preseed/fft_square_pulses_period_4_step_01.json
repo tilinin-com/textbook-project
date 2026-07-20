@@ -1,6 +1,11 @@
 {
   "type": "fourier_transform",
   "name": "square pulses period 4 step 0.1",
+  "t_step": 0.1,
+  "t_start": 0,
+  "window": "none",
+  "detrend": true,
+  "max_processing_time": 5,
   "signal": [
     7,
     7,
@@ -202,10 +207,5 @@
     -7,
     -7,
     -7
-  ],
-  "t_step": 0.1,
-  "t_start": 0,
-  "window": "none",
-  "detrend": true,
-  "max_processing_time": 5
+  ]
 }

@@ -11,13 +11,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import time
 
-import numpy as np
 # ADR-0050: orjson for data.result (bytea) serialization. See docs/adr/00050-store-data-columns-as-bytea-with-orjson.md.
 import orjson
 from aiohttp import web
 from jobs import JOB_CLASSES
-from prometheus_client import REGISTRY, GC_COLLECTOR, PLATFORM_COLLECTOR, PROCESS_COLLECTOR, Counter, Gauge
+from prometheus_client import GC_COLLECTOR, PLATFORM_COLLECTOR, PROCESS_COLLECTOR, REGISTRY, Counter
 
 import db
 from project_library import env
@@ -33,33 +33,16 @@ REGISTRY.unregister(GC_COLLECTOR)
 REGISTRY.unregister(PLATFORM_COLLECTOR)
 REGISTRY.unregister(PROCESS_COLLECTOR)
 
-MESSAGES = Counter(
-    "workhorse_messages_processed_total",
-    "Pgmq messages handled, by job type and outcome.",
+TASKS_PROCESSED = Counter(
+    "workhorse_tasks_processed_total",
+    "Tasks processed, by job type and outcome.",
     ["type", "outcome"],
 )
-TIMEOUTS = Counter(
-    "workhorse_processing_timeouts_total",
-    "Jobs whose compute() exceeded the effective max_processing_time.",
-    ["type"],
+
+COMPUTING_TIME = Counter(
+    "workhorse_computing_seconds_total",
+    "Seconds spent computing a job.",
 )
-IN_FLIGHT = Gauge(
-    "workhorse_in_flight",
-    "Whether this replica is currently computing a job (0 or 1).",
-)
-
-
-# TODO: remove this function after getting rid of numpy in fft job
-def _json_default(obj: object) -> object:
-    if isinstance(obj, np.ndarray):
-        return obj.tolist()
-    if isinstance(obj, np.generic):
-        return obj.item()
-    raise TypeError(f"not JSON serializable: {type(obj).__name__}")
-
-
-def _dumps(payload: dict) -> str:
-    return orjson.dumps(payload, default=_json_default)
 
 
 class Worker:
@@ -85,9 +68,12 @@ class Worker:
                 except (asyncio.TimeoutError, TimeoutError):
                     pass
                 continue
-            IN_FLIGHT.inc()
-            await self._handle(message)
-            IN_FLIGHT.dec()
+
+            start_time = time.monotonic()
+            try:
+                await self._handle(message)
+            finally:
+                COMPUTING_TIME.inc(time.monotonic() - start_time)
         logger.info("worker loop exited")
 
     async def _handle(self, message) -> None:
@@ -99,6 +85,7 @@ class Worker:
         if row is None:
             logger.info("row missing; dropping message", extra={"data_id": data_id})
             await db.delete_message(self.pool, msg_id)
+            TASKS_PROCESSED.labels(type="unknown", outcome="error").inc()
             return
 
         token = correlation_id_var.set(str(row["correlation_id"]))
@@ -110,12 +97,21 @@ class Worker:
                     extra={"data_id": data_id, "status": status},
                 )
                 await db.delete_message(self.pool, msg_id)
+                TASKS_PROCESSED.labels(type="unknown", outcome="error").inc()
                 return
             if status == "processing":
                 await self._abandon_after_visibility_timeout(data_id, row["type"])
                 await db.delete_message(self.pool, msg_id)
+                TASKS_PROCESSED.labels(type="unknown", outcome="error").inc()
                 return
-            await self._process_new(msg_id, data_id, row)
+
+            task_type = row["type"]
+            try:
+                processing_outcome = "success" if await self._process_new(msg_id, data_id, row) else "error"
+                TASKS_PROCESSED.labels(type=task_type, outcome=processing_outcome).inc()
+            except Exception:
+                TASKS_PROCESSED.labels(type=task_type, outcome="error").inc()
+                raise
         finally:
             correlation_id_var.reset(token)
 
@@ -125,7 +121,6 @@ class Worker:
                 "abandoning row after visibility timeout",
                 extra={"data_id": data_id, "type": type_, "reason": "abandoned_after_timeout"},
             )
-            MESSAGES.labels(type=type_, outcome="error").inc()
 
     async def _process_new(self, msg_id: int, data_id: int, row) -> None:
 
@@ -166,22 +161,18 @@ class Worker:
         job = JOB_CLASSES[type_](params)
         logger.debug("job class name", extra={"job_class_name": type(job).__name__})
         status, result = await self._compute(job, type_, max_processing_time)
-        await self._finalize(msg_id, data_id, type_, status, result)
+        finalized = await self._finalize(msg_id, data_id, type_, status, result)
+        return (status == "done") and finalized
 
     async def _compute(self, job, type_: str, max_processing_time: float) -> tuple[str, dict]:
 
-        self.compute_task = asyncio.ensure_future(
-            asyncio.wait_for(job.compute(), timeout=max_processing_time)
-        )
+        self.compute_task = asyncio.ensure_future(asyncio.wait_for(job.compute(), timeout=max_processing_time))
         try:
             logger.debug("awaiting for computation to complete")
             await self.compute_task
         except (asyncio.TimeoutError, TimeoutError):
             logger.debug("computation timed out")
-            TIMEOUTS.labels(type=type_).inc()
-            return "error", {
-                "error": f"computation exceeded max_processing_time of {max_processing_time}s"
-            }
+            return "error", {"error": f"computation exceeded max_processing_time of {max_processing_time}s"}
         except asyncio.CancelledError:
             logger.debug("computation cancelled")
             return "error", {"error": "interrupted by worker shutdown"}
@@ -198,13 +189,10 @@ class Worker:
         finally:
             self.compute_task = None
 
-    async def _finalize(
-        self, msg_id: int, data_id: int, type_: str, status: str, result: dict
-    ) -> None:
-        dumped = _dumps(result)
+    async def _finalize(self, msg_id: int, data_id: int, type_: str, status: str, result: dict) -> None:
+        dumped = orjson.dumps(result)
         logger.debug("result of computation dumped to json")
         applied = await db.finalize(self.pool, data_id, status, dumped)
-        outcome = "success" if status == "done" else "error"
         if applied:
             level = logging.INFO if status == "done" else logging.WARNING
             logger.log(
@@ -212,13 +200,13 @@ class Worker:
                 "job finalized",
                 extra={"data_id": data_id, "type": type_, "status": status},
             )
-            MESSAGES.labels(type=type_, outcome=outcome).inc()
         else:
             logger.info(
                 "row already finalized by another worker; honoring existing state",
                 extra={"data_id": data_id, "type": type_},
             )
         await db.delete_message(self.pool, msg_id)
+        return applied
 
 
 def build_app() -> web.Application:

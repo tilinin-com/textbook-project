@@ -28,7 +28,11 @@ def get_float(name: str, default: float) -> float:
     return float(value)
 
 
-# ADR-0040: PG_DSN is assembled from discrete PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE, not read directly from the environment. See docs/adr/00040-assemble-pg-dsn-from-discrete-env-vars.md.
+"""
+ADR-0040: PG_DSN is assembled from discrete PGHOST, PGPORT, PGUSER, PGPASSWORD, and PGDATABASE environment
+variables, rather than being read directly from the environment. For details, see
+docs/adr/00040-assemble-pg-dsn-from-discrete-env-vars.md.
+"""
 # --- Shared across services ---------------------------------------------------
 PGHOST = get_str("PGHOST", "postgres")
 PGPORT = get_int("PGPORT", 5432)

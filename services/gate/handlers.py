@@ -12,7 +12,8 @@ import logging
 import time
 import uuid
 
-# ADR-0050: orjson (aliased as json) — data.input is bytea, no utf-8 round-trip needed. See docs/adr/00050-store-data-columns-as-bytea-with-orjson.md.
+# ADR-0050: orjson (aliased as json) — data.input is bytea, no utf-8 round-trip needed.
+# See docs/adr/00050-store-data-columns-as-bytea-with-orjson.md.
 import orjson as json
 import yaml
 from aiohttp import web

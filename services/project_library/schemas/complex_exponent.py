@@ -15,9 +15,7 @@ from project_library.schemas._base import (
 def _parse_shift(value: object) -> complex:
     """Accept a bare finite real number, or a string parseable by complex()."""
     if isinstance(value, bool):
-        raise ValidationError(
-            "shift must be a real number or complex string", reason="shift_invalid"
-        )
+        raise ValidationError("shift must be a real number or complex string", reason="shift_invalid")
     if isinstance(value, (int, float)):
         if not math.isfinite(value):
             raise ValidationError("shift must be finite", reason="shift_not_finite")

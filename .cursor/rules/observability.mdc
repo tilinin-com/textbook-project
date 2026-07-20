@@ -1,6 +1,6 @@
 ---
-description: Active logging/metrics contract — access_log_middleware in log.py (ADR-0100); slim Prometheus surface, no default collectors (ADR-0110)
-globs: ["services/project_library/log.py", "services/project_library/correlation.py", "services/project_library/metrics.py", "services/gate/server.py", "services/gate/handlers.py", "services/reception/server.py", "services/workhorse/server.py", "services/housekeeper/server.py"]
+description: Active logging/metrics contract — access_log_middleware in log.py (ADR-0100); slim Prometheus surface (ADR-0110); RED DB/pgmq metrics (ADR-0130)
+globs: ["services/project_library/log.py", "services/project_library/correlation.py", "services/project_library/metrics.py", "services/gate/server.py", "services/gate/handlers.py", "services/gate/db.py", "services/reception/server.py", "services/reception/handlers.py", "services/workhorse/server.py", "services/workhorse/db.py", "services/housekeeper/server.py", "services/housekeeper/db.py", "docker-compose.yml"]
 alwaysApply: false
 ---
 
@@ -22,9 +22,41 @@ All four HTTP services (`gate`, `workhorse`, `housekeeper`, `reception`) import 
 
 **HTTP request metrics.** `gate` and `reception` each expose service-prefixed HTTP middleware metrics (`gate_http_requests_total`, `gate_http_request_duration_seconds`, `reception_http_requests_total`, `reception_http_request_duration_seconds`) with `{path,method,status}` / `{path,method}` labels. Middleware skips `PROBE_PATHS` (no labeled series for health/metrics routes).
 
+## RED-style DB and pgmq metrics ([ADR-0130](../../docs/adr/00130-adopt-red-style-db-and-pgmq-operation-metrics.md))
+
+Every DB and pgmq call site wraps the operation in a duration histogram and increments an error counter on exception. Labels are **static at the call site** — no IDs, SQL text, or error messages.
+
+**DB operation metrics** (gate, workhorse, housekeeper, reception):
+
+- `{service}_db_operation_duration_seconds{context,statement,table}`
+- `{service}_db_operation_errors_total{context,statement,table}`
+- `context` = business operation (`new_task`, `read_task`, `sweep`, `list_data`, `delete_data`, …)
+- `statement` = SQL verb (`insert`, `select`, `update`, `delete`)
+
+**pgmq operation metrics** (gate and workhorse only):
+
+- `{service}_pgmq_operation_duration_seconds{context,statement,queue}`
+- `{service}_pgmq_operation_errors_total{context,statement,queue}`
+- `statement` ∈ `send` | `read` | `delete` | `set_vt`; `queue` = `new`
+
+**Pool-acquire metrics** (gate and reception only):
+
+- `{service}_db_pool_acquire_duration_seconds` / `{service}_db_pool_acquire_errors_total`
+- `pool.acquire(timeout=1)` — saturated pools fail fast and increment the error counter
+
+**Pool sizing.** `docker-compose.yml` `x-pg-pool-environment` sets `PG_POOL_MIN_SIZE=1` / `PG_POOL_MAX_SIZE=2` for all four services.
+
+## Workhorse task metrics ([ADR-0130](../../docs/adr/00130-adopt-red-style-db-and-pgmq-operation-metrics.md))
+
+- `workhorse_tasks_processed_total{type,outcome}` — `outcome` ∈ `success` | `error` (replaces `workhorse_messages_processed_total`)
+- `workhorse_computing_seconds_total` — busy wall-clock counter; `rate()` gives per-replica utilization (replaces `workhorse_in_flight` gauge)
+- `workhorse_processing_timeouts_total` dropped — timeouts are `outcome="error"` plus logs
+
+Housekeeper domain metrics (`housekeeper_*`) unchanged aside from DB operation RED wrappers.
+
 ## MVP baseline note
 
-`docs/mvp/requirements/observability.md` still says default collectors must not be disabled and gate must expose `gate_validation_failures_total` — that is stale; follow ADR-0110.
+`docs/mvp/requirements/observability.md` still says default collectors must not be disabled, gate must expose `gate_validation_failures_total`, and workhorse uses `workhorse_messages_processed_total` / `workhorse_in_flight` — that is stale; follow ADR-0110 and ADR-0130.
 
 `docs/mvp/requirements/dependencies.md` says `log.py` is "formatters + filter only, no middleware" — that is stale; follow ADR-0100.
 
@@ -33,7 +65,6 @@ All four HTTP services (`gate`, `workhorse`, `housekeeper`, `reception`) import 
 - Correlation ID via `X-Correlation-ID` header (`project_library/correlation.py`)
 - `LOG_FORMAT` (`json` vs `plain`), custom TRACE level
 - `/metrics`, `/livez`, `/readyz`, `/startupz` on every custom HTTP service (`project_library/metrics.py`)
-- Workhorse/housekeeper domain metrics (`workhorse_*`, `housekeeper_*`)
 
 ## Patterns to avoid
 
@@ -41,3 +72,5 @@ All four HTTP services (`gate`, `workhorse`, `housekeeper`, `reception`) import 
 - Do not assume middleware belongs in a separate module per MVP wording
 - Do not re-enable default `prometheus_client` collectors
 - Do not add `gate_validation_failures_total` or put validation `reason` on any Prometheus metric
+- Do not use dynamic label values on DB/pgmq metrics
+- Do not re-add `workhorse_in_flight`, `workhorse_messages_processed_total`, or `workhorse_processing_timeouts_total`

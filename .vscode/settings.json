@@ -7,3 +7,9 @@
 //     ]
 //   }
 // }
+{
+  "[python]": {
+    "editor.rulers": [120],
+    "editor.wordWrap": "off"
+  }
+}

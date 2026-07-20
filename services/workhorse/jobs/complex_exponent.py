@@ -22,7 +22,10 @@ class ComplexExponent:
         self._error = ""
         self._result: dict | None = None
 
-    # ADR-0060: manual struct-pack loop, yields via asyncio.sleep(0) every 100 samples — keeps the event loop (and /metrics) responsive. See docs/adr/00060-accept-workhorse-yield-gil-asymmetry.md.
+    # ADR-0120: Manual struct-pack loop with asyncio.sleep(0) every 100 samples so the event loop
+    # (and /metrics, /livez) stays responsive. Supersedes ADR-0060. See:
+    # docs/adr/00120-replace-workhorse-numpy-plotly-with-chunked-pure-python-dft.md.
+
     async def compute(self) -> None:
         p = self.params
         # +0.5*t_step so the final sample at t_max is included up to fp tolerance.
@@ -102,9 +105,7 @@ class ComplexExponent:
                                 ],
                             }
                         ],
-                        "choropleth": [
-                            {"type": "choropleth", "colorbar": {"outlinewidth": 0, "ticks": ""}}
-                        ],
+                        "choropleth": [{"type": "choropleth", "colorbar": {"outlinewidth": 0, "ticks": ""}}],
                         "histogram2d": [
                             {
                                 "type": "histogram2d",
@@ -140,9 +141,7 @@ class ComplexExponent:
                                 ],
                             }
                         ],
-                        "contourcarpet": [
-                            {"type": "contourcarpet", "colorbar": {"outlinewidth": 0, "ticks": ""}}
-                        ],
+                        "contourcarpet": [{"type": "contourcarpet", "colorbar": {"outlinewidth": 0, "ticks": ""}}],
                         "contour": [
                             {
                                 "type": "contour",
@@ -179,9 +178,7 @@ class ComplexExponent:
                                 ],
                             }
                         ],
-                        "mesh3d": [
-                            {"type": "mesh3d", "colorbar": {"outlinewidth": 0, "ticks": ""}}
-                        ],
+                        "mesh3d": [{"type": "mesh3d", "colorbar": {"outlinewidth": 0, "ticks": ""}}],
                         "scatter": [
                             {
                                 "fillpattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2},
@@ -225,9 +222,7 @@ class ComplexExponent:
                         ],
                         "histogram": [
                             {
-                                "marker": {
-                                    "pattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}
-                                },
+                                "marker": {"pattern": {"fillmode": "overlay", "size": 10, "solidity": 0.2}},
                                 "type": "histogram",
                             }
                         ],
