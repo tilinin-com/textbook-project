@@ -1,0 +1,16 @@
+{{- range $name, $prometheusscrapeconfig := .Values.prometheusscrapeconfigs }}
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $.Release.Namespace | quote }}
+  labels:
+    app.kubernetes.io/name: {{ $name | quote }}
+    app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+    {{- /* this is how you get mandatory labels for service monitor
+    kubectl get prometheus -n monitoring -o jsonpath='{ .items[*].spec.scrapeConfigSelector }'|yq -P
+    */}}
+    release: prometheus-stack
+spec: {{ toYaml ( mustMerge $prometheusscrapeconfig (dict "jobName" $name) ) | nindent 2 }}
+{{- end }}

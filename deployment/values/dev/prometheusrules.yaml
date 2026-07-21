@@ -16,3 +16,13 @@ prometheusrules:
             annotations:
               summary: "Utilization is high"
               description: 'Utilization is high for the last 3 minutes: {{ $value | printf "%.2f" }}'
+
+prometheusscrapeconfigs:
+  postgres-exporter:
+    scrapeInterval: 20s
+    metricsPath: /metrics
+    staticConfigs:
+      - targets:
+          - 'postgresql-dev.h.tilinin.com:9187'
+        labels:
+          environment: dev

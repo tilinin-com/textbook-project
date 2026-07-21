@@ -124,4 +124,22 @@ spec:
           {{- with .Values.resources }}
           resources: {{ toYaml . | nindent 12 }}
           {{- end }}
+          {{- with .Values.startupProbe }}
+          {{-   if .enabled }}
+          {{-     $_ := unset . "enabled" }}
+          startupProbe: {{ toYaml .  | nindent 12 }}
+          {{-   end }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          {{-   if .enabled }}
+          {{-     $_ := unset . "enabled" }}  
+          readinessProbe: {{ toYaml .  | nindent 12 }}
+          {{-   end }}
+          {{- end }}
+          {{- with .Values.livenessProbe }}
+          {{-   if .enabled }}
+          {{-     $_ := unset . "enabled" }}
+          livenessProbe: {{ toYaml .  | nindent 12 }}
+          {{-   end }}
+          {{- end }}
 {{- end }}

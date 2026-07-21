@@ -1,6 +1,57 @@
 ---
 # @schema.root
 # definitions:
+#   k8s_container_probe:
+#     type: object
+#     oneOf:
+#       - required: ["exec"]
+#       - required: ["httpGet"]
+#     additionalProperties: false
+#     properties:
+#       enabled:
+#         $ref: "#/definitions/feature_switch"
+#         description: whether to create a probe
+#       initialDelaySeconds:
+#         type: integer
+#         minimum: 0
+#         description: initial delay seconds for the probe
+#       periodSeconds:
+#         type: integer
+#         minimum: 0
+#         description: period seconds for the probe
+#       timeoutSeconds:
+#         type: integer
+#         minimum: 0
+#         description: timeout seconds for the probe
+#       failureThreshold:
+#         type: integer
+#         minimum: 1
+#         description: failure threshold for the probe
+#       successThreshold:
+#         type: integer
+#         minimum: 1
+#         description: success threshold for the probe
+#       exec:
+#         type: object
+#         required: ["command"]
+#         properties:
+#           command:
+#             $ref: "#/definitions/oci_image_command"
+#             description: command to run in the probe
+#       httpGet:
+#         type: object
+#         required: ["path"]
+#         additionalProperties: false
+#         properties:
+#           path:
+#             $ref: "#/definitions/http_path_with_query_string"
+#             description: path for the HTTP GET request
+#           port:
+#             $ref: "#/definitions/port"
+#             description: port for the HTTP GET request
+#           scheme:
+#             enum: ["HTTP", "HTTPS"]
+#             description: scheme to use for the HTTP GET request
 #   k8sname: 
 #     type: string
 #     pattern: "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
@@ -419,6 +470,14 @@ serviceMonitor:
   # @schema
   interval: 20s
 
+  # @schema
+  # type: string
+  # description: job label for the service monitor
+  # required: false
+  # default: "{{ .Chart.Name }}-metrics"
+  # @schema
+  jobLabel: "stdapp-metrics"
+
 
 # @schema
 # description: service settings
@@ -532,3 +591,52 @@ ingress:
       serviceName: my-app
       servicePort: http
     - path: /api
+
+# @schema
+# $ref: "#/definitions/k8s_container_probe"
+# description: startup probe settings
+# @schema
+startupProbe:
+  enabled: false
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 10
+  failureThreshold: 2
+  successThreshold: 1
+  exec:
+    command:
+      - /usr/bin/python3
+      - -c
+      - "import urllib.request,sys; urllib.request.urlopen('http://localhost:5000/startupz', timeout=2); sys.exit(0)"
+
+# @schema
+# $ref: "#/definitions/k8s_container_probe"
+# description: readiness probe settings
+# @schema
+readinessProbe:
+  enabled: false
+  initialDelaySeconds: 0
+  periodSeconds: 20
+  timeoutSeconds: 5
+  failureThreshold: 1
+  successThreshold: 1
+  httpGet:
+    path: /readyz
+    port: http
+    scheme: HTTP
+
+# @schema
+# $ref: "#/definitions/k8s_container_probe"
+# description: liveness probe settings
+# @schema
+livenessProbe:
+  enabled: false
+  initialDelaySeconds: 0
+  periodSeconds: 20
+  timeoutSeconds: 5
+  failureThreshold: 2
+  successThreshold: 1
+  httpGet:
+    path: /livez
+    port: http
+    scheme: HTTP

@@ -2,6 +2,12 @@
 image:
   tag: 3
 
+deployment:
+  replicas: 2
+
+serviceMonitor:
+  interval: 20s
+
 ingress:
   enabled: true
   hostname: api.textbook-dev.h.tilinin.com

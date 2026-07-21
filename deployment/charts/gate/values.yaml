@@ -58,3 +58,39 @@ ingress:
   paths:
     - path: /submit
       pathType: Exact
+
+startupProbe:
+  enabled: true
+  httpGet:
+    path: /startupz
+    port: http
+    scheme: HTTP
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 3
+  successThreshold: 1
+  failureThreshold: 2
+
+readinessProbe:
+  enabled: true
+  httpGet:
+    path: /readyz
+    port: http
+    scheme: HTTP
+  initialDelaySeconds: 0
+  periodSeconds: 30
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 1
+
+livenessProbe:
+  enabled: true
+  httpGet:
+    path: /livez
+    port: http
+    scheme: HTTP
+  initialDelaySeconds: 0
+  periodSeconds: 30
+  timeoutSeconds: 5
+  successThreshold: 1
+  failureThreshold: 2

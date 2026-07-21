@@ -2,6 +2,9 @@
 image:
   tag: 3
 
+deployment:
+  replicas: 2
+
 service:
   enabled: true
 

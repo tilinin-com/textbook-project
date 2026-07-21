@@ -8,6 +8,9 @@ metadata:
   labels:
     app.kubernetes.io/name: {{ printf "%s-metrics" (include "stdapp.name" $ ) | quote }}
     app.kubernetes.io/instance: {{ .Release.Name | quote }}
+    {{- with .Values.serviceMonitor.jobLabel }}
+    app.kubernetes.io/sm-job-label: {{ . | quote }}
+    {{- end }}
 spec:
   type: ClusterIP
   ports:
@@ -31,6 +34,9 @@ metadata:
     app.kubernetes.io/name: {{ printf "%s-metrics" (include "stdapp.name" $ ) | quote }}
     app.kubernetes.io/instance: {{ .Release.Name | quote }}
 spec:
+  {{- with .Values.serviceMonitor.jobLabel }}
+  jobLabel: app.kubernetes.io/sm-job-label
+  {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ printf "%s-metrics" (include "stdapp.name" $ ) | quote }}
@@ -38,5 +44,5 @@ spec:
   endpoints:
   - port: metrics
     path: {{ .Values.serviceMonitor.path | default "/metrics" }}
-    interval: {{ .Values.serviceMonitor.interval | default "20s" }}
+    interval: {{ .Values.serviceMonitor.interval | default "30s" }}
 {{- end }}

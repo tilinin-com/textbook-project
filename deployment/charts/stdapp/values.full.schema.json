@@ -33,6 +33,95 @@
       "pattern": "^\\/(?:(?:[a-zA-Z0-9_.~%!$\u0026'()*+,;=:@]|%[0-9a-fA-F]{2})+(?:\\/(?:[a-zA-Z0-9_.~%!$\u0026'()*+,;=:@]|%[0-9a-fA-F]{2})+)*)?\\/?(?:\\?(?:[a-zA-Z0-9_.~%!$\u0026'()*+,;=:@\\/?]|%[0-9a-fA-F]{2})*)?$",
       "type": "string"
     },
+    "k8s_container_probe": {
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "exec"
+          ]
+        },
+        {
+          "required": [
+            "httpGet"
+          ]
+        }
+      ],
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/feature_switch",
+          "description": "whether to create a probe",
+          "required": []
+        },
+        "exec": {
+          "properties": {
+            "command": {
+              "$ref": "#/definitions/oci_image_command",
+              "description": "command to run in the probe",
+              "required": []
+            }
+          },
+          "required": [
+            "command"
+          ],
+          "type": "object"
+        },
+        "failureThreshold": {
+          "description": "failure threshold for the probe",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "httpGet": {
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "$ref": "#/definitions/http_path_with_query_string",
+              "description": "path for the HTTP GET request",
+              "required": []
+            },
+            "port": {
+              "$ref": "#/definitions/port",
+              "description": "port for the HTTP GET request",
+              "required": []
+            },
+            "scheme": {
+              "description": "scheme to use for the HTTP GET request",
+              "enum": [
+                "HTTP",
+                "HTTPS"
+              ],
+              "required": []
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "type": "object"
+        },
+        "initialDelaySeconds": {
+          "description": "initial delay seconds for the probe",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "periodSeconds": {
+          "description": "period seconds for the probe",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "successThreshold": {
+          "description": "success threshold for the probe",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "timeoutSeconds": {
+          "description": "timeout seconds for the probe",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "k8sname": {
       "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$",
       "type": "string"
@@ -535,6 +624,11 @@
       "title": "job",
       "type": "object"
     },
+    "livenessProbe": {
+      "$ref": "#/definitions/k8s_container_probe",
+      "description": "liveness probe settings",
+      "required": []
+    },
     "ports": {
       "default": [],
       "description": "Assign names to ports used in main container, convenient for later use in `serviceMonitor` and `service` templates.",
@@ -560,6 +654,11 @@
       },
       "title": "ports",
       "type": "array"
+    },
+    "readinessProbe": {
+      "$ref": "#/definitions/k8s_container_probe",
+      "description": "readiness probe settings",
+      "required": []
     },
     "resources": {
       "$ref": "#/definitions/k8sresources",
@@ -652,6 +751,12 @@
           "description": "interval at which to scrape the metrics endpoint",
           "required": []
         },
+        "jobLabel": {
+          "default": "{{ .Chart.Name }}-metrics",
+          "description": "job label for the service monitor",
+          "title": "jobLabel",
+          "type": "string"
+        },
         "path": {
           "$ref": "#/definitions/http_path_with_query_string",
           "default": "/metrics",
@@ -662,6 +767,11 @@
       "required": [],
       "title": "serviceMonitor",
       "type": "object"
+    },
+    "startupProbe": {
+      "$ref": "#/definitions/k8s_container_probe",
+      "description": "startup probe settings",
+      "required": []
     },
     "stdapp": {
       "additionalProperties": false,
