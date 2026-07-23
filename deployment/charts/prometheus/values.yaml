@@ -1,0 +1,247 @@
+---
+kube-prometheus-stack:
+  crds:
+    enabled: true
+    upgradeJob:
+      enabled: false
+
+  defaultRules:
+    create: false
+    rules:
+      # Alerts on Alertmanager health, tracking config sync failures or notification drops.
+      alertmanager: true
+      # Monitors the core etcd database for leader changes and latency. (Usually disabled in k3s).
+      etcd: false # but false for k3s only
+      # Tracks the health of sidecar containers that auto-reload Prometheus config on ConfigMap changes.
+      configReloaders: true
+      # Standard fallback alerts, such as clock drift across nodes or general target scraping failures.
+      general: true
+      # Recording rules optimizing and pre-calculating container CPU usage over time against limits.
+      k8sContainerCpuUsageSecondsTotal: true
+      # Tracks page cache memory consumption per container to isolate app footprint from disk caching.
+      k8sContainerMemoryCache: true
+      # Monitors Resident Set Size (RSS) memory, showing actual physical RAM allocated by containers.
+      k8sContainerMemoryRss: true
+      # Tracks swap space usage per container on hosts where swap execution is permitted.
+      k8sContainerMemorySwap: true
+      # Evaluates container resource configurations to identify mismatches between requests and limits.
+      k8sContainerResource: true
+      # Tracks the core memory metric Kubernetes uses to determine if a container must be OOM killed.
+      k8sContainerMemoryWorkingSetBytes: true
+      # Maps parent-child resource relationships, tracing a failing Pod back to its controller (Deployment, etc.).
+      k8sPodOwner: true
+      # Alerts immediately if the central Kubernetes API server components become unavailable or error out.
+      kubeApiserverAvailability: false
+      # Advanced SLO rules tracking how fast the API server is consuming its allowed error budget.
+      kubeApiserverBurnrate: false
+      # Pre-aggregates API request processing times into distribution curves to map p95/p99 latency.
+      kubeApiserverHistogram: false
+      # Directly evaluates specific reliability and performance thresholds against API server SLOs.
+      kubeApiserverSlos: false
+      # Tracks internal Kubernetes control loops, alerting if deployment or node controllers freeze.
+      kubeControllerManager: false
+      # Monitors node daemons (kubelet) for connection drops, volume mount failures, and slow operations.
+      kubelet: true
+      # Monitors kube-proxy network routing layers, tracking latency when syncing iptables or IPVS rules.
+      kubeProxy: false
+      # Core structural checks tracking the uptime and general operational health of the monitoring stack.
+      kubePrometheusGeneral: true
+      # Aggregates cluster-wide node telemetry so global dashboards can load significantly faster.
+      kubePrometheusNodeRecording: true
+      # Critical alerts catching user-facing issues like Pods stuck in CrashLoopBackOff or replica failures.
+      kubernetesApps: true
+      # Fires alerts when total physical cluster resources are nearing complete saturation.
+      kubernetesResources: true
+      # Tracks storage health, alerting if disk attachments fail or a Persistent Volume runs out of space.
+      kubernetesStorage: true
+      # Collects structural rules covering core control plane sub-components and default system workloads.
+      kubernetesSystem: true
+      # Alerts if the scheduling engine exhibits extreme latency or fails to place Pods onto nodes.
+      kubeSchedulerAlerting: false
+      # Pre-calculates optimization rules tracking the velocity and throughput of the pod placement process.
+      kubeSchedulerRecording: false
+      # Assures the kube-state-metrics exporter is healthy and correctly translating API states.
+      kubeStateMetrics: true
+      # Tracks physical interface anomalies, alerting on network drops, packet errors, or NIC saturation.
+      network: true
+      # General host-level health tracking rules operating across the wider cluster fleet.
+      node: true
+      # Fires hardware-level alerts from the host OS for low disk space, high load, or host OOM states.
+      nodeExporterAlerting: true
+      # Pre-computes heavy host calculations (like multi-core CPU rates) to keep dashboard queries fast.
+      nodeExporterRecording: true
+      # Monitors Prometheus itself for dropped samples, slow rule evaluations, or WAL corruption.
+      prometheus: true
+      # Tracks the operator brain, alerting if it fails to generate configuration routing mappings.
+      prometheusOperator: true
+      # Specialized rule definitions for Windows worker nodes. (Safe to turn off if your rack is all Linux).
+      windows: false
+
+    # Defines the operator for namespace selection in rules
+    # Use "=~" to include namespaces matching the pattern (default)
+    # Use "!~" to exclude namespaces matching the pattern
+    appNamespacesOperator: "=~"
+
+    ## Reduce app namespace alert scope
+    appNamespacesTarget: ".*"
+
+    # labels:
+    #   tilinin.com/prometheus-default-rule: "true"
+
+
+    # runbookUrl: "http://runbooks.textbook.h.tilinin.com"
+    
+    node:
+      fsSelector: 'fstype=~"ext4|vfat"'
+      #fsSelector: 'fstype!=""'
+      # fsSelector: 'fstype=~"ext[234]|btrfs|xfs|zfs"'
+
+  windowsMonitoring:
+    enabled: false
+
+  grafana:
+    enabled: false
+
+  alertmanager:
+    enabled: true
+    # config:
+    #   route:
+    #     receiver: email
+    #   receivers:
+    #     - name: "null"
+    #     - name: "email"
+    #       email_configs:
+    #       - to: 'p@tilinin.com'
+    #         send_resolved: true
+    #   global:
+    #     smtp_smarthost: 'smtp.h.tilinin.com:11141'
+    #     smtp_from: 'prometheus@h.tilinin.com'
+    #     smtp_auth_username: ''
+    #     smtp_auth_password: ''
+    #     smtp_require_tls: false
+    # ingress:
+    #   enabled: true
+    #   hosts:
+    #     - alertmanager.h.tilinin.com
+    #   paths:
+    #     - /
+
+
+  kubelet:
+    enabled: true
+
+    serviceMonitor:
+      cAdvisorMetricRelabelings:
+        # Drop the heavy raw container runtime ID hash entirely
+        - action: labeldrop
+          regex: '^(id|container_id|name|image)$'
+        # Drop less useful container CPU metrics.
+        - sourceLabels: [__name__]
+          action: drop
+          regex: 'container_cpu_(cfs_throttled_seconds_total|load_average_10s|system_seconds_total|user_seconds_total)'
+        # Drop less useful container / always zero filesystem metrics.
+        - sourceLabels: [__name__]
+          action: drop
+          regex: 'container_fs_(io_current|io_time_seconds_total|io_time_weighted_seconds_total|reads_merged_total|sector_reads_total|sector_writes_total|writes_merged_total)'
+        # Drop less useful / always zero container memory metrics.
+        - sourceLabels: [__name__]
+          action: drop
+          regex: 'container_memory_(mapped_file|swap)'
+        # Drop less useful container process metrics.
+        - sourceLabels: [__name__]
+          action: drop
+          regex: 'container_(file_descriptors|tasks_state|threads_max)'
+        # Drop container_memory_failures_total{scope="hierarchy"} metrics,
+        # we only need the container scope.
+        - sourceLabels: [__name__, scope]
+          action: drop
+          regex: 'container_memory_failures_total;hierarchy'
+        # Drop container_network_... metrics that match various interfaces that
+        # correspond to CNI and similar interfaces. This avoids capturing network
+        # metrics for host network containers.
+        - sourceLabels: [__name__, interface]
+          action: drop
+          regex: 'container_network_.*;(cali|cilium|cni|lxc|nodelocaldns|tunl).*'
+        # Drop container spec metrics that overlap with kube-state-metrics.
+        - sourceLabels: [__name__]
+          action: drop
+          regex: 'container_spec.*'
+        # Drop cgroup metrics with no pod.
+        - sourceLabels: [id, pod]
+          action: drop
+          regex: '.+;'
+      # - sourceLabels: [__name__, image]
+      #   separator: ;
+      #   regex: container_([a-z_]+);
+      #   replacement: $1
+      #   action: drop
+      # - sourceLabels: [__name__]
+      #   separator: ;
+      #   regex: container_(network_tcp_usage_total|network_udp_usage_total|tasks_state|cpu_load_average_10s)
+      #   replacement: $1
+      #   action: drop
+
+
+  kubeControllerManager:
+    enabled: false
+
+  kubeScheduler:
+    enabled: false
+
+  kubeProxy:
+    enabled: false
+
+  kubeApiServer:
+    enabled: false
+
+  coreDns:
+    enabled: true
+
+  kubeDns:
+    enabled: false
+
+  kubeEtcd:
+    enabled: false
+
+  kubeStateMetrics:
+    enabled: true
+
+  nodeExporter:
+    enabled: true
+    operatingSystems:
+      linux:
+        enabled: true
+      aix:
+        enabled: false
+      darwin:
+        enabled: false
+
+  prometheusOperator:
+    enabled: true
+
+  prometheus:
+    enabled: true
+    # ingress:
+    #   enabled: true
+    #   hosts:
+    #     - prometheus.h.tilinin.com
+    #   paths:
+    #     - /
+
+  thanosRuler:
+    enabled: false
+
+  cleanPrometheusOperatorObjectNames: true
+
+  prometheus-node-exporter:
+    prometheus:
+      monitor:
+        relabelings:
+          - action: replace
+            sourceLabels:
+              - __meta_kubernetes_pod_node_name
+            targetLabel: node
+    extraArgs:
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
+      - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
+      - "--collector.vmstat.fields=^(oom_kill|pgpg|pswp|pg.*fault|pgscan).*"

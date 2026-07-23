@@ -751,11 +751,35 @@
           "description": "interval at which to scrape the metrics endpoint",
           "required": []
         },
-        "jobLabel": {
+        "jobName": {
           "default": "{{ .Chart.Name }}-metrics",
-          "description": "job label for the service monitor",
-          "title": "jobLabel",
+          "description": "job name for the service monitor",
+          "title": "jobName",
           "type": "string"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": [
+              "string",
+              "integer",
+              "boolean",
+              "null"
+            ]
+          },
+          "default": {},
+          "description": "labels for the service monitor",
+          "properties": {
+            "release": {
+              "default": "prometheus",
+              "title": "release",
+              "type": "string"
+            }
+          },
+          "required": [
+            "release"
+          ],
+          "title": "labels",
+          "type": "object"
         },
         "path": {
           "$ref": "#/definitions/http_path_with_query_string",

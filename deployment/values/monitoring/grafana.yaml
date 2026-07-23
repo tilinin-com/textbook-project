@@ -1,0 +1,38 @@
+---
+grafana:
+  serviceMonitor:
+    enabled: true
+    labels:
+      release: prometheus
+
+  ingress:
+    enabled: true
+    hosts:
+      - grafana.h.tilinin.com
+
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          type: prometheus
+          url: http://prometheus-operated:9090
+          access: proxy
+          isDefault: true
+          jsonData:
+            timeInterval: 20s
+
+  grafana.ini:
+    smtp:
+      enabled: true
+      host: smtp.h.tilinin.com
+      port: 11141
+      user: "$__env{SMTP_USERNAME}"
+      password: "$__env{SMTP_PASSWORD}"
+      from_address: "grafana@h.tilinin.com"
+      from_name: "Grafana"
+      skip_verify: true
+
+  env:
+    SMTP_USERNAME: ""
+    SMTP_PASSWORD: ""

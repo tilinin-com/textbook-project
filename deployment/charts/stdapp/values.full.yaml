@@ -472,11 +472,22 @@ serviceMonitor:
 
   # @schema
   # type: string
-  # description: job label for the service monitor
+  # description: job name for the service monitor
   # required: false
   # default: "{{ .Chart.Name }}-metrics"
   # @schema
-  jobLabel: "stdapp-metrics"
+  jobName: "stdapp-metrics"
+
+  # @schema
+  # type: object
+  # description: labels for the service monitor
+  # required: false
+  # default: {}
+  # additionalProperties:
+  #   type: ["string", "integer", "boolean", "null"]
+  # @schema
+  labels:
+    release: prometheus
 
 
 # @schema

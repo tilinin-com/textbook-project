@@ -8,8 +8,8 @@ metadata:
   labels:
     app.kubernetes.io/name: {{ printf "%s-metrics" (include "stdapp.name" $ ) | quote }}
     app.kubernetes.io/instance: {{ .Release.Name | quote }}
-    {{- with .Values.serviceMonitor.jobLabel }}
-    app.kubernetes.io/sm-job-label: {{ . | quote }}
+    {{- with .Values.serviceMonitor.jobName }}
+    app.kubernetes.io/sm-job-name: {{ . | quote }}
     {{- end }}
 spec:
   type: ClusterIP
@@ -26,15 +26,15 @@ kind: ServiceMonitor
 metadata:
   name: {{ printf "%s-metrics" (include "stdapp.name" $ ) | quote }}
   namespace: {{ .Release.Namespace | quote }}
-  labels:
-    {{- /* this is how you get mandatory labels for service monitor
-    kubectl get prometheus -n monitoring -o jsonpath='{ .items[*].spec.serviceMonitorSelector }'|yq -P
-    */}}
-    release: prometheus-stack
-    app.kubernetes.io/name: {{ printf "%s-metrics" (include "stdapp.name" $ ) | quote }}
-    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+  {{- /* this is how you get mandatory labels for service monitor
+  kubectl get prometheus -n monitoring -o jsonpath='{ .items[*].spec.serviceMonitorSelector }'|yq -P
+  */}}
+  {{- $labels := mustMerge  (dict "app.kubernetes.io/name" (printf "%s-metrics" (include "stdapp.name" $ ))
+                                  "app.kubernetes.io/instance" .Release.Name)
+                            ($.Values.serviceMonitor.labels | default (dict "release" "prometheus")) }}
+  labels: {{ toYaml $labels | nindent 4 }}
 spec:
-  {{- with .Values.serviceMonitor.jobLabel }}
+  {{- with .Values.serviceMonitor.jobName }}
   jobLabel: app.kubernetes.io/sm-job-label
   {{- end }}
   selector:

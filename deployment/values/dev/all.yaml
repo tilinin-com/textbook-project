@@ -14,3 +14,5 @@ env:
 
 serviceMonitor:
   enabled: true
+  labels:
+    release: prometheus

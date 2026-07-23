@@ -1,0 +1,7 @@
+---
+dashboards: []
+
+dashboardLabels: {}
+
+commonLabels:
+  grafana_dashboard: "1"

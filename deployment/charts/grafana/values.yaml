@@ -1,0 +1,77 @@
+---
+grafana:
+  testFramework:
+    enabled: false
+
+  serviceMonitor:
+    enabled: false
+    # labels:
+    #   release: prometheus-stack
+
+  ingress:
+    enabled: false
+    # hosts:
+    #   - grafana.h.tilinin.com
+
+  persistence:
+    enabled: false
+
+  useStatefulSet: false
+
+  adminUser: admin
+  adminPassword: admin
+
+  datasources: {}
+  # datasources:
+  #   datasources.yaml:
+  #     apiVersion: 1
+  #     datasources:
+  #       - name: Prometheus
+  #         type: prometheus
+  #         url: http://prometheus-operated:9090
+  #         access: proxy
+  #         isDefault: true
+  #         jsonData:
+  #           timeInterval: 20s
+
+  grafana.ini:
+    analytics:
+      check_for_updates: false
+    smtp:
+      enabled: false
+    # smtp:
+    #   enabled: true
+    #   host: smtp.h.tilinin.com
+    #   port: 11141
+    #   user: "$__env{SMTP_USERNAME}"
+    #   password: "$__env{SMTP_PASSWORD}"
+    #   from_address: "grafana@h.tilinin.com"
+    #   from_name: "Grafana"
+    #   skip_verify: true
+    auth.basic:
+      enabled: true
+    auth:
+      disable_login_form: false
+      disable_signout_menu: false
+    auth.anonymous:
+      enabled: true
+      org_role: Admin # Admin, Editor, Viewer
+
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+    alerts:
+      enabled: false
+    datasources:
+      enabled: false
+    plugins:
+      enabled: false
+    notifiers:
+      enabled: false
+
+  env:
+    SMTP_USERNAME: ""
+    SMTP_PASSWORD: ""

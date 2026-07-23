@@ -12,7 +12,7 @@ ename="${1:-dev}"
 export HELM_DIFF_USE_UPGRADE_DRY_RUN=true
 
 declare -a changed=()
-for component in secrets migrator housekeeper workhorse gate reception swiss prometheusrules; do
+for component in secrets migrator housekeeper workhorse gate reception swiss prometheus-config; do
 	helm diff --detailed-exitcode upgrade "${component}" charts/"${component}" \
 		--install -n "${ename}" -f values/"${ename}"/all.yaml -f secrets://values/"${ename}"/"${component}".yaml --debug \
 		2> >(grep -v \

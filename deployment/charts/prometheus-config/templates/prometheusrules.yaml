@@ -1,0 +1,17 @@
+{{- range $name, $prometheusrule := .Values.prometheusrules }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $.Release.Namespace | quote }}
+  {{- $labels := mustMerge  (dict "app.kubernetes.io/name" $name "app.kubernetes.io/instance" $.Release.Name)
+                            $.Values.prometheusruleLabels
+                            $.Values.commonLabels }}
+  labels: {{ toYaml $labels | nindent 4 }}
+spec:
+  groups:
+    {{- range $prometheusrule.groups }}
+    - {{ nindent 6 (toYaml .) }}
+    {{- end }}
+{{- end }}

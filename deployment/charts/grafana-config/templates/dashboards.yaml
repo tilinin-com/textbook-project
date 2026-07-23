@@ -1,0 +1,20 @@
+{{- range .Values.dashboards }}
+{{ $name := .name | default (printf "gd-%s" (mustRegexReplaceAll "\\.(yaml|json)$" .filename "")) }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name | quote }}
+  labels: {{ mustMerge ( .labels | default (dict) )
+                       $.Values.dashboardLabels
+                       $.Values.commonLabels | toYaml | nindent 4 }}
+data:
+  {{- $content := mustMerge (.spec | default (dict))
+                            (dict "uid" $name)
+                            ($.Files.Get (printf "dashboards/%s" .filename)| fromYaml) }}
+  {{ $_ := unset $content "id" }}
+  {{ $_ := unset $content "version" }}
+  {{ $_ := unset $content "iteration" }}
+  {{ .name }}.json: |
+    {{- $content | toJson | nindent 4 }}
+{{- end }}

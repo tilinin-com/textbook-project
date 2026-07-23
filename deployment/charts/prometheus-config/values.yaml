@@ -1,0 +1,12 @@
+---
+prometheusrules: []
+prometheusscrapeconfigs: []
+
+# kubectl get prometheus -n monitoring -o jsonpath='{ .items[*].spec.ruleSelector }'|yq -P
+prometheusruleLabels: {}
+
+# kubectl get prometheus -n monitoring -o jsonpath='{ .items[*].spec.scrapeConfigSelector }'|yq -P
+prometheusscrapeconfigLabels: {}
+
+commonLabels:
+  release: prometheus
