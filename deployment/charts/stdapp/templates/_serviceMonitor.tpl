@@ -9,7 +9,10 @@ metadata:
     app.kubernetes.io/name: {{ printf "%s-metrics" (include "stdapp.name" $ ) | quote }}
     app.kubernetes.io/instance: {{ .Release.Name | quote }}
     {{- with .Values.serviceMonitor.jobName }}
-    app.kubernetes.io/sm-job-name: {{ . | quote }}
+    tsdblabel.tilinin.com/sm-job-name: {{ . | quote }}
+    {{- end }}
+    {{- with .Values.serviceMonitor.targetLabels }}
+    {{   toYaml . | nindent 4 }}
     {{- end }}
 spec:
   type: ClusterIP
@@ -35,14 +38,20 @@ metadata:
   labels: {{ toYaml $labels | nindent 4 }}
 spec:
   {{- with .Values.serviceMonitor.jobName }}
-  jobLabel: app.kubernetes.io/sm-job-label
+  jobLabel: tsdblabel.tilinin.com/sm-job-label
   {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/name: {{ printf "%s-metrics" (include "stdapp.name" $ ) | quote }}
       app.kubernetes.io/instance: {{ .Release.Name | quote }}
   endpoints:
-  - port: metrics
-    path: {{ .Values.serviceMonitor.path | default "/metrics" }}
-    interval: {{ .Values.serviceMonitor.interval | default "30s" }}
+    - port: metrics
+      path: {{ .Values.serviceMonitor.path | default "/metrics" }}
+      interval: {{ .Values.serviceMonitor.interval | default "30s" }}
+  {{- with .Values.serviceMonitor.targetLabels }}
+  targetLabels:
+    {{- range $key, $_ := . }}
+    - {{ $key | quote }}
+    {{- end }}
+  {{- end }}
 {{- end }}

@@ -50,6 +50,9 @@ resources:
 
 serviceMonitor:
   enabled: false
+  targetLabels:
+    suite: textbook
+    component: housekeeper
 
 startupProbe:
   enabled: true

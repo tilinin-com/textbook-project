@@ -786,6 +786,36 @@
           "default": "/metrics",
           "description": "path to the metrics endpoint",
           "required": []
+        },
+        "targetLabels": {
+          "additionalProperties": {
+            "type": [
+              "string",
+              "integer",
+              "boolean",
+              "null"
+            ]
+          },
+          "default": {},
+          "description": "target labels for the service monitor",
+          "properties": {
+            "component": {
+              "default": "stdapp",
+              "title": "component",
+              "type": "string"
+            },
+            "suite": {
+              "default": "textbook",
+              "title": "suite",
+              "type": "string"
+            }
+          },
+          "required": [
+            "suite",
+            "component"
+          ],
+          "title": "targetLabels",
+          "type": "object"
         }
       },
       "required": [],

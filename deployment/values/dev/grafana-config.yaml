@@ -3,3 +3,4 @@ dashboards:
   - filename: nodes.yaml
     spec:
       title: Nodes
+  - filename: textbook-main.yaml

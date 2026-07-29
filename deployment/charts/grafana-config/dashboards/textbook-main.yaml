@@ -1,0 +1,568 @@
+__elements: {}
+__requires:
+  - id: grafana
+    name: Grafana
+    type: grafana
+    version: 12.3.1
+  - id: prometheus
+    name: Prometheus
+    type: datasource
+    version: 1.0.0
+  - id: timeseries
+    name: Time series
+    type: panel
+    version: ""
+annotations:
+  list:
+    - builtIn: 1
+      datasource:
+        type: grafana
+        uid: -- Grafana --
+      enable: true
+      hide: true
+      iconColor: rgba(0, 211, 255, 1)
+      name: Annotations & Alerts
+      type: dashboard
+editable: true
+fiscalYearStartMonth: 0
+graphTooltip: 0
+id: null
+links: []
+panels:
+  - datasource:
+      type: prometheus
+      uid: Prometheus
+    fieldConfig:
+      defaults:
+        color:
+          mode: palette-classic
+        custom:
+          axisBorderShow: false
+          axisCenteredZero: false
+          axisColorMode: text
+          axisLabel: ""
+          axisPlacement: auto
+          barAlignment: 0
+          barWidthFactor: 0.6
+          drawStyle: line
+          fillOpacity: 0
+          gradientMode: none
+          hideFrom:
+            legend: false
+            tooltip: false
+            viz: false
+          insertNulls: false
+          lineInterpolation: linear
+          lineWidth: 1
+          pointSize: 5
+          scaleDistribution:
+            type: linear
+          showPoints: auto
+          showValues: false
+          spanNulls: false
+          stacking:
+            group: A
+            mode: none
+          thresholdsStyle:
+            mode: "off"
+        mappings: []
+        thresholds:
+          mode: absolute
+          steps:
+            - color: green
+              value: 0
+            - color: red
+              value: 80
+      overrides: []
+    gridPos:
+      h: 8
+      w: 12
+      x: 0
+      "y": 0
+    id: 2
+    options:
+      legend:
+        calcs: []
+        displayMode: list
+        placement: bottom
+        showLegend: true
+      tooltip:
+        hideZeros: false
+        mode: single
+        sort: none
+    pluginVersion: 12.3.1
+    targets:
+      - datasource:
+          type: prometheus
+          uid: Prometheus
+        editorMode: code
+        expr: histogram_quantile(0.95, sum by (namespace,le,component,path,method) (rate({__name__=~"^.+_http_request_duration_seconds_bucket$",suite="textbook"}[3m])))
+        legendFormat: '{{namespace}}/{{component}} - {{method}} {{path}}'
+        range: true
+        refId: A
+    title: Latency, s
+    type: timeseries
+  - datasource:
+      type: prometheus
+      uid: Prometheus
+    fieldConfig:
+      defaults:
+        color:
+          mode: palette-classic
+        custom:
+          axisBorderShow: false
+          axisCenteredZero: false
+          axisColorMode: text
+          axisLabel: ""
+          axisPlacement: auto
+          barAlignment: 0
+          barWidthFactor: 0.6
+          drawStyle: line
+          fillOpacity: 0
+          gradientMode: none
+          hideFrom:
+            legend: false
+            tooltip: false
+            viz: false
+          insertNulls: false
+          lineInterpolation: linear
+          lineWidth: 1
+          pointSize: 5
+          scaleDistribution:
+            type: linear
+          showPoints: auto
+          showValues: false
+          spanNulls: false
+          stacking:
+            group: A
+            mode: none
+          thresholdsStyle:
+            mode: "off"
+        mappings: []
+        thresholds:
+          mode: absolute
+          steps:
+            - color: green
+              value: 0
+            - color: red
+              value: 80
+      overrides: []
+    gridPos:
+      h: 8
+      w: 12
+      x: 12
+      "y": 0
+    id: 7
+    options:
+      legend:
+        calcs: []
+        displayMode: list
+        placement: bottom
+        showLegend: true
+      tooltip:
+        hideZeros: false
+        mode: single
+        sort: none
+    pluginVersion: 12.3.1
+    targets:
+      - datasource:
+          type: prometheus
+          uid: Prometheus
+        editorMode: code
+        expr: sum by (namespace) (avg by (namespace, suite, component) (rate(workhorse_computing_seconds_total[3m])))
+        legendFormat: '{{namespace}}'
+        range: true
+        refId: A
+    title: Workhorse utilization
+    type: timeseries
+  - datasource:
+      type: prometheus
+      uid: Prometheus
+    fieldConfig:
+      defaults:
+        color:
+          mode: palette-classic
+        custom:
+          axisBorderShow: false
+          axisCenteredZero: false
+          axisColorMode: text
+          axisLabel: ""
+          axisPlacement: auto
+          barAlignment: 0
+          barWidthFactor: 0.6
+          drawStyle: line
+          fillOpacity: 0
+          gradientMode: none
+          hideFrom:
+            legend: false
+            tooltip: false
+            viz: false
+          insertNulls: false
+          lineInterpolation: linear
+          lineWidth: 1
+          pointSize: 5
+          scaleDistribution:
+            type: linear
+          showPoints: auto
+          showValues: false
+          spanNulls: false
+          stacking:
+            group: A
+            mode: none
+          thresholdsStyle:
+            mode: "off"
+        mappings: []
+        thresholds:
+          mode: absolute
+          steps:
+            - color: green
+              value: 0
+            - color: red
+              value: 80
+      overrides: []
+    gridPos:
+      h: 6
+      w: 12
+      x: 0
+      "y": 8
+    id: 6
+    options:
+      legend:
+        calcs: []
+        displayMode: list
+        placement: bottom
+        showLegend: true
+      tooltip:
+        hideZeros: false
+        mode: single
+        sort: none
+    pluginVersion: 12.3.1
+    targets:
+      - datasource:
+          type: prometheus
+          uid: Prometheus
+        editorMode: code
+        expr: sum by (namespace,component,path,method,status) (rate({__name__=~"^.+_http_requests_total$",suite="textbook",status!~"^(2[0-9][0-9]|400)$"}[3m]))
+        legendFormat: '{{namespace}}/{{component}} - {{status}} {{method}} {{path}}'
+        range: true
+        refId: A
+    title: HTTP Errors per second
+    type: timeseries
+  - datasource:
+      type: prometheus
+      uid: Prometheus
+    fieldConfig:
+      defaults:
+        color:
+          mode: palette-classic
+        custom:
+          axisBorderShow: false
+          axisCenteredZero: false
+          axisColorMode: text
+          axisLabel: ""
+          axisPlacement: auto
+          barAlignment: 0
+          barWidthFactor: 0.6
+          drawStyle: line
+          fillOpacity: 0
+          gradientMode: none
+          hideFrom:
+            legend: false
+            tooltip: false
+            viz: false
+          insertNulls: false
+          lineInterpolation: linear
+          lineWidth: 1
+          pointSize: 5
+          scaleDistribution:
+            type: linear
+          showPoints: auto
+          showValues: false
+          spanNulls: false
+          stacking:
+            group: A
+            mode: none
+          thresholdsStyle:
+            mode: "off"
+        mappings: []
+        thresholds:
+          mode: absolute
+          steps:
+            - color: green
+              value: 0
+            - color: red
+              value: 80
+      overrides: []
+    gridPos:
+      h: 8
+      w: 12
+      x: 12
+      "y": 8
+    id: 4
+    options:
+      legend:
+        calcs: []
+        displayMode: list
+        placement: bottom
+        showLegend: true
+      tooltip:
+        hideZeros: false
+        mode: single
+        sort: none
+    pluginVersion: 12.3.1
+    targets:
+      - datasource:
+          type: prometheus
+          uid: Prometheus
+        editorMode: code
+        expr: sum by (namespace, component) (label_replace(rate(container_cpu_usage_seconds_total{container!="",namespace=~"^(dev|prod)$"}[2m]), "component", "${1}", "pod", "^([a-zA-Z0-9-]+)-[0-9a-f]{7,10}-[a-z0-9]{5}$|^([a-zA-Z0-9-]+)-[0-9]+$"))
+        legendFormat: '{{namespace}}/{{component}}'
+        range: true
+        refId: A
+    title: Component CPU usage, cores
+    type: timeseries
+  - datasource:
+      type: prometheus
+      uid: Prometheus
+    fieldConfig:
+      defaults:
+        color:
+          mode: palette-classic
+        custom:
+          axisBorderShow: false
+          axisCenteredZero: false
+          axisColorMode: text
+          axisLabel: ""
+          axisPlacement: auto
+          barAlignment: 0
+          barWidthFactor: 0.6
+          drawStyle: line
+          fillOpacity: 0
+          gradientMode: none
+          hideFrom:
+            legend: false
+            tooltip: false
+            viz: false
+          insertNulls: false
+          lineInterpolation: linear
+          lineWidth: 1
+          pointSize: 5
+          scaleDistribution:
+            type: linear
+          showPoints: auto
+          showValues: false
+          spanNulls: false
+          stacking:
+            group: A
+            mode: none
+          thresholdsStyle:
+            mode: "off"
+        mappings: []
+        thresholds:
+          mode: absolute
+          steps:
+            - color: green
+              value: 0
+            - color: red
+              value: 80
+      overrides: []
+    gridPos:
+      h: 5
+      w: 12
+      x: 0
+      "y": 14
+    id: 3
+    options:
+      legend:
+        calcs: []
+        displayMode: list
+        placement: bottom
+        showLegend: true
+      tooltip:
+        hideZeros: false
+        mode: single
+        sort: none
+    pluginVersion: 12.3.1
+    targets:
+      - datasource:
+          type: prometheus
+          uid: Prometheus
+        editorMode: code
+        expr: sum by (namespace, error_name,component) (rate((label_replace({suite="textbook",__name__=~"^.+_((db|pgmq)_\\w+)_errors_total"}, "error_name", "${1}", "__name__", "^.+_((db|pgmq)_\\w+)_errors_total"))[3m:20s]))
+        legendFormat: '{{namespace}}/{{component}} - {{error_name}}'
+        range: true
+        refId: A
+    title: DB Errors
+    type: timeseries
+  - datasource:
+      type: prometheus
+      uid: Prometheus
+    fieldConfig:
+      defaults:
+        color:
+          mode: palette-classic
+        custom:
+          axisBorderShow: false
+          axisCenteredZero: false
+          axisColorMode: text
+          axisLabel: ""
+          axisPlacement: auto
+          barAlignment: 0
+          barWidthFactor: 0.6
+          drawStyle: line
+          fillOpacity: 0
+          gradientMode: none
+          hideFrom:
+            legend: false
+            tooltip: false
+            viz: false
+          insertNulls: false
+          lineInterpolation: linear
+          lineStyle:
+            fill: solid
+          lineWidth: 1
+          pointSize: 5
+          scaleDistribution:
+            type: linear
+          showPoints: auto
+          showValues: false
+          spanNulls: false
+          stacking:
+            group: A
+            mode: none
+          thresholdsStyle:
+            mode: "off"
+        mappings: []
+        thresholds:
+          mode: absolute
+          steps:
+            - color: green
+              value: 0
+            - color: red
+              value: 80
+        unit: bytes
+      overrides: []
+    gridPos:
+      h: 8
+      w: 12
+      x: 12
+      "y": 16
+    id: 5
+    options:
+      legend:
+        calcs: []
+        displayMode: list
+        placement: bottom
+        showLegend: true
+      timezone:
+        - browser
+      tooltip:
+        hideZeros: false
+        mode: single
+        sort: none
+    pluginVersion: 12.3.1
+    targets:
+      - datasource:
+          type: prometheus
+          uid: Prometheus
+        editorMode: code
+        expr: |-
+          sum by (namespace,component) (
+          	label_replace(
+          		container_memory_working_set_bytes{container!="",namespace=~"^(dev|prod)$"},
+          		"component", "${1}", "pod", "^([a-zA-Z0-9-]+)-[0-9a-f]{7,10}-[a-z0-9]{5}$|^([a-zA-Z0-9-]+)-[0-9]+$"
+          	)
+          )
+        legendFormat: '{{namespace}}/{{component}}'
+        range: true
+        refId: A
+    title: Component memory usage, bytes
+    type: timeseries
+  - datasource:
+      type: prometheus
+      uid: Prometheus
+    fieldConfig:
+      defaults:
+        color:
+          mode: palette-classic
+        custom:
+          axisBorderShow: false
+          axisCenteredZero: false
+          axisColorMode: text
+          axisLabel: ""
+          axisPlacement: auto
+          barAlignment: 0
+          barWidthFactor: 0.6
+          drawStyle: line
+          fillOpacity: 0
+          gradientMode: none
+          hideFrom:
+            legend: false
+            tooltip: false
+            viz: false
+          insertNulls: false
+          lineInterpolation: linear
+          lineWidth: 1
+          pointSize: 5
+          scaleDistribution:
+            type: linear
+          showPoints: auto
+          showValues: false
+          spanNulls: false
+          stacking:
+            group: A
+            mode: none
+          thresholdsStyle:
+            mode: "off"
+        mappings: []
+        thresholds:
+          mode: absolute
+          steps:
+            - color: green
+              value: 0
+            - color: red
+              value: 80
+      overrides: []
+    gridPos:
+      h: 5
+      w: 12
+      x: 0
+      "y": 19
+    id: 1
+    options:
+      legend:
+        calcs: []
+        displayMode: list
+        placement: bottom
+        showLegend: true
+      tooltip:
+        hideZeros: false
+        mode: single
+        sort: none
+    pluginVersion: 12.3.1
+    targets:
+      - datasource:
+          type: prometheus
+          uid: Prometheus
+        editorMode: code
+        expr: histogram_quantile(0.95, sum by (namespace,le,component) (rate({__name__=~"^.+_db_pool_acquire_duration_seconds_bucket$",suite="textbook"}[3m])))
+        legendFormat: '{{namespace}}/{{component}}'
+        range: true
+        refId: A
+    title: DB Pool Acquisition, s
+    type: timeseries
+preload: false
+refresh: 30s
+schemaVersion: 42
+tags: []
+templating:
+  list: []
+time:
+  from: now-15m
+  to: now
+timepicker: {}
+timezone: browser
+title: Textbook project. Main view.
+uid: gg2888
+version: 3
+weekStart: ""

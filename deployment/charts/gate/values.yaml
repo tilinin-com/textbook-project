@@ -44,6 +44,9 @@ resources: null
 
 serviceMonitor:
   enabled: false
+  targetLabels:
+    suite: textbook
+    component: gate
 
 service:
   enabled: true

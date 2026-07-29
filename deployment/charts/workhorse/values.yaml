@@ -47,6 +47,9 @@ resources: null
 
 serviceMonitor:
   enabled: false
+  targetLabels:
+    suite: textbook
+    component: workhorse
 
 startupProbe:
   enabled: true

@@ -41,7 +41,11 @@ for component in "${@}"; do
 					echo "Changes detected, deploying ${component}.."
 					changed+=("${component}")
 					helm upgrade "${component}" charts/"${component}" \
-						--install --timeout=5m -n "${ns}" -f values/${ns}/all.yaml -f "${release_values}" --debug
+						--install --timeout=5m -n "${ns}" -f values/${ns}/all.yaml -f "${release_values}" \
+						2> >(grep -v \
+							-e 'level=INFO msg="found symbolic link in path. Contents of linked file included and used" path=' \
+							>&2
+							)
 				else
 					echo 'Error: plugin "diff" exited with error' >&2
 					exit "${exit_code}"

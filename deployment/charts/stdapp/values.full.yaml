@@ -489,6 +489,17 @@ serviceMonitor:
   labels:
     release: prometheus
 
+  # @schema
+  # type: object
+  # description: target labels for the service monitor
+  # required: false
+  # default: {}
+  # additionalProperties:
+  #   type: ["string", "integer", "boolean", "null"]
+  # @schema
+  targetLabels:
+    suite: textbook
+    component: stdapp
 
 # @schema
 # description: service settings
