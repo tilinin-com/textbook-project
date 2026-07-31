@@ -1,0 +1,6 @@
+---
+gha-runner-scale-set-controller:
+  resources:
+    limits:
+      cpu: 200m
+      memory: 256Mi

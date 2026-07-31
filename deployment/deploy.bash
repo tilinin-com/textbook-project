@@ -1,14 +1,48 @@
 #!/bin/bash
-set -euo pipefail
+set -eo pipefail
 
 real0="$(realpath -e "${0}")"
 workdir="$(dirname "${real0}")"
 
 cd "${workdir}"
 
+declare -A ns_override=(
+	prometheus monitoring
+	grafana monitoring
+	gha-controller gha-controller
+	gha-runners-construction gha-runners
+	gha-runners-maintenance gha-runners
+)
+
+declare -A chart_override=(
+	gha-runners-construction gha-runners
+	gha-runners-maintenance gha-runners
+)
+
+declare -A secret_files=(
+	values/gha-runners/all.yaml 1
+	values/dev/secrets.yaml 1
+)
+
+ns_default=dev
+dry_run=
+debug=
+while [[ "${#}" -gt 0 ]]; do
+	case "${1}" in
+		-n|--namespace) ns_default="${2}"; shift 2;;
+		-N|--dry-run) dry_run=1; shift 1;;
+		-d|--debug) debug=1; shift 1;;
+		-x|--trace) set -x; shift 1;;
+		*) break ;;
+	esac
+done
+
 [[ "${#}" -gt 0 ]] || set -- \
   prometheus \
   grafana \
+	gha-controller \
+	gha-runners-construction \
+	gha-runners-maintenance \
 	secrets \
 	migrator \
 	housekeeper \
@@ -19,18 +53,20 @@ cd "${workdir}"
 	prometheus-config \
 	grafana-config
 
-ns_default=dev
-declare -A ns_override=(prometheus monitoring grafana monitoring)
-
 declare -a changed=()
 
 for component in "${@}"; do
 	echo "Processing ${component}..."
 	ns="${ns_override[${component}]:-${ns_default}}"
-  release_values=values/"${ns}"/"${component}".yaml
-	[[ "${component}" != "secrets" ]] || release_values="secrets://${release_values}"
-	helm diff --detailed-exitcode upgrade "${component}" charts/"${component}" \
-		--install -n "${ns}" -f "values/${ns}/all.yaml" -f "${release_values}" \
+	chart="charts/${chart_override[${component}]:-${component}}"
+
+	all_values="values/${ns}/all.yaml"
+	[[ -z "${secret_files[${all_values}]}" ]] || all_values="secrets://${all_values}"
+  release_values="values/${ns}/${component}.yaml"
+	[[ -z "${secret_files[${release_values}]}" ]] || release_values="secrets://${release_values}"
+
+	helm diff --detailed-exitcode upgrade "${component}" "${chart}" \
+		--install -n "${ns}" -f "${all_values}" -f "${release_values}" ${debug:+--debug} \
 		2> >(grep -v \
 			-e 'Error: plugin "diff" exited with error' \
 			-e 'Error: identified at least one change, exiting with non-zero exit code (detailed-exitcode parameter enabled)' \
@@ -38,10 +74,10 @@ for component in "${@}"; do
 			) || {
 				exit_code=$?
 				if [[ "${exit_code}" -eq 2 ]]; then
-					echo "Changes detected, deploying ${component}.."
+					echo "Changes detected, deploying ${component} ${dry_run:+(dry-run)}..."
 					changed+=("${component}")
-					helm upgrade "${component}" charts/"${component}" \
-						--install --timeout=5m -n "${ns}" -f values/${ns}/all.yaml -f "${release_values}" \
+					[[ -n "${dry_run}" ]] || helm upgrade "${component}" "${chart}" \
+						--install --timeout=5m -n "${ns}" --create-namespace -f "${all_values}" -f "${release_values}" ${debug:+--debug} \
 						2> >(grep -v \
 							-e 'level=INFO msg="found symbolic link in path. Contents of linked file included and used" path=' \
 							>&2
@@ -54,7 +90,7 @@ for component in "${@}"; do
 done
 
 if [[ "${#changed[@]}" -gt 0 ]]; then
-	IFS=,; echo "Components deployed(${#changed[@]}): ${changed[*]}"
+	IFS=,; echo "Components deployed(${#changed[@]},${dry_run:+dry-run}): ${changed[*]}"
 else
 	echo "No components deployed"
 fi
