@@ -47,5 +47,9 @@ resolves the full graph in one place.
 ```bash
 pip install ruff
 ruff check .
+```
+
+Autoformat, optionally
+```bash
 ruff format .
 ```
