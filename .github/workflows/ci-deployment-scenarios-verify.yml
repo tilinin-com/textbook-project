@@ -1,0 +1,29 @@
+name: CI - Charts - Test All
+
+on:
+  push:
+    paths:
+      - '.github/workflows/ci-deployment-scenarios-verify.yml'
+      - 'deployment/**'
+
+
+jobs:
+  verify-deployment-scenarios:
+    runs-on: ci-gh-arc-base-default
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            deployment/
+
+      - name: Lint
+        working-directory: deployment
+        run: |
+          set -xe
+          ls -la
+          ./lint.bash
+
+      - name: Dry Run
+        working-directory: deployment
+        run: ./dry-run.bash

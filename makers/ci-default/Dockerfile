@@ -19,7 +19,8 @@ RUN \
 	apt-get update ;\
 	apt-get install --no-install-recommends -q -y docker-ce-cli docker-buildx-plugin docker-compose-plugin ;\
 	rm -fr /var/log/apt /var/log/*.log /var/lib/apt /var/lib/dpkg ;\
-	mkdir -vp /var/log/apt /var/lib/apt /var/lib/dpkg
+	mkdir -vp /var/log/apt /var/lib/apt /var/lib/dpkg ;\
+	groupadd docker --gid 123
 
 RUN \
 	set -xe; \
@@ -105,5 +106,19 @@ RUN \
 	chmod 0755 /usr/local/bin/cosign ;\
 	which cosign ;\
 	cosign version
+
+# Inspired by https://github.com/actions/runner/blob/main/images/Dockerfile : BEGIN
+RUN \
+	set -xe; \
+	useradd --uid 1001 --gid 100 --home-dir /home/runner --shell /bin/bash runner ;\
+	usermod -aG sudo runner ;\
+	usermod -aG docker runner ;\
+	echo "%sudo   ALL=(ALL:ALL) NOPASSWD:ALL" > /etc/sudoers ;\
+	echo "Defaults env_keep += \"DEBIAN_FRONTEND\"" >> /etc/sudoers ;\
+	install -vpm 0777 -o 1001 -g 100 -d /home/runner
+
+WORKDIR /home/runner
+USER runner
+# Inspired by https://github.com/actions/runner/blob/main/images/Dockerfile : END
 
 CMD [ "/bin/bash" ]

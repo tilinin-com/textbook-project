@@ -33,4 +33,17 @@ RUN \
 	helm plugin install https://github.com/dadav/helm-schema --verify=false --version 0.23.4 ;\
 	helm plugin list
 
+# Inspired by https://github.com/actions/runner/blob/main/images/Dockerfile : BEGIN
+RUN \
+	set -xe; \
+	useradd --uid 1001 --gid 100 --home-dir /home/runner --shell /bin/bash runner ;\
+	usermod -aG sudo runner ;\
+	echo "%sudo   ALL=(ALL:ALL) NOPASSWD:ALL" > /etc/sudoers ;\
+	echo "Defaults env_keep += \"DEBIAN_FRONTEND\"" >> /etc/sudoers ;\
+	install -vpm 0777 -o 1001 -g 100 -d /home/runner
+
+WORKDIR /home/runner
+USER runner
+# Inspired by https://github.com/actions/runner/blob/main/images/Dockerfile : END
+
 CMD [ "/bin/bash" ]

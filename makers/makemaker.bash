@@ -27,12 +27,14 @@ declare -a errors=()
 for component_name in "${@}"; do
 	component_dir="${appdir}/${component_name}"
 	[[ -d "${component_dir}" ]] || { errors+=("Component '${component_name}' not found"); continue; }
+
+	cd "${component_dir}"
 	if [[ -z "${version}" ]]; then
-		[[ -e "${component_dir}/version.txt" ]] || {
+		[[ -e version.txt ]] || {
 			errors+=("Component '${component_name}' has no version.txt file")
 			continue
 		}
-		component_version="$(cat "${component_dir}/version.txt" | tr -d ' \t\r\n')"
+		component_version="$(cat version.txt | tr -d ' \t\r\n')"
 		[[ -n "${component_version}" ]] || {
 			errors+=("Component '${component_name}' has an empty version.txt file")
 			continue
@@ -45,5 +47,9 @@ for component_name in "${@}"; do
 	cd "${component_dir}"
 	component_version="${version:-$(cat version.txt | tr -d ' \t\r\n')}"
 
-	docker buildx bake --var "tag=${component_version}" --var "push=${push}"
+	if [[ -e bake.bash ]]; then
+		VERSION="${component_version}" PUSH="${push}" ./bake.bash
+	else
+		docker buildx bake --var "tag=${component_version}" --var "push=${push}"
+	fi
 done
