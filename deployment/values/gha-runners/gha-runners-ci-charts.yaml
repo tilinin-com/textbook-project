@@ -1,8 +1,8 @@
 ---
 gha-runner-scale-set:
-  maxRunners: 1
+  maxRunners: 3
   minRunners: 0
-  runnerScaleSetName: maintenance
+  runnerScaleSetName: ci-charts
   template:
     spec:
       containers:

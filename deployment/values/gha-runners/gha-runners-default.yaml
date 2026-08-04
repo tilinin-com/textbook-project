@@ -2,7 +2,7 @@
 gha-runner-scale-set:
   maxRunners: 5
   minRunners: 0
-  runnerScaleSetName: construction
+  runnerScaleSetName: default
   template:
     spec:
       containers:

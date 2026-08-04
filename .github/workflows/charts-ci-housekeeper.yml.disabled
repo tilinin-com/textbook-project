@@ -1,0 +1,18 @@
+name: Charts - CI - Housekeeper
+
+on:
+  push:
+    paths:
+      - '.github/workflows/charts-ci-housekeeper.yml'
+      - 'deployment/charts/housekeeper/**'
+      - 'deployment/charts/stdapp/**'
+
+jobs:
+  say-hi:
+    runs-on: construction
+    steps:
+      - name: Output Hi
+        run: |
+          echo "hi ${{ github.actor }}"
+          env |sort
+          exit 0
