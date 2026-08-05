@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-#set -x
+# set -x
 function path_below_dir() {
 	local path="${1:-"${FILE_PATH}"}"
 	local base_dir="${2:-"${WORKSPACE_FOLDER}"}"
@@ -21,7 +21,7 @@ function helm_chart_path() {
 		! [[ -f "${path}/Chart.yaml" ]] || break
 		path="$(dirname "${path}")"
 	done
-	echo "${path}"
+	! [[ -f "${path}/Chart.yaml" ]] || echo "${path}"
 }
 
 path_below_dir || {
@@ -37,7 +37,7 @@ deployment_dir="${workspace_root_dir}/deployment"
 if [[ "${fp}" == "${workspace_root_dir}/ruff.toml" ]]; then
 	cd "${workspace_root_dir}"
 	venv/bin/ruff check .
-elif is_helm_chart_component "${fp}" "${deployment_dir}"; then
+elif is_helm_chart_component "${fp}" "${deployment_dir}/charts"; then
 	chart_name="$(basename "$(helm_chart_path)")"
 	cd "${deployment_dir}"
 	cmd=(helm template "${chart_name}" "charts/${chart_name}" -f values/dev/all.yaml --dry-run=client --debug -n dev)
