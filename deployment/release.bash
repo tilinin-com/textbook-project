@@ -45,7 +45,7 @@ function show_usage() {
 
 	Examples:
 		${0} -r docker.h.tilinin.com:5000
-		${0} -r docker.p.tilinin.com:8888 -i -b test
+		${0} -r 127.0.0.1:8888 -i -b test
 	EOF
 }
 
@@ -55,7 +55,7 @@ real0="$(realpath -e "${0}")"
 appdir="$(dirname "${real0}")"
 # workdir="$(pwd)"
 
-GLOBAL_REGISTRY="docker.h.tilinin.com:5000"
+GLOBAL_REGISTRY="registry.p.tilinin.com:8888"
 GLOBAL_INSECURE=false
 GLOBAL_CHARTS_REPO_BASE="textbook-charts"
 GLOBAL_QUIET=true
@@ -94,6 +94,7 @@ else
 	mapfile -d '' chart_dirs < <(find . -maxdepth 1 -mindepth 1 -type d -printf '%P\0')
 fi
 
+echo; echo; echo "Chart directories inspection:";
 for chart_dir in "${chart_dirs[@]}"; do
 	chart_absolute_path="${appdir}/charts/${chart_dir}"
 	if ${GLOBAL_QUIET}; then
@@ -153,12 +154,12 @@ done
 
 echo; echo; echo "Charts remain as is : ${#as_is[*]}"
 for chart_dir in "${!as_is[@]}"; do
-	printf '  %-20s : %s\n' "${chart_dir}" "${as_is["${chart_dir}"]}"
+	printf '%-20s : %s\n' "${chart_dir}" "${as_is["${chart_dir}"]}"
 done
 
 echo; echo; echo "Charts to publish : ${#to_publish[*]}"
 for chart_dir in "${!to_publish[@]}"; do
-	printf '  %-20s : %s\n' "${chart_dir}" "${to_publish["${chart_dir}"]}"
+	printf '%-20s : %s\n' "${chart_dir}" "${to_publish["${chart_dir}"]}"
 done
 
 if [[ "${#errors[@]}" -gt 0 ]]; then
@@ -169,6 +170,7 @@ if [[ "${#errors[@]}" -gt 0 ]]; then
 	exit 1
 fi
 
+echo
 if ${GLOBAL_DRY_RUN}; then
 	${GLOBAL_QUIET} || echo "Dry run: will not publish"
 	exit 0
