@@ -2,81 +2,116 @@ I need you to ask me what i might be missing regarding settled versioning approa
 
 what i am finally at:
 
-# General approach
-* we use `semver` approach, with corrections which allow to turn it into image tag without conversions. so 1.2.3-designator12 is the fullest possible version string. 2.3.4 (three numbers, two dots) - is the default and desirable view.
-* same versioning approach applies to both - docker images and helm charts
-* we do not include anything else into version string. No git hashes, no other hashes. Versions will not be used for storing anything else except unique assigned component evolution descriptor.
-* we preserve current state (like what is the latest revision assigned to service1 with major.minor == 1.2) via docker images, pushed into repository dedicated to versions exclusively. By leveraging very same mechanism as for stoging artifacts themselves we avoid maintaining database or intricate git refs.
-* exclusive CI access to version images to be implemented via authentication and ACL features of registry.
-* we use custom attestation called "https://tilinin.com/provenance" with minimal set of SCM parameters to track "image - source code connection". This is to be added via `cosign attest`.
+# Abstract
+This document describes versions assignment approach used in project.
 
-# Release/hotfix branching
-Here we establish following branch conventions:
-* hotfix/<artifact_type>/<artifact_name>/<semantic_version>/branch-name
-* release/<artifact_type>/<artifact_name>/<semantic_version>/branch-name
+Aims of this approach are:
+* Provide clean versions familiar to all without extra intrications.
+* Allow best observable combination of human effort and CI/CD powers.
+* Match requirements and limitations of underlying software (such as helm or OCI image tag constraints).
+* Provide sufficient room for versions branching when implementing hotfixes or long maintenance releases.
+* Provide automated version increments via CI, while keeping procedure unbound from CI job counters, thus allowing batch releases via single job if needed.
+* Keep git monorepository (which is the case) free of endless long tags holding not just versions but artifact types and names as well, while still preserving "artifact version => git commit" traceability.
 
-Example: hotfix/service/workhorse/2.6.55/text-field-processing
+
+# Summary
+* Same versioning approach applies to all artifacts produced - both application images and helm charts.
+* We use custom versioning approach, intensionally compatible with both OCI image tags AND `semver`.
+* When confused - versions precedence can be evaluated via [semver](https://semver.org). Note that in semver `1.2.3-1 < 1.2.3`, but `sort -V` says `1.2.3-1 > 1.2.3`. We mean former so be aware of this difference.
+* 1.2.3-designator12 is the fullest possible version string. 2.3.4 (three numbers, two dots) - is the default and desirable view.
+* Other forms of version string are not acceptable. No git hashes, no other hashes, only characters specified by "semver", except plus "+". Versions will not be used for storing anything else except unique assigned component evolution descriptor.
+* We preserve current state (like what is the latest minor version assigned to service1 with major == X) via OCI images, pushed into repository dedicated to versions exclusively. By leveraging very same mechanism as for storing artifacts themselves we avoid maintaining database or intricate git refs.
+* Custom attestation called "https://tilinin.com/provenance" is used. It should contain minimal set of SCM parameters to track "image - source code connection". This is to be added via `cosign attest`. This may evolve to full-blown provenance attestation later.
+* If any of operations described here induce developers inconvenience or otherwise harm productive software logistics - these situations will be individually examined and systematically fixed. Changes will be reflected in this document.
+
+
+# Security
+* Exclusive CI access to version images to be implemented via authentication and ACL features of the registry distribution.
+* OCI image tags overwrite policy depends on repository:
+  - textbook-project/ - **forbidden**.
+  - textbook-charts/  - **forbidden**.
+  - versions/         - allowed for CI account only.
+  - dev/              - allowed for all (risk of potential overwrites - accepted).
+  - other             - out of scope of this document.
+
+
+# Branch naming conventions
+## Main branch
+Main branch will be `master`.
+
+## Feature branches
+No special requirements apply, it is desirable, however, to include information that points to ticket if one exists.
+
+## Release/hotfix branching
+The only option is `release/<artifact_type>/<artifact_name>/<semantic_version>/branch-name`. Note that `hotfix/xxxx` definition is intensionally omitted, we treat even single patch as release maintenance.
+
+Examples:
+* release/service/workhorse/2.6/text-field-processing
+* release/chart/workhorse/0.1/add-extra-value
+
 
 # Version parts
-* Predefined places in repository contain current **major.minor** version prefixes for each component. Human developers responsible for keeping these files up to date. Depending on artifact type files are:
+* Predefined places in repository contain current **major** version prefixes for each component. Human developers responsible for keeping these files up to date. Depending on artifact type files are:
   - For microservices: `services/<service_name>/version.txt`, e.g. `services/workhorse/version.txt`.
-  - For helm charts: `deployment/charts/<chart_name>Chart.yaml`.
-* Third number (revision) to be generated by CI workflows, thus producing **major.minor.revision**.
+  - For helm charts: `deployment/charts/<chart_name>/Chart.yaml`.
+* Second and third numbers (minor and patch) to be generated by CI workflows, thus producing **major.minor.patch**.
 
-# Worflows
+
+# Workflows
+Since GitHub-actions is the CI of choice - all of the following statements to be interpreted in this context. Vendor-specific statements applied.
 * Each microservice and chart gets its own workflow under `.github/workflows` leveraging on->push->paths. Thus filtering a need for engaging.
 * Workflow can be triggered by following events: push, workflow_dispatch, workflow_call.
 * Workflow is parameterized and by default only runs unit tests and/or lint.
-* If parameter "inputs->release" is set to true - then we assign version and do build/push/sign after all tests. Thus "push" only runs unit/lint.
+* If parameter "inputs->release" is set to true - then we assign version and do build/push/sign after all tests. Thus "push" repository event only runs unit/lint.
 * Version assignment is to be wrapped into job with `concurrency -> group: versioning_and_unique_artifact_name` thus providing one version assignment at a time.
 * Individual workflow can be used for:
   - automatic tests (push event)
   - automatic tests + enforcing version push (manually by developer)
-  - embedding into other workflows which implement batch releases.
-* Workflow must implement (or reuse) determining branch name, so that even if we build on refs/pull/456/merge - we still know source branch name to determine version assignment strategy.
+  - embedding into other workflows which implement batch releases, driven by human decision.
+* Workflow must implement (or reuse) determining branch name, so that even if we build on refs/pull/456/merge - we still know source branch name to determine version assignment strategy (important for release/xx branches, see below).
 
 
 # Version assignment
 ## Main and feature branches
-* read version prefix file (e.g. `services/workhorse/version.txt`) and get version from there (e.g. `2.6`)
-* look if image `versions/services/workhorse:2.6` exists (via curl).
-  - If no - assume next revision to be 0.
+* Read version prefix file (e.g. `services/workhorse/version.txt`) and get version from there (e.g. `2`)
+* Look if image `versions/services/workhorse:2` exists (via curl).
+  - If no - assume next minor to be 0.
   - If yes - do:
 
-        docker pull versions/services/workhorse:2.6
-        docker run --rm versions/services/workhorse:2.6
-    and the output shows previous revision `{"revision": 54}`, which we increment by 1 (getting 55).
-* we store this value in "self-extracting" form:
+        docker pull versions/services/workhorse:2
+        docker run --rm versions/services/workhorse:2
+    and the output shows previous minor `{"minor": 54}`, which we increment by 1 (getting 55).
+* Store this value in "self-extracting" form:
 
-        echo -e 'FROM busybox:1.2.3\nCMD ["/bin/echo", "{\"revision\": 55}"]' |
-          docker build --rm -t versions/services/workhorse:2.6 -f - .
-        docker push versions/services/workhorse:2.6
-        docker rmi versions/services/workhorse:2.6
-* new version composed as "content of version.txt" + "." + "content produced by running versions image if exists" (e.g. 2.6.55)
-* at this point version assumed assigned and we are ready to build `services/workhorse:2.6.55`.
+        echo -e 'FROM busybox:1.2.3\nCMD ["/bin/echo", "{\"minor\": 55}"]' |
+          docker build --rm -t versions/services/workhorse:2 -f - .
+        docker push versions/services/workhorse:2
+        docker rmi versions/services/workhorse:2
 
-## Release and hotfix branches
-* read name of the branch (e.g. `hotfix/service/workhorse/2.6.55/txt-field-processing`) and get version prefix from there (like `echo $branch|cut -f4 -d/` produces `2.6.55`).
-* look if image `versions/services/workhorse:2.6.55` exists (via curl).
-  - If yes - do:
-
-        docker pull versions/services/workhorse:2.6.55
-        docker run --rm versions/services/workhorse:2.6.55
-    and the output shows previous revision `{"revision": 3}`, which we increment by 1 (getting 4).
-  - If no - assume next revision to be 1. (lets assume this is exactly what happened).
-* we store this value in "self-extracting" form:
-
-        echo -e 'FROM busybox\nCMD ["/bin/echo", "{\"revision\": 1}"]' |
-          docker build --rm -t versions/services/workhorse:2.6.55 -f - .
-        docker push versions/services/workhorse:2.6.55
-        docker rmi versions/services/workhorse:2.6.55
-  
   NOTE: docker commands are conceptual and show the essence of the operation. The usage of `crane` with its append/flatten/mutate features is still under consideration.
 
-* new version composed as "field 4 of branch name" + "-" + "content produced by running versions image if exists" (e.g. 2.6.55-1)
-* at this point version assumed assigned and we are ready to build `services/workhorse:2.6.55-1`.
+* New version composed as "content of version.txt" + "." + "content produced by running versions image if exists" +  zero "0" (e.g. 2.55.0)
+* At this point version assumed assigned and we are ready to build `services/workhorse:2.55.0`.
 
-NOTE: hyphen "-" is used here to match helm chart version requirements (`helm lint` doesn't accept x.x.x.x, but accepts x.x.x-x).
+## Release branches
+* Read name of the branch (e.g. `release/service/workhorse/2.55.0/txt-field-processing`) and get version prefix from there (like `echo $branch|cut -f4 -d/` produces `2.55.0`).
+* Trim patch component thus receiving `2.55`.
+* Look if image `versions/services/workhorse:2.55` exists (via curl).
+  - If yes - do:
+
+        docker pull versions/services/workhorse:2.55
+        docker run --rm versions/services/workhorse:2.55
+    and the output shows previous patch `{"patch": 3}`, which we increment by 1 (getting 4).
+  - If no - assume next patch to be 1 (for this example - lets assume this is exactly what happened).
+* Store this value in "self-extracting" form:
+
+        echo -e 'FROM busybox:1.2.3\nCMD ["/bin/echo", "{\"patch\": 1}"]' |
+          docker build --rm -t versions/services/workhorse:2.55 -f - .
+        docker push versions/services/workhorse:2.55
+        docker rmi versions/services/workhorse:2.55
+  
+* New version composed as "major.minor extracted from field 4 of branch name"  + "." + "content produced by running versions image if exists" (e.g. 2.55.1)
+* At this point version assumed assigned and we are ready to build `services/workhorse:2.55.1`.
 
 
 # Promotion
@@ -85,18 +120,12 @@ Three infrastructures (environments) defined to start with: dev, qa, production
 ## DEV
 Infrastructure driven by helm deployments via CLI, accepts all images (including manually build without signatures) and arbitrary values. This is a developers sandbox, place for experiments, smoke tests, peer reviews.
 
-Developers can ignore versioning here.
+Developers can ignore versioning here, images from 'dev/' repository are acceptable.
 
 ## QA
-This is "test / staging" area. Here and beyound we only accept signed images with custom provenance attestation and deployments via git/argocd appsets (which induces signed OCI packaged charts). All "builds" and "deployments" are completely traceable and reproducible.
+This is "test / staging" area. Here and beyound we only accept signed images with provenance attestation (as specified above) and deployments via git/argocd appsets (which induces signed OCI packaged charts). All "builds" and "deployments" are completely traceable and reproducible.
 
-Here we accept ONLY artifacts versioned in a way described above.
+Checking for CI signature here enforces ONLY artifacts versioned in a way described above, while GitOps approach enforces promotion history records.
 
 ## PRODUCTION
 All same properties as QA, but exposed to end-users.
-
-# NOTE
-* default lowest number is 0 for main/feature branches and 1 for hotfix/feature. This is because of nature of them. If we on hotfix branch x/x/x/2.6.55/xx - this means service version 2.6.55 already exists (and needs fixing). In this case producing build 2.6.55-0 is generally discouraging. But on main/feature branch when bumping new milestone, like 2.7 - producing 2.7.0 is completely fine.
-* Situations when we may need versions like 1.2.3-1-2 (hotfix for hotfix) are out of scope of this document and to be resolved manually on every occasion.
-
-This approach leverages best of human effort and CI/CD powers.
