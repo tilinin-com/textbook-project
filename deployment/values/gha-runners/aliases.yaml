@@ -1,0 +1,4 @@
+---
+aliases:
+  apt: apt-cacher-ng.aux.svc.cluster.local
+  pypi: devpi.aux.svc.cluster.local

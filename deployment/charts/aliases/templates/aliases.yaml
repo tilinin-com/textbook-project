@@ -1,0 +1,14 @@
+{{ range $name, $value := .Values.aliases }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $.Release.Namespace | quote }}
+  labels:
+    app.kubernetes.io/name: {{ $name | quote }}
+    app.kubernetes.io/instance: {{ $.Release.Name | quote }}
+spec:
+  type: ExternalName
+  externalName: {{ $value | quote }}
+{{ end }}

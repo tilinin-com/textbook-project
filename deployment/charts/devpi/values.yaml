@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=values.schema.json
+---
+deployment:
+  enabled: true
+  replicas: 1
+
+image:
+  registry: registry.p.tilinin.com:8888
+  repository: ptilin/devpi
+  tag: 1
+
+env: {}
+
+ports:
+  - name: http
+    containerPort: &http_listen_port 3141
+
+init: null
+
+resources: null
+
+serviceMonitor: null
+
+service:
+  enabled: true
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+
+ingress:
+  enabled: false
+  hostname: pypi.h.tilinin.com
+  paths:
+    - path: /
+      pathType: Prefix
+
+startupProbe: null
+
+readinessProbe: null
+
+livenessProbe: null

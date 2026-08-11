@@ -4,6 +4,8 @@ A classic, deliberately-iconic microservices playground for infrastructure learn
 
 The authoritative specification for MVP lives in [`docs/mvp/requirements/`](./docs/mvp/requirements/) — start at [`docs/mvp/requirements/requirements.md`](./docs/mvp/requirements/requirements.md).
 
+Post-MVP architecture decision records (ADRs) listed in [`docs/adr/README.md`](./docs/adr/README.md).
+
 ## Services
 
 In mandatory deployment order:
@@ -11,12 +13,7 @@ In mandatory deployment order:
 
 ## Running
 
-All `docker` invocations in this project use the `localhost-tcp` context (see
-`.cursor/skills/docker-context-localhost-tcp`):
-
 ```bash
-export DOCKER_CONTEXT=localhost-tcp
-
 # default single-replica stack; reception UI on http://localhost:8000
 docker compose up --build
 
@@ -36,7 +33,7 @@ what each Dockerfile installs. To regenerate a lockfile after editing a `.in`:
 
 ```bash
 pip install pip-tools
-# from the service directory (so the -r ../project_library/requirements.in include resolves):
+# from the service directory (so the -r ../project_library/requirements.in include doesn't fail):
 cd services/<service>
 pip-compile --output-file=requirements.txt requirements.in
 ```
@@ -50,5 +47,9 @@ resolves the full graph in one place.
 ```bash
 pip install ruff
 ruff check .
+```
+
+Autoformat, optionally
+```bash
 ruff format .
 ```

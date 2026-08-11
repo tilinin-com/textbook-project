@@ -1,0 +1,35 @@
+name: migrator
+
+on:
+  pull_request:
+    paths: &paths
+      - '.github/workflows/ci-service-migrator.yml'
+      - 'services/migrator/**'
+      - 'services/project_library/**'
+  workflow_dispatch:
+  workflow_call:
+  push:
+    paths: *paths
+
+
+jobs:
+  test:
+    container:
+      image: registry.p.tilinin.com:8888/docker-hub/python:3.13-slim-trixie
+      env:
+        PIP_INDEX_URL: http://pypi.h.tilinin.com/root/pypi/+simple
+        PIP_TRUSTED_HOST: pypi.h.tilinin.com
+    runs-on: ci-gh-arc-base-default
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Lint
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -xe
+          pwd -P
+          ls -lR
+          pip install -r requirements_dev.txt
+
+          ruff check services/migrator services/project_library
