@@ -2,10 +2,12 @@
 # @schema.root
 # definitions:
 #   k8s_container_probe:
-#     type: object
 #     oneOf:
-#       - required: ["exec"]
-#       - required: ["httpGet"]
+#       - type: object
+#         required: ["exec"]
+#       - type: object
+#         required: ["httpGet"]
+#       - type: "null"
 #     additionalProperties: false
 #     properties:
 #       enabled:
@@ -113,10 +115,10 @@
 #       - type: string
 #   http_path:
 #     type: string
-#     pattern: "^\\/(?:(?:[a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+(?:\\/(?:[a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+)*)?\\/?$"
+#     pattern: "^\\/(?:(?:[-a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+(?:\\/(?:[-a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+)*)?\\/?$"
 #   http_path_with_query_string:
 #     type: string
-#     pattern: "^\\/(?:(?:[a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+(?:\\/(?:[a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+)*)?\\/?(?:\\?(?:[a-zA-Z0-9_.~%!$&'()*+,;=:@\\/?]|%[0-9a-fA-F]{2})*)?$"
+#     pattern: "^\\/(?:(?:[-a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+(?:\\/(?:[-a-zA-Z0-9_.~%!$&'()*+,;=:@]|%[0-9a-fA-F]{2})+)*)?\\/?(?:\\?(?:[-a-zA-Z0-9_.~%!$&'()*+,;=:@\\/?]|%[0-9a-fA-F]{2})*)?$"
 #   k8sresources_requests:
 #    type: object
 #    minProperties: 1
@@ -432,7 +434,10 @@ deployment:
 
 
 # @schema
-# type: object
+# oneOf:
+#   - type: "null"
+#   - type: object
+#     required: []
 # description: service monitor settings
 # @schema
 serviceMonitor:

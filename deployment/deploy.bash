@@ -13,8 +13,11 @@ function fetch() {
 declare -a playlist=(
 	'{"ns":"monitoring","name":"prometheus","chart":"prometheus"}'
 	'{"ns":"monitoring","name":"grafana","chart":"grafana"}'
+	'{"ns":"aux","name":"apt-cacher-ng","chart":"apt-cacher-ng"}'
+	'{"ns":"aux","name":"devpi","chart":"devpi"}'
 	'{"ns":"gha-controller","name":"gha-controller","chart":"gha-controller"}'
 	'{"ns":"gha-runners","name":"gha-runners-ci-gh-arc-base-default","chart":"gha-runners"}'
+	'{"ns":"gha-runners","name":"aliases","chart":"aliases"}'
 	'{"ns":"gha-runners-ci-cosign","name":"secrets","chart":"secrets"}'
 	'{"ns":"gha-runners-ci-cosign","name":"gha-runners-ci-cosign","chart":"gha-runners"}'
 	'{"ns":"dev","name":"secrets","chart":"secrets"}'

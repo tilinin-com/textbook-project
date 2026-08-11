@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=values.schema.json
+---
+deployment:
+  enabled: true
+  replicas: 1
+
+image:
+  registry: docker.p.tilinin.com:8888
+  repository: konstruktoid/apt-cacher-ng
+  tag: "3.1"
+
+env: {}
+
+ports:
+  - name: http
+    containerPort: &http_listen_port 3142
+
+init: null
+
+resources: null
+
+command:
+  - /usr/sbin/apt-cacher-ng
+  - -c
+  - /etc/apt-cacher-ng
+  - VerboseLog=1
+  - Debug=7
+  - ForeGround=1
+  - 'PassThroughPattern=.*'
+
+serviceMonitor: null
+
+service:
+  enabled: true
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+
+ingress:
+  enabled: false
+  hostname: apt.h.tilinin.com
+  paths:
+    - path: /
+      pathType: Exact
+    - path: /style.css
+      pathType: Exact
+    - path: /favicon.ico
+      pathType: Exact
+    - path: /acng-report.html
+      pathType: Exact
+
+startupProbe:
+  enabled: true
+  httpGet:
+    path: /acng-report.html
+    port: http
+    scheme: HTTP
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 3
+  successThreshold: 1
+  failureThreshold: 2
+
+readinessProbe: null
+
+livenessProbe: null
