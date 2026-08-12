@@ -132,7 +132,7 @@ jobs:
 
           cat <<__ | docker buildx build --builder ci --platform linux/amd64 --push --no-cache -t ${image} -f - .
           FROM registry.p.tilinin.com:8888/ptilin/version-holder:1
-          CMD ["/bin/echo", "{\"counter\":${counter}}"]
+          CMD ["{\"counter\":${counter}}"]
           __
 
           docker builder prune --force --max-used-space 3221225472
