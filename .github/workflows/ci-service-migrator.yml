@@ -6,8 +6,8 @@ on:
       - '.github/workflows/ci-service-migrator.yml'
       - 'services/migrator/**'
       - 'services/project_library/**'
-  # push:
-  #   paths: *paths
+  push:
+    paths: *paths
   workflow_dispatch:
     inputs:
       should_build:
@@ -55,7 +55,7 @@ jobs:
 
   version:
     name: Assign version
-    if: inputs.should_build == true
+    if: inputs.should_build == true || github.event_name == 'push'
     needs:
       - test
     outputs:
@@ -113,7 +113,7 @@ jobs:
             *) echo "REGISTRY_ERROR (HTTP ${http_code} where 200 or 404 expected)" >&2; exit 1 ;;
           esac
 
-          let counter++
+          let ++counter
           
           buildx_ci_driver="$(docker buildx ls --format '{{ json . }}' | jq -r 'select(.Name == "ci")|.Driver' -c | sort -u)"
           [[ "${buildx_ci_driver}" == "docker-container" ]] || {
