@@ -192,7 +192,7 @@ jobs:
       - name: Invoke cosign
         run: |
           set -e
-          cd /cosign_keys
+          cd /cosign-keys
           declare -a errors=()
           for i in ci-0.key ci-0.pub ci-0.password; do
             [[ -s "${i}" ]] || errors+=("File not found: $(pwd)/${i}")
