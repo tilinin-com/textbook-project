@@ -6,8 +6,8 @@ on:
       - '.github/workflows/ci-service-migrator.yml'
       - 'services/migrator/**'
       - 'services/project_library/**'
-  push:
-    paths: *paths
+  # push:
+  #   paths: *paths
   workflow_dispatch:
     inputs:
       should_build:
@@ -108,6 +108,7 @@ jobs:
               docker pull "${image}"
               counter="$(docker run --rm "${image}" | jq -r '.counter')"
               docker image rm "${image}"
+              ;;
             404) counter=0 ;;
             *) echo "REGISTRY_ERROR (HTTP ${http_code} where 200 or 404 expected)" >&2; exit 1 ;;
           esac
