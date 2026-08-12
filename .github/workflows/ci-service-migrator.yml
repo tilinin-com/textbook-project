@@ -6,8 +6,11 @@ on:
       - '.github/workflows/ci-service-migrator.yml'
       - 'services/migrator/**'
       - 'services/project_library/**'
-  # push:
-  #   paths: *paths
+  push:
+    branches:
+      - master
+      - release/**
+    paths: *paths
   workflow_dispatch:
     inputs:
       should_build:
