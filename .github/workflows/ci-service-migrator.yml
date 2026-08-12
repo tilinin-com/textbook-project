@@ -102,8 +102,10 @@ jobs:
           http_code=$(
             curl -LSs --retry 5 --retry-delay 5 --connect-timeout 5 -m 15 --retry-connrefused \
               -o /dev/null -w "%{http_code}" \
-              -H "Accept: application/vnd.oci.image.manifest.v1+json" \
-              -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
+              -H 'Accept: application/vnd.oci.image.index.v1+json' \
+              -H 'Accept: application/vnd.oci.image.manifest.v1+json' \
+              -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json' \
+              -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
               "${url}")
             
           case "${http_code}" in
