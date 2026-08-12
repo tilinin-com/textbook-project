@@ -8,7 +8,7 @@ gha-runner-scale-set:
     spec:
       containers:
         - name: runner
-          image: ghcr.io/actions/actions-runner:2.336.0
+          image: registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:2
           command:
             - /home/runner/run.sh
           volumeMounts:
@@ -111,6 +111,6 @@ sops:
         -----END AGE ENCRYPTED FILE-----
       recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
   encrypted_regex: ^githubConfigSecret$
-  lastmodified: "2026-08-10T15:20:45Z"
-  mac: ENC[AES256_GCM,data:m5l5S/BijK2z7TtjKXEZU7xeNcyJ3KKPGN8Zgcdpbmlnl9oACIu9pk5rjh8VtEMcBO8C812wDjYN4htVUuj+jlpIrtoCCWCYZXJQ4p4QNUDcf2hATe36QA5iRYKyKWL3SUzW/XmIjhCNfQRiR8fmqLtB0OHHs7EX95MjHYteLdg=,iv:g/Dg9AQdfHtsGrwSjBfVQLCb87tGab6DVU3tQLVCquc=,tag:Y3W4nPCGD/mVFps5eNyH5g==,type:str]
+  lastmodified: "2026-08-12T14:13:27Z"
+  mac: ENC[AES256_GCM,data:Qgaly4Ha2hWCzqBnParRHiOEpuJ6oxgXkh36cOjQWtserdFRrl/C2DZWbwxhkIghgkMv+PLOVm+vtC/tc7BYRzO/4hX+HxiwABKNDXxvmPbn/LJ54pH/HCy0da/a0AIbF3lWmIQ2UzAwWFrFHYhAoRFcbCM8ElvT/MKNx3mVgmg=,iv:ByDP3Sqvx4CyiJt+PmVbLkEdm42EBs8/+bZte1axkcg=,tag:lEH0roeYVEWG4Mow617haA==,type:str]
   version: 3.13.1

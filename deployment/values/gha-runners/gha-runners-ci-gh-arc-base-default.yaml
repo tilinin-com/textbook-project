@@ -1,7 +1,7 @@
 ---
 gha-runner-scale-set:
   maxRunners: 5
-  minRunners: 2
+  minRunners: 1
   runnerScaleSetName: ci-gh-arc-base-default
   scaleSetLabels:
     - docker
@@ -13,13 +13,13 @@ gha-runner-scale-set:
     spec:
       initContainers:
       - name: init-dind-externals
-        image: ghcr.io/actions/actions-runner:2.336.0
+        image: registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:2
         command: ["cp", "-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
         volumeMounts:
           - name: dind-externals
             mountPath: /home/runner/tmpDir
       - name: dind
-        image: docker:29.5.3-dind
+        image: registry.p.tilinin.com:8888/docker-hub/docker:29.5.3-dind
         args:
           - dockerd
           - --host=unix:///var/run/docker.sock
@@ -47,7 +47,7 @@ gha-runner-scale-set:
             mountPath: /home/runner/externals
       containers:
         - name: runner
-          image: ptilin/textbook-ci-gh-arc-base-default:1
+          image: registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:2
           command: ["/home/runner/run.sh"]
           env:
             - name: DOCKER_HOST

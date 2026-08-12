@@ -30,6 +30,7 @@ Aims of this approach are:
   - dev/              - allowed for all (risk of potential overwrites - accepted).
   - other             - out of scope of this document.
 
+
 # Applicability
 * Version policies enforcement depending on repository:
   - textbook-project/ - **mandatory**.
