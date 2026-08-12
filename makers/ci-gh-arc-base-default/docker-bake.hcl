@@ -15,7 +15,7 @@ group "default" {
 target "image" {
   context    = "."
   dockerfile = "Dockerfile"
-  tags       = ["ptilin/textbook-ci-gh-arc-base-default:${tag}"]
+  tags       = ["registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:${tag}"]
   platforms  = ["linux/amd64"]
   
   output = [{

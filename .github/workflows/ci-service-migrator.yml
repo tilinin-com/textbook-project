@@ -6,8 +6,8 @@ on:
       - '.github/workflows/ci-service-migrator.yml'
       - 'services/migrator/**'
       - 'services/project_library/**'
-  push:
-    paths: *paths
+  # push:
+  #   paths: *paths
   workflow_dispatch:
     inputs:
       should_build:
@@ -214,4 +214,5 @@ jobs:
           cosign sign --key=env://COSIGN_KEY "${target}"
 
           cosign verify --key=env://COSIGN_PUB "${target}"
-          echo "## New image published: **${target}**" >> $GITHUB_STEP_SUMMARY
+          echo "### New image published: **${{ needs.build.outputs.image }}**" >> $GITHUB_STEP_SUMMARY
+          echo "### Digest: **${digest}**" >> $GITHUB_STEP_SUMMARY
