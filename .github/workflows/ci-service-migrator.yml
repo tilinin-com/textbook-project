@@ -1,11 +1,11 @@
-name: migrator
+name: "Service: migrator"
 
 on:
   pull_request:
     paths: &paths
-      - '.github/workflows/ci-service-migrator.yml'
-      - 'services/migrator/**'
-      - 'services/project_library/**'
+      - .github/workflows/ci-service-migrator.yml
+      - services/migrator/**
+      - services/project_library/**
   push:
     branches:
       - master
