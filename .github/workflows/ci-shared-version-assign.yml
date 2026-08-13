@@ -36,6 +36,7 @@ jobs:
     concurrency:
       group: lock-version-assignment-chart-migrator
       cancel-in-progress: false
+      queue: max
     steps:
       - name: Checkout
         uses: actions/checkout@v7
