@@ -49,6 +49,7 @@ jobs:
 
 
   version:
+    name: Version
     needs:
       - test
     uses: ./.github/workflows/ci-shared-version-assign.yml
@@ -100,6 +101,7 @@ jobs:
 
 
   sign:
+    name: Sign
     needs:
       - build
     uses: ./.github/workflows/ci-shared-oci-image-sign.yml
