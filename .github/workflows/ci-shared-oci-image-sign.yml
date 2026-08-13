@@ -8,7 +8,9 @@ on:
         required: true
         type: string
     outputs:
-      digest: ${{ jobs.sign.outputs.digest }}
+      digest:
+        description: "Digest of the signed image"
+        value: ${{ jobs.sign.outputs.digest }}
 
 
 jobs:

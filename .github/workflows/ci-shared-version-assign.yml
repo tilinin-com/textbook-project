@@ -22,7 +22,9 @@ on:
         default: registry.p.tilinin.com:8888
         type: string
     outputs:
-      version: ${{ jobs.version.outputs.version }}
+      version:
+        description: "Version assigned"
+        value: ${{ jobs.version.outputs.version }}
 
 
 jobs:
