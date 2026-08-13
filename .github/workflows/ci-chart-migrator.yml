@@ -84,7 +84,7 @@ jobs:
             [[ -n "${tmpval}" ]] && echo "${tmpval}" || echo "${3}"
           }
 
-          base="$(cat deployment/charts/migrator/Chart.yaml | yq .version)"
+          base="$(cat deployment/charts/migrator/Chart.yaml | yq .version | cut -d\. -f1)"
           image="registry.p.tilinin.com:8888/versions/charts/migrator:${base}"
           url="$(printf "%s://%s/v2/%s/manifests/%s" \
                         "$(parse protocol "${image}" https)" \
@@ -160,7 +160,7 @@ jobs:
           chart_yaml="${chart_dir}/Chart.yaml"
           chart_name="$(yq .name "${chart_yaml}")"
           chart_version="${{ needs.version.outputs.version }}"
-          chart_version="${chart_version} yq -i '.version = env(chart_version)' "${chart_yaml}"
+          chart_version="${chart_version}" yq -i '.version = env(chart_version)' "${chart_yaml}"
 
           helm package "${chart_dir}"
           chart_package_fn="${chart_name}-${chart_version}.tgz"
