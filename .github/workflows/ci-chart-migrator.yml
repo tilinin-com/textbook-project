@@ -155,7 +155,7 @@ jobs:
           set -xe
 
           chart_dir="$(pwd)/deployment/charts/migrator"
-          helm show "${chart_dir}"
+          helm show chart "${chart_dir}"
 
           chart_yaml="${chart_dir}/Chart.yaml"
           chart_name="$(yq .name "${chart_yaml}")"
