@@ -7,9 +7,9 @@ on:
       - deployment/charts/migrator/**
       - deployment/charts/stdapp/**
   push:
-    branches:
-      - master
-      - release/**
+    # branches:
+    #   - master
+    #   - release/**
     paths: *paths
   workflow_dispatch:
     inputs:
@@ -49,87 +49,13 @@ jobs:
 
 
   version:
-    name: Assign version
-    if: inputs.should_build == true || github.event_name == 'push'
     needs:
       - test
-    outputs:
-      version: ${{ steps.increment-counter.outputs.version }}
-    runs-on: ci-gh-arc-base-default
-    concurrency:
-      group: lock-version-assignment-chart-migrator
-      cancel-in-progress: false
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            deployment/charts/migrator/Chart.yaml
-          fetch-depth: 0
-
-      - name: Increment counter
-        id: increment-counter
-        run: |
-          set -xeo pipefail
-          function parse() {
-            local tmpval
-            case "${1}" in
-              proto|protocol) tmpval=2;;
-              reg|registry) tmpval=3;;
-              repo|repository) tmpval=6;;
-              tag|version) tmpval=8;;
-              *) echo "Unknown key requested: ${1}" >&2; return 1 ;;
-            esac
-            tmpval="$(sed -n -E 's|(([-a-zA-Z]*)://)?([^/]+)(/(([^:]+)(:(.+))?)?)?|\'"${tmpval}"'|p' <<< "${2}")"
-            [[ -n "${tmpval}" ]] && echo "${tmpval}" || echo "${3}"
-          }
-
-          base="$(cat deployment/charts/migrator/Chart.yaml | yq .version | cut -d\. -f1)"
-          image="registry.p.tilinin.com:8888/versions/charts/migrator:${base}"
-          url="$(printf "%s://%s/v2/%s/manifests/%s" \
-                        "$(parse protocol "${image}" https)" \
-                        "$(parse registry "${image}")" \
-                        "$(parse repository "${image}")" \
-                        "${base}")"
-          http_code=$(
-            curl -LSs --retry 5 --retry-delay 5 --connect-timeout 5 -m 15 --retry-connrefused \
-              -o /dev/null -w "%{http_code}" \
-              -H 'Accept: application/vnd.oci.image.index.v1+json' \
-              -H 'Accept: application/vnd.oci.image.manifest.v1+json' \
-              -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json' \
-              -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
-              "${url}")
-            
-          case "${http_code}" in
-            200)
-              docker pull "${image}"
-              counter="$(docker run --rm "${image}" | jq -r '.counter')"
-              docker image rm "${image}"
-              ;;
-            404) counter=0 ;;
-            *) echo "REGISTRY_ERROR (HTTP ${http_code} where 200 or 404 expected)" >&2; exit 1 ;;
-          esac
-
-          let ++counter
-          
-          buildx_ci_driver="$(docker buildx ls --format '{{ json . }}' | jq -r 'select(.Name == "ci")|.Driver' -c | sort -u)"
-          [[ "${buildx_ci_driver}" == "docker-container" ]] || {
-            [[ -z "${buildx_ci_driver}" ]] || docker buildx rm ci
-            docker buildx create \
-              --name ci \
-              --driver docker-container \
-              --platform linux/amd64 \
-              --driver-opt image=registry.p.tilinin.com:8888/docker-hub/moby/buildkit:v0.31.2
-          }
-
-          cat <<__ | docker buildx build --builder ci --platform linux/amd64 --push --no-cache -t ${image} -f - .
-          FROM registry.p.tilinin.com:8888/ptilin/version-holder:1
-          CMD ["{\"counter\":${counter}}"]
-          __
-
-          docker builder prune --force --max-used-space 3221225472
-
-          echo "version=${base}.${counter}.0" >> "${GITHUB_OUTPUT}"
+    uses: ./.github/workflows/ci-shared-version-assign.yml
+    with:
+      version_file: services/migrator/version.txt
+      artifact_type: service
+      artifact_name: migrator
 
 
   build:
@@ -173,36 +99,9 @@ jobs:
           echo "image=${image}" >> "${GITHUB_OUTPUT}"
 
 
-  cosign:
-    name: Sign image
+  sign:
     needs:
       - build
-    runs-on: ci-cosign
-    steps:
-      - name: Invoke cosign
-        run: |
-          set -e
-          cd /cosign-keys
-          declare -a errors=()
-          for i in ci-0.key ci-0.pub ci-0.password; do
-            [[ -s "${i}" ]] || errors+=("File not found: $(pwd)/${i}")
-          done
-          [[ ${#errors[@]} -eq 0 ]] || {
-            echo Errors:
-            for error in "${errors[@]}"; do
-              echo "  - ${error}"
-            done
-            exit 1
-          }
-          export COSIGN_PASSWORD="$(cat ci-0.password)"
-          export COSIGN_KEY="$(cat ci-0.key)"
-          export COSIGN_PUB="$(cat ci-0.pub)"
-
-          set -x
-          digest="$(crane digest "${{ needs.build.outputs.image }}")"
-          target="${{ needs.build.outputs.image }}@${digest}"
-          cosign sign --key=env://COSIGN_KEY "${target}"
-
-          cosign verify --key=env://COSIGN_PUB "${target}"
-          echo "### New image published: **${{ needs.build.outputs.image }}**" >> $GITHUB_STEP_SUMMARY
-          echo "### Digest: **${digest}**" >> $GITHUB_STEP_SUMMARY
+    uses: ./.github/workflows/ci-shared-oci-image-sign.yml
+    with:
+      image: ${{ needs.build.outputs.image }}
