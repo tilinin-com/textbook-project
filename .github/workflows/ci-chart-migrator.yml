@@ -7,9 +7,9 @@ on:
       - deployment/charts/migrator/**
       - deployment/charts/stdapp/**
   push:
-    # branches:
-    #   - master
-    #   - release/**
+    branches:
+      - master
+      - release/**
     paths: *paths
   workflow_dispatch:
     inputs:
@@ -49,6 +49,7 @@ jobs:
 
 
   version:
+    if: inputs.should_build == 'true' || github.event_name == 'push'
     name: Version
     needs:
       - test
