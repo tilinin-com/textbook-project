@@ -1,0 +1,113 @@
+name: "Shared: Version assign"
+
+on:
+  workflow_call:
+    inputs:
+      version_file:
+        # See docs/versioning.md for more details
+        description: Path to the version file containing 'MAJOR.0.0' record
+        required: true
+        type: string
+      artifact_type:
+        description: "Artifact type: 'chart' or 'service'"
+        required: true
+        type: string
+      artifact_name:
+        description: Artifact name (e.g. 'migrator', 'reception', etc)
+        required: true
+        type: string
+      registry:
+        description: OCI registry URL
+        required: false
+        default: registry.p.tilinin.com:8888
+        type: string
+    outputs:
+      version:
+        description: "Version assigned"
+        value: ${{ jobs.version.outputs.version }}
+
+
+jobs:
+  version:
+    name: Assign version
+    outputs:
+      version: ${{ steps.increment-counter.outputs.version }}
+    runs-on: ci-gh-arc-base-default
+    concurrency:
+      group: lock-version-assignment-${{ inputs.artifact_type }}-${{ inputs.artifact_name }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            ${{ inputs.version_file }}
+          fetch-depth: 0
+
+      - name: Increment counter
+        id: increment-counter
+        run: |
+          set -xeo pipefail
+
+          registry="${{ inputs.registry }}"
+          version_file="${{ inputs.version_file }}"
+          artifact_name="${{ inputs.artifact_name }}"
+          artifact_type="${{ inputs.artifact_type }}"
+          case "${artifact_type}" in
+            chart)
+              version_repository="versions/charts/${artifact_name}"
+              base="$(cat "${version_file}" | yq .version | cut -d\. -f1)"
+              ;;
+            service)
+              version_repository="versions/services/${artifact_name}"
+              base="$(cat "${version_file}" | cut -d\. -f1)"
+              ;;
+            *) echo "Invalid artifact type: ${artifact_type}" >&2; exit 1 ;;
+          esac
+          version_image="${registry}/${version_repository}:${base}"
+
+          http_code=$(
+            curl -LSs --retry 5 --retry-delay 5 --connect-timeout 5 -m 15 --retry-connrefused \
+              -o /dev/null -w "%{http_code}" \
+              -H 'Accept: application/vnd.oci.image.index.v1+json' \
+              -H 'Accept: application/vnd.oci.image.manifest.v1+json' \
+              -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json' \
+              -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
+              "https://${registry}/v2/${version_repository}/manifests/${base}"
+          )
+
+          case "${http_code}" in
+            200)
+              [[ -z "$(docker image ls --format '{{ json . }}' |
+                jq -r --arg r "${registry}/${version_repository}" --arg t "${base}" \
+                  'if (.Repository == $r and .Tag == $t) then "1" else empty end')" ]] ||
+                    docker image rm "${version_image}"
+              docker pull "${version_image}"
+              counter="$(docker run --rm "${version_image}" | jq -r '.counter')"
+              docker image rm "${version_image}"
+              ;;
+            404) counter=0 ;;
+            *) echo "REGISTRY_ERROR (HTTP ${http_code} where 200 or 404 expected)" >&2; exit 1 ;;
+          esac
+
+          let ++counter
+          
+          buildx_ci_driver="$(docker buildx ls --format '{{ json . }}' | jq -r 'select(.Name == "ci")|.Driver' -c | sort -u)"
+          [[ "${buildx_ci_driver}" == "docker-container" ]] || {
+            [[ -z "${buildx_ci_driver}" ]] || docker buildx rm ci
+            docker buildx create \
+              --name ci \
+              --driver docker-container \
+              --platform linux/amd64 \
+              --driver-opt image=registry.p.tilinin.com:8888/docker-hub/moby/buildkit:v0.31.2
+          }
+
+          cat <<__ | docker buildx build --builder ci --platform linux/amd64 --push --no-cache -t ${version_image} -f - .
+          FROM registry.p.tilinin.com:8888/ptilin/version-holder:1
+          CMD ["{\"counter\":${counter}}"]
+          __
+
+          docker builder prune --force --max-used-space 3221225472
+
+          echo "version=${base}.${counter}.0" >> "${GITHUB_OUTPUT}"

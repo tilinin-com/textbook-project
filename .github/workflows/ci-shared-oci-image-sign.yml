@@ -1,0 +1,51 @@
+name: "Shared: OCI image sign"
+
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: "OCI image URL to sign"
+        required: true
+        type: string
+    outputs:
+      digest:
+        description: "Digest of the signed image"
+        value: ${{ jobs.sign.outputs.digest }}
+
+
+jobs:
+  sign:
+    name: Sign image
+    runs-on: ci-cosign
+    outputs:
+      digest: ${{ steps.cosign.outputs.digest }}
+    steps:
+      - name: Invoke cosign
+        id: cosign
+        run: |
+          set -e
+          cd /cosign-keys
+          declare -a errors=()
+          for i in ci-0.key ci-0.pub ci-0.password; do
+            [[ -s "${i}" ]] || errors+=("File not found: $(pwd)/${i}")
+          done
+          [[ ${#errors[@]} -eq 0 ]] || {
+            echo Errors:
+            for error in "${errors[@]}"; do
+              echo "  - ${error}"
+            done
+            exit 1
+          }
+          export COSIGN_PASSWORD="$(cat ci-0.password)"
+          export COSIGN_KEY="$(cat ci-0.key)"
+          export COSIGN_PUB="$(cat ci-0.pub)"
+
+          set -x
+          digest="$(crane digest "${{ inputs.image }}")"
+          target="${{ inputs.image }}@${digest}"
+          cosign sign --key=env://COSIGN_KEY "${target}"
+
+          cosign verify --key=env://COSIGN_PUB "${target}"
+          echo "### New image published: **${{ inputs.image }}**" >> $GITHUB_STEP_SUMMARY
+          echo "### Digest: **${digest}**" >> $GITHUB_STEP_SUMMARY
+          echo "digest=${digest}" >> "${GITHUB_OUTPUT}"
