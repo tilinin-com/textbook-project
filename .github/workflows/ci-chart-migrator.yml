@@ -49,7 +49,7 @@ jobs:
 
 
   version:
-    if: inputs.should_build == 'true' || github.event_name == 'push'
+    if: inputs.should_build || github.event_name == 'push'
     name: Version
     needs:
       - test
