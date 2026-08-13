@@ -34,7 +34,7 @@ jobs:
       version: ${{ steps.increment-counter.outputs.version }}
     runs-on: ci-gh-arc-base-default
     concurrency:
-      group: lock-version-assignment-chart-migrator
+      group: lock-version-assignment-${{ inputs.artifact_type }}-${{ inputs.artifact_name }}
       cancel-in-progress: false
       queue: max
     steps:
