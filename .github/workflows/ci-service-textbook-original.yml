@@ -1,4 +1,4 @@
-name: "CI for original textbook service"
+name: "🧩 CI for original textbook service"
 
 on:
   workflow_call:

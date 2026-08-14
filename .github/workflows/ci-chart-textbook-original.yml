@@ -1,4 +1,4 @@
-name: "CI for original textbook chart"
+name: "🧩 CI for original textbook chart"
 
 on:
   workflow_call:

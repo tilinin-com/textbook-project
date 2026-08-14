@@ -1,4 +1,4 @@
-name: "Shared: Version assign"
+name: "🧩 Shared: Version assign"
 
 on:
   workflow_call:
