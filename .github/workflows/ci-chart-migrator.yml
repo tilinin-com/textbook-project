@@ -32,7 +32,7 @@ jobs:
     name: Run CI for original textbook chart
     uses: ./.github/workflows/ci-chart-textbook-original.yml
     with:
-      image_build: ${{ inputs.image_build }}
+      image_build: ${{ inputs.image_build || github.event_name == 'push' }}
       chart_path: deployment/charts/migrator
       artifact_files: |
         deployment/charts/migrator

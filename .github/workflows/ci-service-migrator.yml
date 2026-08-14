@@ -33,7 +33,7 @@ jobs:
     with:
       name: migrator
       version_file: services/migrator/version.txt
-      image_build: ${{ inputs.image_build }}
+      image_build: ${{ inputs.image_build || github.event_name == 'push' }}
       image_dockerfile: services/migrator/Dockerfile
       artifact_files: |
         services/migrator
