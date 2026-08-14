@@ -7,9 +7,9 @@ on:
       - deployment/charts/migrator/**
       - deployment/charts/stdapp/**
   push:
-    # branches:
-    #   - master
-    #   - release/**
+    branches:
+      - master
+      - release/**
     paths: *paths
   workflow_dispatch:
     inputs:
