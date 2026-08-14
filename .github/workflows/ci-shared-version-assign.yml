@@ -43,6 +43,7 @@ jobs:
         with:
           sparse-checkout: |
             ${{ inputs.version_file }}
+            .github/actions
           fetch-depth: 0
 
       - name: Buildx builder

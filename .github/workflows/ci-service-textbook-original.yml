@@ -59,6 +59,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          sparse-checkout: |
+            ${{ inputs.artifact_files }}
+            requirements_dev.txt
           fetch-depth: 0
 
       - name: Lint
@@ -92,7 +95,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          sparse-checkout: ${{ inputs.artifact_files }}
+          sparse-checkout: |
+            ${{ inputs.artifact_files }}
+            .github/actions
           fetch-depth: 0
 
       - name: Buildx builder
