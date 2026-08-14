@@ -56,7 +56,7 @@ runs:
 
         [[ -z "${current_info}" ]] || {
           [[ "$(echo "${current_info}" | jq -r '.Driver')" == "${driver}" ]] &&
-          [[ -z "$(echo "${current_info}" | jq -r --arg v "${version}" '.Nodes[]?|select(.Status == "running" and .Version != $v)') ]] || {
+          [[ -z "$(echo "${current_info}" | jq -r --arg v "${version}" '.Nodes[]?|select(.Status == "running" and .Version != $v)')" ]] || {
             docker buildx rm "${name}"
             current_info=""
           }
