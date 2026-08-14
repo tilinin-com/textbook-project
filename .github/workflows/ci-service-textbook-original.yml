@@ -1,0 +1,143 @@
+name: "🧩 CI for original textbook service"
+
+on:
+  workflow_call:
+    inputs:
+      image_build:
+        description: "Build the artifact image?"
+        required: false
+        default: false
+        type: boolean
+      image_dockerfile:
+        description: "Dockerfile to use for building the artifact image"
+        required: true
+        default: Dockerfile
+        type: string
+      image_context:
+        description: "Context directory for building the artifact image"
+        required: false
+        default: .
+        type: string
+      image_chdir:
+        description: "Change directory before building the artifact image"
+        required: false
+        default: .
+        type: string
+      test_runner_image:
+        description: "Image to use for testing"
+        required: false
+        default: registry.p.tilinin.com:8888/docker-hub/python:3.13-slim-trixie
+        type: string
+      test_run:
+        description: "Run tests?"
+        required: false
+        default: true
+        type: boolean
+      artifact_files:
+        description: "Files that make up the artifact"
+        required: true
+        type: string
+      version_file:
+        description: "Path to the version file containing 'MAJOR.0.0' record"
+        required: true
+        type: string
+      name:
+        description: Artifact name (e.g. 'migrator', 'reception', etc)
+        required: true
+        type: string
+      registry:
+        description: "Registry to use for versioning and final image"
+        required: false
+        default: registry.p.tilinin.com:8888
+        type: string
+
+jobs:
+  test:
+    if: inputs.test_run
+    name: Test code
+    container:
+      image: ${{ inputs.test_runner_image }}
+      env:
+        PIP_INDEX_URL: http://pypi.h.tilinin.com/root/pypi/+simple
+        PIP_TRUSTED_HOST: pypi.h.tilinin.com
+    runs-on: ci-gh-arc-base-default
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            ${{ inputs.artifact_files }}
+            requirements_dev.txt
+          fetch-depth: 0
+
+      - name: Lint
+        shell: bash
+        run: |
+          set -xe
+          readarray -t files <<< "${{ inputs.artifact_files }}"
+          pip install -r requirements_dev.txt
+          ruff check "${files[@]}"
+
+
+  version:
+    if: inputs.image_build
+    name: Version
+    needs:
+      - test
+    uses: ./.github/workflows/ci-shared-version-assign.yml
+    with:
+      version_file: ${{ inputs.version_file }}
+      artifact_type: service
+      artifact_name: ${{ inputs.name }}
+      registry: ${{ inputs.registry }}
+
+  build:
+    name: Build image
+    needs:
+      - version
+    outputs:
+      image: ${{ steps.build.outputs.image }}
+    runs-on: ci-gh-arc-base-default
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            ${{ inputs.artifact_files }}
+            .github/actions
+          fetch-depth: 0
+
+      - name: Buildx builder
+        uses: ./.github/actions/textbook-buildx-builder
+        with:
+          driver: docker-container
+
+      - name: Build
+        id: build
+        run: |
+          set -xe
+
+          cd "${{ inputs.image_chdir }}"
+          image="${{ inputs.registry }}/textbook-project/${{ inputs.name }}:${{ needs.version.outputs.version }}"
+
+          docker buildx build \
+            --platform linux/amd64 \
+            --annotation "branch=${GITHUB_REF_NAME}" \
+            --annotation "commit=${GITHUB_SHA}" \
+            --annotation "repository=${GITHUB_REPOSITORY}" \
+            -t "${image}" \
+            -f "${{ inputs.image_dockerfile }}" \
+            --no-cache \
+            --push \
+            "${{ inputs.image_context }}"
+
+          echo "image=${image}" >> "${GITHUB_OUTPUT}"
+
+
+  sign:
+    name: Sign
+    needs:
+      - build
+    uses: ./.github/workflows/ci-shared-oci-image-sign.yml
+    with:
+      image: ${{ needs.build.outputs.image }}

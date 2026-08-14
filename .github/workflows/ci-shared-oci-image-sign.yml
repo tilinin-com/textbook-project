@@ -1,4 +1,4 @@
-name: "Shared: OCI image sign"
+name: "🧩 Shared: OCI image sign"
 
 on:
   workflow_call:

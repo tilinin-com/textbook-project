@@ -13,14 +13,14 @@ on:
     paths: *paths
   workflow_dispatch:
     inputs:
-      should_build:
+      image_build:
         description: "Build the image?"
         required: false
         default: false
         type: boolean
   workflow_call:
     inputs:
-      should_build:
+      image_build:
         description: "Build the image?"
         required: false
         default: false
@@ -28,83 +28,13 @@ on:
 
 
 jobs:
-  test:
-    name: Test code
-    runs-on: ci-gh-arc-base-default
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            deployment/charts/migrator
-            deployment/charts/stdapp
-          fetch-depth: 0
-
-      - name: Lint
-        working-directory: ${{ github.workspace }}
-        run: |
-          set -xe
-          cd deployment/charts/migrator
-          helm lint .
-
-
-  version:
-    if: inputs.should_build || github.event_name == 'push'
-    name: Version
-    needs:
-      - test
-    uses: ./.github/workflows/ci-shared-version-assign.yml
+  do-ci:
+    name: Run CI for original textbook chart
+    uses: ./.github/workflows/ci-chart-textbook-original.yml
     with:
-      version_file: services/migrator/version.txt
-      artifact_type: service
-      artifact_name: migrator
-
-
-  build:
-    name: Build image
-    needs:
-      - version
-    outputs:
-      image: ${{ steps.build.outputs.image }}
-    runs-on: ci-gh-arc-base-default
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            deployment/charts/migrator
-            deployment/charts/stdapp
-          fetch-depth: 0
-
-      - name: Build
-        id: build
-        working-directory: ${{ github.workspace }}
-        run: |
-          set -xe
-
-          chart_dir="$(pwd)/deployment/charts/migrator"
-          helm show chart "${chart_dir}"
-
-          chart_yaml="${chart_dir}/Chart.yaml"
-          chart_name="$(yq .name "${chart_yaml}")"
-          chart_version="${{ needs.version.outputs.version }}"
-          chart_version="${chart_version}" yq -i '.version = env(chart_version)' "${chart_yaml}"
-
-          helm package "${chart_dir}"
-          chart_package_fn="${chart_name}-${chart_version}.tgz"
-
-          helm push "${chart_package_fn}" oci://registry.p.tilinin.com:8888/textbook-charts
-          rm -fr "${chart_package_fn}"
-
-          image="registry.p.tilinin.com:8888/textbook-charts/${chart_name}:${chart_version}"
-
-          echo "image=${image}" >> "${GITHUB_OUTPUT}"
-
-
-  sign:
-    name: Sign
-    needs:
-      - build
-    uses: ./.github/workflows/ci-shared-oci-image-sign.yml
-    with:
-      image: ${{ needs.build.outputs.image }}
+      image_build: ${{ inputs.image_build || github.event_name == 'push' }}
+      chart_path: deployment/charts/migrator
+      artifact_files: |
+        deployment/charts/migrator
+        deployment/charts/stdapp
+      name: migrator

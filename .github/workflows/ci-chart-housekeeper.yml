@@ -1,0 +1,40 @@
+name: "Chart: housekeeper"
+
+on:
+  pull_request:
+    paths: &paths
+      - .github/workflows/ci-chart-housekeeper.yml
+      - deployment/charts/housekeeper/**
+      - deployment/charts/stdapp/**
+  push:
+    branches:
+      - master
+      - release/**
+    paths: *paths
+  workflow_dispatch:
+    inputs:
+      image_build:
+        description: "Build the image?"
+        required: false
+        default: false
+        type: boolean
+  workflow_call:
+    inputs:
+      image_build:
+        description: "Build the image?"
+        required: false
+        default: false
+        type: boolean
+
+
+jobs:
+  do-ci:
+    name: Run CI for original textbook chart
+    uses: ./.github/workflows/ci-chart-textbook-original.yml
+    with:
+      image_build: ${{ inputs.image_build || github.event_name == 'push' }}
+      chart_path: deployment/charts/housekeeper
+      artifact_files: |
+        deployment/charts/housekeeper
+        deployment/charts/stdapp
+      name: housekeeper

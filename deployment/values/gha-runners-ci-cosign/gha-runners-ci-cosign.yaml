@@ -1,6 +1,6 @@
 gha-runner-scale-set:
   maxRunners: 1
-  minRunners: 1
+  minRunners: 0
   runnerScaleSetName: ci-cosign
   scaleSetLabels:
     - cosign
@@ -111,6 +111,6 @@ sops:
         -----END AGE ENCRYPTED FILE-----
       recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
   encrypted_regex: ^githubConfigSecret$
-  lastmodified: "2026-08-12T14:13:27Z"
-  mac: ENC[AES256_GCM,data:Qgaly4Ha2hWCzqBnParRHiOEpuJ6oxgXkh36cOjQWtserdFRrl/C2DZWbwxhkIghgkMv+PLOVm+vtC/tc7BYRzO/4hX+HxiwABKNDXxvmPbn/LJ54pH/HCy0da/a0AIbF3lWmIQ2UzAwWFrFHYhAoRFcbCM8ElvT/MKNx3mVgmg=,iv:ByDP3Sqvx4CyiJt+PmVbLkEdm42EBs8/+bZte1axkcg=,tag:lEH0roeYVEWG4Mow617haA==,type:str]
+  lastmodified: "2026-08-14T03:12:49Z"
+  mac: ENC[AES256_GCM,data:pn1HZ8smtEGHPbxyJsJf2K76nTLIj8sBOzessQjAfl54NLGG/Z1V8nKN6hilKm+6oaCJ0/gcjfHCFnsx+8C3NhMZEu6jC+aVwH8j7JuUuMbxleCC/bc3cNjwapwurkZ/wmJnC+60LcYFG0At0DpayEKLIZRlKFFAaZL7qR+AuHY=,iv:bu8eNA7QiQd2I2YHpYpCluGXn6J2fHA96p3C3l0pH1A=,tag:ZpY7lqUaF0Yq2w53490Gyw==,type:str]
   version: 3.13.1
