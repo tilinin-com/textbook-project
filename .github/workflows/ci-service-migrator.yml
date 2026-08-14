@@ -31,10 +31,10 @@ jobs:
     name: Run CI for original textbook service
     uses: ./.github/workflows/ci-service-textbook-original.yml
     with:
-      name: migrator
       version_file: services/migrator/version.txt
       image_build: ${{ inputs.image_build || github.event_name == 'push' }}
       image_dockerfile: services/migrator/Dockerfile
       artifact_files: |
         services/migrator
         services/project_library
+      name: migrator

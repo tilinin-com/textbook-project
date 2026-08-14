@@ -30,11 +30,11 @@ jobs:
     name: Run CI for original textbook service
     uses: ./.github/workflows/ci-service-textbook-original.yml
     with:
-      name: swiss-army-knife
       version_file: services/swiss-army-knife/version.txt
       image_build: ${{ inputs.image_build || github.event_name == 'push' }}
       image_dockerfile: services/swiss-army-knife/Dockerfile
       image_context: services/swiss-army-knife
       artifact_files: |
         services/swiss-army-knife
+      name: swiss-army-knife
       test_run: false
