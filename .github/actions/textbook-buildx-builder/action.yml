@@ -1,0 +1,73 @@
+name: textbook-buildx-builder
+
+description: Create a docker buildx builder
+
+inputs:
+  name:
+    description: The name of the builder
+    required: false
+    type: string
+    default: textbook-ci
+  driver:
+    description: The driver of the builder
+    required: false
+    type: string
+    default: docker-container
+  image:
+    description: The image of the builder
+    required: false
+    type: string
+    default: registry.p.tilinin.com:8888/docker-hub/moby/buildkit:v0.31.2
+
+outputs:
+  name:
+    description: The name of the builder
+    value: ${{ steps.create-builder.outputs.name }}
+
+runs:
+  using: composite
+  steps:
+    - name: Create builder
+      shell: bash
+      id: create-builder
+      run: |
+        set -xe
+
+        function parse() {
+          local tmpval default
+          case "${1}" in
+            proto|protocol) tmpval=2;;
+            reg|registry) tmpval=3;;
+            repo|repository) tmpval=6;;
+            tag|version) tmpval=8; default="${3-latest}";;
+            *) echo "Unknown key requested: ${1}" >&2; return 1 ;;
+          esac
+          tmpval="$(sed -n -E 's|(([-a-zA-Z]*)://)?([^/]+)(/(([^:]+)(:(.+))?)?)?|\'"${tmpval}"'|p' <<< "${2}")"
+          [[ -n "${tmpval}" ]] && echo "${tmpval}" || echo "${default:-${3}}"
+        }
+
+        name="${{ inputs.name }}"
+        driver="${{ inputs.driver }}"
+        image="${{ inputs.image }}"
+        version="$(parse version "${image}")"
+
+
+        current_info="$(docker buildx ls --format '{{ json . }}' | jq -r --arg n "${name}" 'select(.Name == $n)' -c | sort -u)"
+
+        [[ -z "${current_info}" ]] || {
+          [[ "$(echo "${current_info}" | jq -r '.Driver')" == "${driver}" ]] &&
+          [[ -z "$(echo "${current_info}" | jq -r --arg v "${version}" '.Nodes[]?|select(.Status == "running" and .Version != $v)') ]] || {
+            docker buildx rm "${name}"
+            current_info=""
+          }
+        }
+
+        [[ -n "${current_info}" ]] ||
+          docker buildx create \
+            --name "${name}" \
+            --driver "${driver}" \
+            --driver-opt image="${image}"
+
+        docker buildx use "${name}"
+        
+        echo "name=${name}" >> "${GITHUB_OUTPUT}"

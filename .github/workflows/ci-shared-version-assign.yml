@@ -45,6 +45,11 @@ jobs:
             ${{ inputs.version_file }}
           fetch-depth: 0
 
+      - name: Buildx builder
+        uses: ./.github/actions/textbook-buildx-builder
+        with:
+          driver: docker-container
+
       - name: Increment counter
         id: increment-counter
         run: |
@@ -92,18 +97,8 @@ jobs:
           esac
 
           let ++counter
-          
-          buildx_ci_driver="$(docker buildx ls --format '{{ json . }}' | jq -r 'select(.Name == "ci")|.Driver' -c | sort -u)"
-          [[ "${buildx_ci_driver}" == "docker-container" ]] || {
-            [[ -z "${buildx_ci_driver}" ]] || docker buildx rm ci
-            docker buildx create \
-              --name ci \
-              --driver docker-container \
-              --platform linux/amd64 \
-              --driver-opt image=registry.p.tilinin.com:8888/docker-hub/moby/buildkit:v0.31.2
-          }
 
-          cat <<__ | docker buildx build --builder ci --platform linux/amd64 --push --no-cache -t ${version_image} -f - .
+          cat <<__ | docker buildx build --platform linux/amd64 --push --no-cache -t ${version_image} -f - .
           FROM registry.p.tilinin.com:8888/ptilin/version-holder:1
           CMD ["{\"counter\":${counter}}"]
           __

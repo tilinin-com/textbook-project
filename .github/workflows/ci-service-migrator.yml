@@ -13,112 +13,28 @@ on:
     paths: *paths
   workflow_dispatch:
     inputs:
-      should_build:
+      image_build:
         description: "Build the image?"
         required: false
         default: false
         type: boolean
   workflow_call:
     inputs:
-      should_build:
+      image_build:
         description: "Build the image?"
         required: false
         default: false
         type: boolean
 
-
 jobs:
-  test:
-    name: Test code
-    container:
-      image: registry.p.tilinin.com:8888/docker-hub/python:3.13-slim-trixie
-      env:
-        PIP_INDEX_URL: http://pypi.h.tilinin.com/root/pypi/+simple
-        PIP_TRUSTED_HOST: pypi.h.tilinin.com
-    runs-on: ci-gh-arc-base-default
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            services/migrator
-            services/project_library
-          fetch-depth: 0
-
-      - name: Lint
-        working-directory: ${{ github.workspace }}
-        run: |
-          set -xe
-          pwd -P
-          ls -lR
-          pip install -r requirements_dev.txt
-
-          ruff check services/migrator services/project_library
-
-
-  version:
-    if: inputs.should_build || github.event_name == 'push'
-    name: Version
-    needs:
-      - test
-    uses: ./.github/workflows/ci-shared-version-assign.yml
+  do-ci:
+    name: Run CI for original textbook service
+    uses: ./.github/workflows/ci-service-textbook-original.yml
     with:
+      name: migrator
       version_file: services/migrator/version.txt
-      artifact_type: service
-      artifact_name: migrator
-
-  build:
-    name: Build image
-    needs:
-      - version
-    outputs:
-      image: ${{ steps.build.outputs.image }}
-    runs-on: ci-gh-arc-base-default
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          sparse-checkout: |
-            services/migrator
-            services/project_library
-          fetch-depth: 0
-
-      - name: Build
-        id: build
-        working-directory: ${{ github.workspace }}
-        run: |
-          set -xe
-
-          buildx_ci_driver="$(docker buildx ls --format '{{ json . }}' | jq -r 'select(.Name == "ci")|.Driver' -c | sort -u)"
-          [[ "${buildx_ci_driver}" == "docker-container" ]] || {
-            [[ -z "${buildx_ci_driver}" ]] || docker buildx rm ci
-            docker buildx create \
-              --name ci \
-              --driver docker-container \
-              --platform linux/amd64 \
-              --driver-opt image=registry.p.tilinin.com:8888/docker-hub/moby/buildkit:v0.31.2
-          }
-
-          image="registry.p.tilinin.com:8888/textbook-project/migrator:${{ needs.version.outputs.version }}"
-          docker buildx build \
-            --platform linux/amd64 \
-            --builder ci \
-            --label branch=${GITHUB_REF_NAME} \
-            --label commit=${GITHUB_SHA} \
-            --label repo=${GITHUB_REPOSITORY} \
-            -t ${image} \
-            -f services/migrator/Dockerfile \
-            --no-cache \
-            --push \
-            .
-
-          echo "image=${image}" >> "${GITHUB_OUTPUT}"
-
-
-  sign:
-    name: Sign
-    needs:
-      - build
-    uses: ./.github/workflows/ci-shared-oci-image-sign.yml
-    with:
-      image: ${{ needs.build.outputs.image }}
+      image_build: ${{ inputs.image_build }}
+      image_dockerfile: services/migrator/Dockerfile
+      artifact_files: |
+        services/migrator
+        services/project_library

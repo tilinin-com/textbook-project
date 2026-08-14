@@ -1,0 +1,104 @@
+name: "CI for original textbook chart"
+
+on:
+  workflow_call:
+    inputs:
+      image_build:
+        description: "Build the artifact image?"
+        required: false
+        default: false
+        type: boolean
+      chart_path:
+        description: "Path to the chart directory"
+        required: true
+        type: string
+      artifact_files:
+        description: "Files that make up the artifact"
+        required: true
+        type: string
+      name:
+        description: Artifact name (e.g. 'migrator', 'reception', etc)
+        required: true
+        type: string
+      registry:
+        description: "Registry to use for versioning and final image"
+        required: false
+        default: registry.p.tilinin.com:8888
+        type: string
+
+jobs:
+  test:
+    name: Test code
+    runs-on: ci-gh-arc-base-default
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: ${{ inputs.artifact_files }}
+          fetch-depth: 0
+
+      - name: Lint
+        working-directory: ${{ inputs.chart_path }}
+        run: helm lint .
+
+  version:
+    if: inputs.image_build
+    name: Version
+    needs:
+      - test
+    uses: ./.github/workflows/ci-shared-version-assign.yml
+    with:
+      version_file: ${{ inputs.chart_path }}/Chart.yaml
+      artifact_type: chart
+      artifact_name: ${{ inputs.name }}
+      registry: ${{ inputs.registry }}
+
+  build:
+    name: Build image
+    needs:
+      - version
+    outputs:
+      image: ${{ steps.build.outputs.image }}
+    runs-on: ci-gh-arc-base-default
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: ${{ inputs.artifact_files }}
+          fetch-depth: 0
+
+      - name: Build
+        id: build
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -xe
+
+          chart_dir="$(pwd)/${{ inputs.chart_path }}"
+          helm show chart "${chart_dir}"
+
+          chart_yaml="${chart_dir}/Chart.yaml"
+          chart_name="${{ inputs.name }}"
+          chart_name="${chart_name}" yq -i '.name = env(chart_name)' "${chart_yaml}"
+          chart_version="${{ needs.version.outputs.version }}"
+          chart_version="${chart_version}" yq -i '.version = env(chart_version)' "${chart_yaml}"
+          yq -i '.annotations["branch"] = env(GITHUB_REF_NAME)' "${chart_yaml}"
+          yq -i '.annotations["commit"] = env(GITHUB_SHA)' "${chart_yaml}"
+          yq -i '.annotations["repository"] = env(GITHUB_REPOSITORY)' "${chart_yaml}"
+
+          helm package "${chart_dir}"
+          chart_package_fn="${chart_name}-${chart_version}.tgz"
+
+          helm push "${chart_package_fn}" oci://${{ inputs.registry }}/textbook-charts
+          rm -fr "${chart_package_fn}"
+
+          image="${{ inputs.registry }}/textbook-charts/${chart_name}:${chart_version}"
+
+          echo "image=${image}" >> "${GITHUB_OUTPUT}"
+
+  sign:
+    name: Sign
+    needs:
+      - build
+    uses: ./.github/workflows/ci-shared-oci-image-sign.yml
+    with:
+      image: ${{ needs.build.outputs.image }}
