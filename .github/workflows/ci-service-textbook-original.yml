@@ -28,6 +28,11 @@ on:
         required: false
         default: registry.p.tilinin.com:8888/docker-hub/python:3.13-slim-trixie
         type: string
+      test_run:
+        description: "Run tests?"
+        required: false
+        default: true
+        type: boolean
       artifact_files:
         description: "Files that make up the artifact"
         required: true
@@ -48,6 +53,7 @@ on:
 
 jobs:
   test:
+    if: inputs.test_run
     name: Test code
     container:
       image: ${{ inputs.test_runner_image }}
