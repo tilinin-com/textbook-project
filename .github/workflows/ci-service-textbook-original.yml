@@ -65,6 +65,7 @@ jobs:
           fetch-depth: 0
 
       - name: Lint
+        shell: bash
         run: |
           set -xe
           readarray -t files <<< "${{ inputs.artifact_files }}"
