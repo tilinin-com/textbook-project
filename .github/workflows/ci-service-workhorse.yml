@@ -34,7 +34,7 @@ jobs:
       version_file: services/workhorse/version.txt
       image_build: ${{ inputs.image_build || github.event_name == 'push' }}
       image_dockerfile: services/workhorse/Dockerfile
-      artifact_files: |
+      artifact_files: |-
         services/workhorse
         services/project_library
       name: workhorse

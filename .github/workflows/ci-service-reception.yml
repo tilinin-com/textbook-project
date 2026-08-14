@@ -34,7 +34,7 @@ jobs:
       version_file: services/reception/version.txt
       image_build: ${{ inputs.image_build || github.event_name == 'push' }}
       image_dockerfile: services/reception/Dockerfile
-      artifact_files: |
+      artifact_files: |-
         services/reception
         services/project_library
       name: reception
