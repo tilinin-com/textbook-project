@@ -80,7 +80,7 @@ jobs:
 
 
   version:
-    if: inputs.image_build
+    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped') && inputs.image_build
     name: Version
     needs:
       - test
