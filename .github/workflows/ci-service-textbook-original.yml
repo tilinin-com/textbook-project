@@ -92,6 +92,7 @@ jobs:
       registry: ${{ inputs.registry }}
 
   build:
+    if: always() && (needs.version.result == 'success')
     name: Build image
     needs:
       - version
@@ -135,6 +136,7 @@ jobs:
 
 
   sign:
+    if: always() && (needs.build.result == 'success')
     name: Sign
     needs:
       - build
