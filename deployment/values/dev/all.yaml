@@ -1,11 +1,6 @@
 ---
 image:
-  registry: docker.p.tilinin.com:8888
-
-init:
-  image:
-    registry: docker.p.tilinin.com:8888
-    tag: 6
+  registry: registry.p.tilinin.com:8888
 
 env:
   LOG_FORMAT: plain # one of "json" or "plain"

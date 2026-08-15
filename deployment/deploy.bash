@@ -63,7 +63,7 @@ declare -A components_filter ns_filter
 declare -a errors changed
 dry_run=
 debug=
-diff_context=
+diff_context=10
 while [[ "${#}" -gt 0 ]]; do
 	case "${1}" in
 		-n|--namespace)

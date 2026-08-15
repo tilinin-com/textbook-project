@@ -24,7 +24,7 @@ spec:
       {{-   if .enabled }}
       initContainers:
         - name: init
-          image: '{{ .image.registry }}/{{ .image.repository }}:{{ .image.tag }}'
+          image: '{{ .image.registry | default $.Values.image.registry | default "index.docker.io" }}/{{ .image.repository }}:{{ .image.tag }}'
           restartPolicy: {{ .restartPolicy | default "Never" }}
           imagePullPolicy: {{ .image.pullPolicy | default "IfNotPresent" }}
           {{- $combined_env := deepCopy $.Values.env | mustMergeOverwrite (dig "env" (dict) .) }}
@@ -73,7 +73,7 @@ spec:
       restartPolicy: {{ .Values.job.restartPolicy | default "Never" }}
       containers:
         - name: {{ include "stdapp.name" $ | quote }}
-          image: '{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}'
+          image: '{{ .Values.image.registry | default "index.docker.io" }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}'
           imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
           env:
           {{- range $key, $value := .Values.env }}

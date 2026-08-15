@@ -32,7 +32,10 @@ def main() -> int:
         extra={
             "retries": env.MIGRATION_RETRIES_COUNT,
             "retry_interval": env.MIGRATION_RETRY_INTERVAL,
-            "pg_dsn": env.PG_DSN,
+            "pg_host": env.PGHOST,
+            "pg_port": env.PGPORT,
+            "pg_database": env.PGDATABASE,
+            "pg_user": env.PGUSER,
         },
     )
 

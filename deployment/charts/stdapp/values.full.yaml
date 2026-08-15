@@ -90,13 +90,14 @@
 #         minimum: 1
 #   oci_image:
 #     type: object
-#     required: ["registry", "repository", "tag"]
+#     required: ["repository", "tag"]
 #     additionalProperties: false
 #     description: OCI image information
 #     properties:
 #       registry:
 #         $ref: "#/definitions/hostname_with_port"
 #         description: registry to use
+#         default: index.docker.io
 #       repository:
 #         $ref: "#/definitions/oci_image_repository"
 #         description: repository (image name) to use

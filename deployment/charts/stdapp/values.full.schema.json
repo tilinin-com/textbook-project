@@ -215,6 +215,7 @@
         },
         "registry": {
           "$ref": "#/definitions/hostname_with_port",
+          "default": "index.docker.io",
           "description": "registry to use",
           "required": []
         },
@@ -230,7 +231,6 @@
         }
       },
       "required": [
-        "registry",
         "repository",
         "tag"
       ],
