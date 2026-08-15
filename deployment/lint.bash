@@ -9,7 +9,7 @@ cd "${workdir}"
 #set -x
 ename="${1:-dev}"
 
-for component in migrator housekeeper workhorse gate reception swiss; do
+for component in secrets migrator housekeeper workhorse gate reception swiss prometheus-config grafana-config; do
 	declare -a extra_values_files=()
 	for values_file in values/${ename}/{all,${component}}.yaml; do
 		[[ -f "${values_file}" ]] || continue

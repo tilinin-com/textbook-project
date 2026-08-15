@@ -1,6 +1,6 @@
 ---
-prometheusrules: []
-prometheusscrapeconfigs: []
+prometheusrules: {}
+prometheusscrapeconfigs: {}
 
 # kubectl get prometheus -n monitoring -o jsonpath='{ .items[*].spec.ruleSelector }'|yq -P
 prometheusruleLabels: {}
