@@ -1,3 +1,5 @@
 ---
 dashboards:
   - filename: textbook-main.yaml
+    spec:
+      title: "QA: project view"

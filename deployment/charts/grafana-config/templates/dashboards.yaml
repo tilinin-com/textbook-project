@@ -11,7 +11,7 @@ metadata:
 data:
   {{- $content := mustMerge (.spec | default (dict))
                             (dict "uid" $name)
-                            ($.Files.Get (printf "dashboards/%s" .filename)| fromYaml) }}
+                            (tpl ($.Files.Get (printf "dashboards/%s" .filename)) $ | fromYaml) }}
   {{ $_ := unset $content "id" }}
   {{ $_ := unset $content "version" }}
   {{ $_ := unset $content "iteration" }}

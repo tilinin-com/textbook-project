@@ -97,7 +97,7 @@ panels:
           uid: Prometheus
         editorMode: code
         expr: histogram_quantile(0.95, sum by (namespace,le,component,path,method) (rate({__name__=~"^.+_http_request_duration_seconds_bucket$",suite="textbook"}[3m])))
-        legendFormat: '{{namespace}}/{{component}} - {{method}} {{path}}'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "namespace" }}/{{ include "grafana-config.doubleCurlyEnclose" "component" }} - {{ include "grafana-config.doubleCurlyEnclose" "method" }} {{ include "grafana-config.doubleCurlyEnclose" "path" }}'
         range: true
         refId: A
     title: Latency, s
@@ -170,7 +170,7 @@ panels:
           uid: Prometheus
         editorMode: code
         expr: sum by (namespace) (avg by (namespace, suite, component) (rate(workhorse_computing_seconds_total[3m])))
-        legendFormat: '{{namespace}}'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "namespace" }}'
         range: true
         refId: A
     title: Workhorse utilization
@@ -243,7 +243,7 @@ panels:
           uid: Prometheus
         editorMode: code
         expr: sum by (namespace,component,path,method,status) (rate({__name__=~"^.+_http_requests_total$",suite="textbook",status!~"^(2[0-9][0-9]|400)$"}[3m]))
-        legendFormat: '{{namespace}}/{{component}} - {{status}} {{method}} {{path}}'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "namespace" }}/{{ include "grafana-config.doubleCurlyEnclose" "component" }} - {{ include "grafana-config.doubleCurlyEnclose" "status" }} {{ include "grafana-config.doubleCurlyEnclose" "method" }} {{ include "grafana-config.doubleCurlyEnclose" "path" }}'
         range: true
         refId: A
     title: HTTP Errors per second
@@ -316,7 +316,7 @@ panels:
           uid: Prometheus
         editorMode: code
         expr: sum by (namespace, component) (label_replace(rate(container_cpu_usage_seconds_total{container!="",namespace=~"^(dev|prod)$"}[2m]), "component", "${1}", "pod", "^([a-zA-Z0-9-]+)-[0-9a-f]{7,10}-[a-z0-9]{5}$|^([a-zA-Z0-9-]+)-[0-9]+$"))
-        legendFormat: '{{namespace}}/{{component}}'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "namespace" }}/{{ include "grafana-config.doubleCurlyEnclose" "component" }}'
         range: true
         refId: A
     title: Component CPU usage, cores
@@ -389,7 +389,7 @@ panels:
           uid: Prometheus
         editorMode: code
         expr: sum by (namespace, error_name,component) (rate((label_replace({suite="textbook",__name__=~"^.+_((db|pgmq)_\\w+)_errors_total"}, "error_name", "${1}", "__name__", "^.+_((db|pgmq)_\\w+)_errors_total"))[3m:20s]))
-        legendFormat: '{{namespace}}/{{component}} - {{error_name}}'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "namespace" }}/{{ include "grafana-config.doubleCurlyEnclose" "component" }} - {{ include "grafana-config.doubleCurlyEnclose" "error_name" }}'
         range: true
         refId: A
     title: DB Errors
@@ -473,7 +473,7 @@ panels:
           		"component", "${1}", "pod", "^([a-zA-Z0-9-]+)-[0-9a-f]{7,10}-[a-z0-9]{5}$|^([a-zA-Z0-9-]+)-[0-9]+$"
           	)
           )
-        legendFormat: '{{namespace}}/{{component}}'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "namespace" }}/{{ include "grafana-config.doubleCurlyEnclose" "component" }}'
         range: true
         refId: A
     title: Component memory usage, bytes
@@ -546,7 +546,7 @@ panels:
           uid: Prometheus
         editorMode: code
         expr: histogram_quantile(0.95, sum by (namespace,le,component) (rate({__name__=~"^.+_db_pool_acquire_duration_seconds_bucket$",suite="textbook"}[3m])))
-        legendFormat: '{{namespace}}/{{component}}'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "namespace" }}/{{ include "grafana-config.doubleCurlyEnclose" "component" }}'
         range: true
         refId: A
     title: DB Pool Acquisition, s
