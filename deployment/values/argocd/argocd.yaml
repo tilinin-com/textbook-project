@@ -1,0 +1,27 @@
+---
+argo-cd:
+  configs:
+    params:
+      server.insecure: true
+
+    secret:
+      createSecret: false
+
+    cm:
+      create: true
+      users.anonymous.enabled: false
+      exec.enabled: true
+      application.resourceTrackingMethod: annotation+label
+
+  server:
+    ingress:
+      enabled: true
+      ingressClassName: traefik
+      hostname: argocd.h.tilinin.com
+      path: /
+      pathType: Prefix
+      tls: false
+      extraTls:
+        - hosts:
+          - argocd.h.tilinin.com
+          secretName: argocd-server-ingress-tls

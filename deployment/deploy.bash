@@ -7,37 +7,38 @@ workdir="$(dirname "${real0}")"
 cd "${workdir}"
 
 function fetch() {
-	jq --arg key "${1}" -r '.[$key] // empty' <<< "${2}"
+	jq --arg key "${1}" -r 'if (.[$key]|type == "array") then .[$key][] else .[$key] // empty end' <<< "${2}"
+}
+
+function has_key() {
+	jq -e --arg key "${1}" -r '.[$key]|type != "null"' > /dev/null 2>&1 <<< "${2}" || return 1
 }
 
 declare -a playlist=(
-	'{"ns":"monitoring","name":"prometheus","chart":"prometheus"}'
-	'{"ns":"monitoring","name":"grafana","chart":"grafana"}'
-	'{"ns":"monitoring","name":"prometheus-config","chart":"prometheus-config"}'
-	'{"ns":"monitoring","name":"grafana-config","chart":"grafana-config"}'
-	'{"ns":"aux","name":"apt-cacher-ng","chart":"apt-cacher-ng"}'
-	'{"ns":"aux","name":"devpi","chart":"devpi"}'
-	'{"ns":"gha-controller","name":"gha-controller","chart":"gha-controller"}'
-	'{"ns":"gha-runners","name":"gha-runners-ci-gh-arc-base-default","chart":"gha-runners"}'
-	'{"ns":"gha-runners","name":"aliases","chart":"aliases"}'
-	'{"ns":"gha-runners-ci-cosign","name":"secrets","chart":"secrets"}'
-	'{"ns":"gha-runners-ci-cosign","name":"gha-runners-ci-cosign","chart":"gha-runners"}'
-	'{"ns":"dev","name":"secrets","chart":"secrets"}'
-	'{"ns":"dev","name":"migrator","chart":"migrator"}'
-	'{"ns":"dev","name":"housekeeper","chart":"housekeeper"}'
-	'{"ns":"dev","name":"workhorse","chart":"workhorse"}'
-	'{"ns":"dev","name":"gate","chart":"gate"}'
-	'{"ns":"dev","name":"reception","chart":"reception"}'
-	'{"ns":"dev","name":"swiss","chart":"swiss"}'
-	'{"ns":"dev","name":"prometheus-config","chart":"prometheus-config"}'
-	'{"ns":"dev","name":"grafana-config","chart":"grafana-config"}'
-)
-
-declare -A secret_files=(
-	[values/dev/secrets.yaml]=1
-	[values/gha-runners/all.yaml]=1
-	[values/gha-runners-ci-cosign/secrets.yaml]=1
-	[values/gha-runners-ci-cosign/gha-runners-ci-cosign.yaml]=1
+	'{"ns":"monitoring","name":"prometheus"}'
+	'{"ns":"monitoring","name":"grafana"}'
+	'{"ns":"monitoring","name":"prometheus-config"}'
+	'{"ns":"monitoring","name":"grafana-config"}'
+	'{"ns":"aux","name":"apt-cacher-ng","f":["all.yaml","apt-cacher-ng.yaml"]}'
+	'{"ns":"aux","name":"devpi","f":["all.yaml","devpi.yaml"]}'
+	'{"ns":"gha-controller","name":"gha-controller"}'
+	'{"ns":"gha-runners","name":"gha-runners-ci-gh-arc-base-default","chart":"gha-runners",
+		"f":["secrets://all.yaml","gha-runners-ci-gh-arc-base-default.yaml"]}'
+	'{"ns":"gha-runners","name":"aliases"}'
+	'{"ns":"gha-runners-ci-cosign","name":"secrets","f":["secrets://secrets.yaml"]}'
+	'{"ns":"gha-runners-ci-cosign","name":"gha-runners-ci-cosign","chart":"gha-runners",
+		"f":["secrets://gha-runners-ci-cosign.yaml"]}'
+	'{"ns":"argocd","name":"secrets","f":["secrets://secrets.yaml"]}'
+	'{"ns":"argocd","name":"argocd"}'
+	'{"ns":"dev","name":"secrets","f":["secrets://secrets.yaml"]}'
+	'{"ns":"dev","name":"migrator","f":["all.yaml","migrator.yaml"]}'
+	'{"ns":"dev","name":"housekeeper","f":["all.yaml","housekeeper.yaml"]}'
+	'{"ns":"dev","name":"workhorse","f":["all.yaml","workhorse.yaml"]}'
+	'{"ns":"dev","name":"gate","f":["all.yaml","gate.yaml"]}'
+	'{"ns":"dev","name":"reception","f":["all.yaml","reception.yaml"]}'
+	'{"ns":"dev","name":"swiss","f":["all.yaml","swiss.yaml"]}'
+	'{"ns":"dev","name":"prometheus-config"}'
+	'{"ns":"dev","name":"grafana-config"}'
 )
 
 declare -A components_available ns_available
@@ -95,32 +96,43 @@ for item in "${@}"; do
 	components_filter["${item}"]=1
 done
 
-echo -n "Components filter: "; (IFS=,; echo "${!components_filter[*]}")
-[[ "${#ns_filter[@]}" -eq 0 ]] || { echo -n "Namespaces filter: "; (IFS=,; echo "${!ns_filter[*]}"); }
+# echo -n "Components filter: "; (IFS=,; echo "${!components_filter[*]}")
+# [[ "${#ns_filter[@]}" -eq 0 ]] || { echo -n "Namespaces filter: "; (IFS=,; echo "${!ns_filter[*]}"); }
 
 for item in "${playlist[@]}"; do
 	component="$(fetch name "${item}")"
 	ns="$(fetch ns "${item}")"
-	chart="charts/$(fetch chart "${item}")"
+
+	if has_key chart "${item}"; then
+		chart="charts/$(fetch chart "${item}")"
+	else
+		chart="charts/${component}"
+	fi
 
 	[[ "${#ns_filter[@]}" -eq 0 ]] || [[ -n "${ns_filter["${ns}"]}" ]] || {
-		echo "Filtering out by ns mismatch: ${component}@${ns}"
+		# echo "Filtering out by ns mismatch: ${component}@${ns}"
 		continue
 	}
 	[[ -n "${components_filter["${component}"]}" ]] || {
-		echo "Filtering out by component name mismatch: ${component}@${ns}"
+		# echo "Filtering out by component name mismatch: ${component}@${ns}"
 		continue
 	}
 
 	echo "Processing ${component}@${ns}..."
 
-	all_values="values/${ns}/all.yaml"
-	[[ -z "${secret_files[${all_values}]}" ]] || all_values="secrets://${all_values}"
-  release_values="values/${ns}/${component}.yaml"
-	[[ -z "${secret_files[${release_values}]}" ]] || release_values="secrets://${release_values}"
+	declare -a arg_value_files=()
+	if has_key "f" "${item}"; then
+		while read -r value_file; do
+			value_file_path="${value_file#secrets://}"
+			value_file_secret_prefix="${value_file%${value_file_path}}"
+			arg_value_files+=(-f "${value_file_secret_prefix}values/${ns}/${value_file_path}")
+		done < <(fetch f "${item}")
+	else
+		arg_value_files+=(-f "values/${ns}/${component}.yaml")
+	fi
 
 	helm diff --detailed-exitcode ${diff_context:+ --context ${diff_context}} upgrade "${component}" "${chart}" \
-		--install -n "${ns}" -f "${all_values}" -f "${release_values}" ${debug:+--debug} \
+		--install -n "${ns}" ${arg_value_files[@]} ${debug:+--debug} \
 		2> >(grep -v \
 			-e 'Error: plugin "diff" exited with error' \
 			-e 'Error: identified at least one change, exiting with non-zero exit code (detailed-exitcode parameter enabled)' \
@@ -129,9 +141,9 @@ for item in "${playlist[@]}"; do
 				exit_code=$?
 				if [[ "${exit_code}" -eq 2 ]]; then
 					echo "Changes detected, deploying ${component}${dry_run:+ (dry-run)}..."
-					changed+=("${component}")
+					changed+=("${component}@${ns}")
 					[[ -n "${dry_run}" ]] || helm upgrade "${component}" "${chart}" \
-						--install --timeout=5m -n "${ns}" --create-namespace -f "${all_values}" -f "${release_values}" ${debug:+--debug} \
+						--install --timeout=5m -n "${ns}" --create-namespace ${arg_value_files[@]} ${debug:+--debug} \
 						2> >(grep -v \
 							-e 'level=INFO msg="found symbolic link in path. Contents of linked file included and used" path=' \
 							>&2
