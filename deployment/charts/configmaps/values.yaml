@@ -1,0 +1,11 @@
+---
+configmaps: {}
+
+# configmaps:
+#   important-config:
+#     data:
+#       key1: value1
+#       key2: value2
+#     binaryData:
+#       key3: base64encodedvalue
+#     immutable: true|false

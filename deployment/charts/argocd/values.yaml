@@ -1,0 +1,38 @@
+---
+argo-cd:
+  configs:
+    # https://argo-cd.readthedocs.io/en/stable/operator-manual/argocd-secret-yaml/
+    secret:
+      createSecret: true
+      # -- Bcrypt hashed admin password
+      ## Argo expects the password in the secret to be bcrypt hashed. You can create this hash with
+      ## `htpasswd -nbBC 10 "" $ARGO_PWD | tr -d ':\n' | sed 's/$2y/$2a/'`
+      argocdServerAdminPassword: $2a$10$GKqx9g.4c6KgsPFEt2gTEeF7KaJhqL2IcIdAnbfV6KYBjBjrUOJXu
+      argocdServerAdminPasswordMtime: 2026-08-17T10:00:00Z
+    cm:
+      create: true
+      users.anonymous.enabled: false
+      exec.enabled: true
+      application.resourceTrackingMethod: annotation+label
+  
+  server:
+    certificateSecret:
+      enabled: false
+      key: ""
+      crt: ""
+  
+  notifications:
+    enabled: false
+
+  dex:
+    enabled: false
+  
+  global:
+    dualStack:
+      ipFamilyPolicy: SingleStack
+      ipFamilies:
+        - IPv4
+
+    networkPolicy:
+      create: true
+      defaultDenyIngress: true
