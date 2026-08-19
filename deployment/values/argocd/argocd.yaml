@@ -21,7 +21,9 @@ argo-cd:
       path: /
       pathType: Prefix
       tls: false
+      annotations:
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
       extraTls:
         - hosts:
-          - argocd.h.tilinin.com
-          secretName: argocd-server-ingress-tls
+            - argocd.h.tilinin.com
+          secretName: tls-wildcard-h.tilinin.com

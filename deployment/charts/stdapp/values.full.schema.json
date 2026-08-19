@@ -127,7 +127,7 @@
       "required": []
     },
     "k8sname": {
-      "pattern": "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$",
+      "pattern": "^[a-z0-9]([-a-z0-9\\.]{0,61}[a-z0-9])?$",
       "type": "string"
     },
     "k8sresources": {
@@ -448,6 +448,40 @@
         "required": []
       },
       "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "required": [],
+              "type": "object"
+            }
+          ],
+          "default": {},
+          "description": "annotations for the ingress",
+          "properties": {
+            "traefik.ingress.kubernetes.io/router.entrypoints": {
+              "default": "websecure",
+              "title": "traefik.ingress.kubernetes.io/router.entrypoints",
+              "type": "string"
+            }
+          },
+          "required": [
+            "traefik.ingress.kubernetes.io/router.entrypoints"
+          ],
+          "title": "annotations"
+        },
         "enabled": {
           "$ref": "#/definitions/feature_switch",
           "default": false,
@@ -457,7 +491,7 @@
         "hostname": {
           "$ref": "#/definitions/hostname",
           "description": "hostname to expose the application",
-          "type": "string"
+          "required": []
         },
         "paths": {
           "items": {
@@ -498,6 +532,41 @@
           "minItems": 1,
           "title": "paths",
           "type": "array"
+        },
+        "tls": {
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array"
+            }
+          ],
+          "items": {
+            "properties": {
+              "hosts": {
+                "items": {
+                  "$ref": "#/definitions/hostname",
+                  "description": "hostname where TLS certificate applies",
+                  "required": []
+                },
+                "type": "array"
+              },
+              "secretName": {
+                "$ref": "#/definitions/k8sname",
+                "description": "name of the secret holding TLS certificate",
+                "required": []
+              }
+            },
+            "required": [
+              "hosts",
+              "secretName"
+            ],
+            "type": "object"
+          },
+          "required": [],
+          "title": "tls"
         }
       },
       "required": [],

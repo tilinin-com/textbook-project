@@ -98,7 +98,7 @@ panels:
         exemplar: false
         expr: avg by (instance) (sum by (instance,cpu) (rate(node_cpu_seconds_total{mode=~"^(irq|softirq|nice|system|user)$"}[5m])))
         format: time_series
-        legendFormat: '{{instance}} utilization'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "instance"}} utilization'
         range: true
         refId: A
       - datasource:
@@ -108,7 +108,7 @@ panels:
         expr: avg by (instance) (sum by (instance,cpu) (rate(node_cpu_seconds_total{mode=~"^(iowait|steal)$"}[5m])))
         hide: false
         instant: false
-        legendFormat: '{{instance}} waste'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "instance"}} waste'
         range: true
         refId: B
     title: CPU, %
@@ -178,7 +178,7 @@ panels:
     targets:
       - editorMode: code
         expr: avg by (instance) (1 - node_filesystem_avail_bytes{mountpoint="/"}/node_filesystem_size_bytes{mountpoint="/"}) * 100
-        legendFormat: '{{instance}}'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "instance"}}'
         range: true
         refId: A
         datasource:
@@ -251,7 +251,7 @@ panels:
     targets:
       - editorMode: code
         expr: avg by (instance) (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100
-        legendFormat: '{{instance}} memory'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "instance"}} memory'
         range: true
         refId: A
         datasource:
@@ -264,7 +264,7 @@ panels:
         expr: avg by (instance) (1 - node_memory_SwapFree_bytes / node_memory_SwapTotal_bytes) * 100
         hide: false
         instant: false
-        legendFormat: '{{instance}} swap'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "instance"}} swap'
         range: true
         refId: B
     title: Memory utilization, %
@@ -339,7 +339,7 @@ panels:
           	or
           	label_replace(rate(node_vmstat_pswpout[1m]), "swap_direction", "out", "", "")
           ) * 4096
-        legendFormat: '{{instance}}-swap-{{swap_direction}}'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "instance"}}-swap-{{include "grafana-config.doubleCurlyEnclose" "swap_direction"}}'
         range: true
         refId: A
         datasource:
@@ -357,7 +357,7 @@ panels:
           ) * 4096
         hide: false
         instant: false
-        legendFormat: '{{instance}}-pgscan-{{pgscan_approach}}'
+        legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "instance"}}-pgscan-{{include "grafana-config.doubleCurlyEnclose" "pgscan_approach"}}'
         range: true
         refId: B
     title: Memory saturation, bytes

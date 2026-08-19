@@ -15,10 +15,12 @@ function has_key() {
 }
 
 declare -a playlist=(
+	'{"ns":"monitoring","name":"secrets","f":["secrets://tls-common.yaml"]}'
 	'{"ns":"monitoring","name":"prometheus"}'
 	'{"ns":"monitoring","name":"grafana"}'
 	'{"ns":"monitoring","name":"prometheus-config"}'
 	'{"ns":"monitoring","name":"grafana-config"}'
+	'{"ns":"aux","name":"secrets","f":["secrets://tls-common.yaml"]}'
 	'{"ns":"aux","name":"apt-cacher-ng","f":["all.yaml","apt-cacher-ng.yaml"]}'
 	'{"ns":"aux","name":"devpi","f":["all.yaml","devpi.yaml"]}'
 	'{"ns":"gha-controller","name":"gha-controller"}'
@@ -28,9 +30,9 @@ declare -a playlist=(
 	'{"ns":"gha-runners-ci-cosign","name":"secrets","f":["secrets://secrets.yaml"]}'
 	'{"ns":"gha-runners-ci-cosign","name":"gha-runners-ci-cosign","chart":"gha-runners",
 		"f":["secrets://gha-runners-ci-cosign.yaml"]}'
-	'{"ns":"argocd","name":"secrets","f":["secrets://secrets.yaml"]}'
+	'{"ns":"argocd","name":"secrets","f":["secrets://secrets.yaml","secrets://tls-common.yaml"]}'
 	'{"ns":"argocd","name":"argocd"}'
-	'{"ns":"dev","name":"secrets","f":["secrets://secrets.yaml"]}'
+	'{"ns":"dev","name":"secrets","f":["secrets://secrets.yaml","secrets://tls-common.yaml"]}'
 	'{"ns":"dev","name":"migrator","f":["all.yaml","migrator.yaml"]}'
 	'{"ns":"dev","name":"housekeeper","f":["all.yaml","housekeeper.yaml"]}'
 	'{"ns":"dev","name":"workhorse","f":["all.yaml","workhorse.yaml"]}'

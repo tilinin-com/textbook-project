@@ -37,6 +37,11 @@ deployment_dir="${workspace_root_dir}/deployment"
 if [[ "${fp}" == "${workspace_root_dir}/ruff.toml" ]]; then
 	cd "${workspace_root_dir}"
 	venv/bin/ruff check .
+elif [[ "${fp}" == "${workspace_root_dir}/deployment/charts/stdapp/values.full.yaml" ]]; then
+	cd "$(dirname "${fp}")"
+	helm schema -f values.full.yaml -o values.full.schema.json
+	cd "${workspace_root_dir}/deployment"
+	./lint.bash
 elif is_helm_chart_component "${fp}" "${deployment_dir}/charts"; then
 	chart_name="$(basename "$(helm_chart_path)")"
 	cd "${deployment_dir}"

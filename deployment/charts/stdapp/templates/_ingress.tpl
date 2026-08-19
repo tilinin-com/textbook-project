@@ -3,12 +3,18 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
+  {{- with .Values.ingress.annotations }}
+  annotations: {{ toYaml . | nindent 4 }}
+  {{- end }}
   name: {{ include "stdapp.name" $ | quote }}
   namespace: {{ .Release.Namespace | quote }}
   labels:
     app.kubernetes.io/name: {{ include "stdapp.name" $ | quote }}
     app.kubernetes.io/instance: {{ .Release.Name | quote }}
 spec:
+  {{- with .Values.ingress.ingressClassName }}
+  ingressClassName: {{ . | quote }}
+  {{- end }}
   rules:
     - host: {{ .Values.ingress.hostname | quote }}
       http:
@@ -37,4 +43,7 @@ spec:
                 ))
             }}
         {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls: {{ toYaml . | nindent 4 }}
+  {{- end }}
 {{- end }}

@@ -18,15 +18,27 @@ kube-prometheus-stack:
         smtp_require_tls: false
     ingress:
       enabled: true
+      annotations:
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
       hosts:
         - alertmanager.h.tilinin.com
       paths:
         - /
+      tls:
+        - hosts:
+            - alertmanager.h.tilinin.com
+          secretName: tls-wildcard-h.tilinin.com
 
   prometheus:
     ingress:
       enabled: true
+      annotations:
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
       hosts:
         - prometheus.h.tilinin.com
       paths:
         - /
+      tls:
+        - hosts:
+            - prometheus.h.tilinin.com
+          secretName: tls-wildcard-h.tilinin.com

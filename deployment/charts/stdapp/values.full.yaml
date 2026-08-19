@@ -56,7 +56,7 @@
 #             description: scheme to use for the HTTP GET request
 #   k8sname: 
 #     type: string
-#     pattern: "^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$"
+#     pattern: "^[a-z0-9]([-a-z0-9\\.]{0,61}[a-z0-9])?$"
 #   k8stime:
 #     type: string
 #     pattern: "^([0-9]+(h|m|s|ms|us|ns))+$"
@@ -580,7 +580,21 @@ ingress:
   enabled: false
 
   # @schema
-  # type: string
+  # anyOf:
+  #   - type: "null"
+  #   - type: object
+  # description: annotations for the ingress
+  # required: false
+  # default: {}
+  # additionalProperties:
+  #   oneOf:
+  #     - type: string
+  #     - type: "null"
+  # @schema
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+
+  # @schema
   # description: hostname to expose the application
   # $ref: "#/definitions/hostname"
   # @schema
@@ -619,6 +633,31 @@ ingress:
       serviceName: my-app
       servicePort: http
     - path: /api
+
+  # @schema
+  # anyOf:
+  #   - type: "null"
+  #   - type: array
+  # items:
+  #   type: object
+  #   required: ["hosts", "secretName"]
+  #   properties:
+  #     hosts:
+  #       type: array
+  #       items:
+  #         $ref: "#/definitions/hostname"
+  #         description: hostname where TLS certificate applies
+  #     secretName:
+  #       $ref: "#/definitions/k8sname"
+  #       description: name of the secret holding TLS certificate
+  # additionalProperties: false
+  # required: false
+  # default: null
+  # @schema
+  tls:
+    - hosts:
+        - my-app.h.tilinin.com
+      secretName: tls-secret-name
 
 # @schema
 # $ref: "#/definitions/k8s_container_probe"

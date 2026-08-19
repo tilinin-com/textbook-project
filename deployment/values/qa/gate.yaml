@@ -11,4 +11,4 @@ deployment:
 
 ingress:
   enabled: true
-  hostname: api.textbook-qa.h.tilinin.com
+  hostname: textbook-api-qa.h.tilinin.com
