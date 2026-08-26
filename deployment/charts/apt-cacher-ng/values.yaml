@@ -13,7 +13,7 @@ env: {}
 
 ports:
   - name: http
-    containerPort: &http_listen_port 3142
+    containerPort: 3142
 
 init: null
 

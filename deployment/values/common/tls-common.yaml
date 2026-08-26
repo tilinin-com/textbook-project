@@ -8,12 +8,22 @@ sops:
   age:
     - enc: |
         -----BEGIN AGE ENCRYPTED FILE-----
-        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IGh2NDcwdyBnRDB0
-        RmJPeDhyUGNvVjJLZlprSzRxRUdLeXhxeE9OUmFDR3lPTnh4bGh3CnltM0pQLzdt
-        eDJmdFZKc0YzTEFmbElzOExOSk5hVm5tcE5PRGcrUk1lMFkKLS0tIGNacUF2eFpx
-        aVYyM3VXRlpFdUtYVkJVem9kSk1vL2k5b2szUEdkR2E1cDgKQZ4OklcjuP8P/unj
-        jb7wbRLV1pyetiXNZnwtTPIx7xINEkYM4mXuDA8sm9EBPQv/0TT6VGObDdq9JEpi
-        z8T9GA==
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IE1yZzVFUSBSSWZl
+        NFJaQWF5UGVTV3JOSDVRYXgyd0FROTZpS1ovRm5od1J6Y0dDNjIwCjZoR05MajEr
+        b3lmTnJRcnVTc3NOVGxtaWxlV2F5c3llZWdKOTQ0UVp4RkUKLS0tIHlCTkxadnpi
+        TlBndVhxMUVrQU9iTUJNdWh6OUozaW5MU09EcmVDUTBiTE0KWrN97wnl6yqoqAwQ
+        7yeN9Xtvg4q+CGPNRwbqrsJLBWNf2gGJDO2B8Vj7sZuBsRpcsbWzHwZ/aif5TQrZ
+        VUPM3A==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIID8mSIceakkD/FKxCBNoO8NdRSycBUIR695ddG4fYFp argocd sops age encryption key
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IGh2NDcwdyBKcUJS
+        ak9IOWhaRUVORkQ4Y002czZnQS83bHkyb1I1SllVM2ExbXRaZ2hVClF5bnFDbU1L
+        TldvOFkxaklXNSsrdUdLRWRmSUw3OWI3aC9TVVpRTktnRzQKLS0tIFFqd0c1cUpn
+        QjhhV1BXaFNMUjdFY0NYZkN4ZmlxU1Z1OEFheTRFb0JkSzAKgY3Hj2MYbFH40Gbp
+        gamMun2Wpq/J3s1MtZ0LP32FodZqdtv+sKeYdgrInQlRokvPyBFBuV3rPlrE7N6C
+        CgL2Cg==
         -----END AGE ENCRYPTED FILE-----
       recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
   encrypted_regex: ^data$

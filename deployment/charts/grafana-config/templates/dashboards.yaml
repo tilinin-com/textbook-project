@@ -15,6 +15,6 @@ data:
   {{ $_ := unset $content "id" }}
   {{ $_ := unset $content "version" }}
   {{ $_ := unset $content "iteration" }}
-  {{ .name }}.json: |
+  {{ $name }}.json: |
     {{- $content | toJson | nindent 4 }}
 {{- end }}

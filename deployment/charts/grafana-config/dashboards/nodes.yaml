@@ -96,7 +96,7 @@ panels:
           uid: Prometheus
         editorMode: code
         exemplar: false
-        expr: avg by (instance) (sum by (instance,cpu) (rate(node_cpu_seconds_total{mode=~"^(irq|softirq|nice|system|user)$"}[5m])))
+        expr: avg by (instance) (sum by (instance,cpu) (rate(node_cpu_seconds_total{mode=~"^(irq|softirq|nice|system|user)$"}[5m]))) * 100
         format: time_series
         legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "instance"}} utilization'
         range: true
@@ -105,7 +105,7 @@ panels:
           type: prometheus
           uid: Prometheus
         editorMode: code
-        expr: avg by (instance) (sum by (instance,cpu) (rate(node_cpu_seconds_total{mode=~"^(iowait|steal)$"}[5m])))
+        expr: avg by (instance) (sum by (instance,cpu) (rate(node_cpu_seconds_total{mode=~"^(iowait|steal)$"}[5m]))) * 100
         hide: false
         instant: false
         legendFormat: '{{ include "grafana-config.doubleCurlyEnclose" "instance"}} waste'
@@ -362,8 +362,72 @@ panels:
         refId: B
     title: Memory saturation, bytes
     type: timeseries
+  - datasource:
+      type: prometheus
+      uid: Prometheus
+    fieldConfig:
+      defaults:
+        color:
+          mode: thresholds
+        mappings: []
+        thresholds:
+          mode: absolute
+          steps:
+            - color: green
+              value: 0
+            - color: red
+              value: 80
+        unit: celsius
+      overrides:
+        - matcher:
+            id: byName
+            options: board
+          properties:
+            - id: color
+              value:
+                fixedColor: blue
+                mode: fixed
+        - matcher:
+            id: byName
+            options: cpu
+          properties:
+            - id: color
+              value:
+                fixedColor: yellow
+                mode: fixed
+    gridPos:
+      h: 8
+      w: 12
+      x: 0
+      "y": 16
+    id: 5
+    options:
+      colorMode: value
+      graphMode: area
+      justifyMode: auto
+      orientation: auto
+      percentChangeColorMode: standard
+      reduceOptions:
+        calcs:
+          - lastNotNull
+        fields: ""
+        values: false
+      showPercentChange: false
+      textMode: auto
+      wideLayout: true
+    pluginVersion: 12.3.1
+    targets:
+      - editorMode: code
+        exemplar: false
+        expr: max by (hw) (label_replace(label_replace(node_hwmon_temp_celsius, "hw", "cpu", "chip", "^platform_coretemp_0$"), "hw", "board", "chip", "^thermal_thermal_zone0$"))
+        instant: false
+        legendFormat: __auto
+        range: true
+        refId: A
+    title: HW Temperature
+    type: stat
 preload: false
-refresh: "30s"
+refresh: 30s
 schemaVersion: 42
 tags: []
 templating:

@@ -1,0 +1,6 @@
+---
+image:
+  tag: 1.4.0
+
+serviceMonitor:
+  enabled: false

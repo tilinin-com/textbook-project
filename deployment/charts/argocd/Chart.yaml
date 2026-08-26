@@ -6,4 +6,4 @@ appVersion: 3.5.1
 dependencies:
   - name: argo-cd
     version: 10.3.3
-    repository: file://../argocd-config
+    repository: ""

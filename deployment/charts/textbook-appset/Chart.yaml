@@ -1,0 +1,5 @@
+apiVersion: v2
+name: textbook-appset
+description: ArgoCD ApplicationSet for Textbook Project.
+type: application
+version: 0.1.0

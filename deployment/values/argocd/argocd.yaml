@@ -1,8 +1,52 @@
 ---
 argo-cd:
+  repoServer:
+    volumes:
+      - name: helm-bundle
+        emptyDir: {}
+      - name: helm-sops-key
+        secret:
+          secretName: helm-secrets-sops-age-key
+
+    volumeMounts:
+      - mountPath: /var/run/helm/bundle
+        name: helm-bundle
+      - mountPath: /usr/local/bin/helm
+        name: helm-bundle
+        subPath: helm-wrapper.bash
+      - mountPath: /var/run/helm/sops-key
+        name: helm-sops-key
+
+    env:
+      - name: SOPS_AGE_SSH_PRIVATE_KEY_FILE
+        value: /var/run/helm/sops-key/sops_age_ssh_private_key_file
+      - name: HELM_BUNDLE_PATH
+        value: /var/run/helm/bundle
+      - name: HELM_BUNDLE_DEBUG
+        value: ""
+
+    initContainers:
+      - command:
+        - bash
+        - -xec
+        - /bin/cp -v -r /helm/bundle/* /var/run/helm/bundle/
+        image: registry.p.tilinin.com:8888/ptilin/argocd-textbook-helm-wrapper:4
+        name: helm-bundle
+        volumeMounts:
+        - mountPath: /var/run/helm/bundle
+          name: helm-bundle
+
   configs:
     params:
       server.insecure: true
+      application.namespaces: '*'
+
+      # when enabling this (just `argocd` by default) we should also specify applicationsetcontroller.allowed.scm.providers
+      applicationsetcontroller.namespaces: '*'
+      # comma-separated list of hostnames:
+      # applicationsetcontroller.allowed.scm.providers: "github.com"
+      applicationsetcontroller.enable.scm.providers: "false"
+      applicationsetcontroller.enable.new.git.file.globbing: "true"
 
     secret:
       createSecret: false

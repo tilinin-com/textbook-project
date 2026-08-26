@@ -1,0 +1,74 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: {{ default .Chart.Name .Values.nameOverride | quote }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    app.kubernetes.io/name: {{ default .Chart.Name .Values.nameOverride | quote }}
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+spec:
+  goTemplate: true
+  # goTemplateOptions:
+  #   - missingkey=error
+  generators:
+    - git:
+        repoURL: {{ .Values.apps.repoURL | quote }}
+        revision: {{ .Values.apps.revision | quote }}
+        files:
+          - path: {{ printf "%s/%s/*.yaml" .Values.apps.basePath .Release.Namespace | quote }}
+          - path: {{ printf "%s/%s/*.json" .Values.apps.basePath .Release.Namespace | quote }}
+  template:
+    metadata:
+      name: {{ `{{ mustRegexReplaceAll "\\.(yaml|json)$" .path.filename "" }}` | quote }}
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+
+    spec:
+      project: {{ .Release.Namespace | quote }}
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: {{ .Release.Namespace | quote }}
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - PrunePropagationPolicy=Foreground
+          - ApplyOutOfSyncOnly=true
+          - FailOnSharedResource=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 10m
+
+
+
+  templatePatch: |
+    spec:
+      sources:
+        - name: values
+          ref: values
+          repoURL: {{ .Values.valueFiles.repoURL | quote }}
+          targetRevision: {{ .Values.valueFiles.revision | quote }}
+{{ `
+        - name: chart
+          repoURL: {{ .chart | dir }}
+          targetRevision: {{ .chart | splitList ":" | last }}
+          chart: {{ .chart | base | splitList ":" | first }}
+          helm:
+            releaseName: {{ .name | default (mustRegexReplaceAll "\\.(yaml|json)$" .path.filename "") }}
+            {{- with .valueFiles }}
+            valueFiles:
+            {{- range $f := . }}
+              - "$values/deployment/values/{{ $.path.basename }}/{{ $f }}"
+            {{- end }}
+            {{- end }}
+            ignoreMissingValueFiles: false
+            atomic: true
+` }}

@@ -32,6 +32,7 @@ declare -a playlist=(
 		"f":["secrets://gha-runners-ci-cosign.yaml"]}'
 	'{"ns":"argocd","name":"secrets","f":["secrets://secrets.yaml","secrets://tls-common.yaml"]}'
 	'{"ns":"argocd","name":"argocd"}'
+	'{"ns":"argocd","name":"argocd-config"}'
 	'{"ns":"dev","name":"secrets","f":["secrets://secrets.yaml","secrets://tls-common.yaml"]}'
 	'{"ns":"dev","name":"migrator","f":["all.yaml","migrator.yaml"]}'
 	'{"ns":"dev","name":"housekeeper","f":["all.yaml","housekeeper.yaml"]}'
@@ -41,6 +42,9 @@ declare -a playlist=(
 	'{"ns":"dev","name":"swiss","f":["all.yaml","swiss.yaml"]}'
 	'{"ns":"dev","name":"prometheus-config"}'
 	'{"ns":"dev","name":"grafana-config"}'
+	'{"ns":"qa","name":"textbook-appset"}'
+	'{"ns":"prod","name":"textbook-appset"}'
+
 )
 
 declare -A components_available ns_available

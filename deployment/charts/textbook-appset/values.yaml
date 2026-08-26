@@ -1,0 +1,10 @@
+---
+nameOverride: textbook-project
+
+valueFiles: &commonSource
+  repoURL: https://github.com/tilinin-com/textbook-project.git
+  revision: master
+
+apps:
+  <<: *commonSource
+  basePath: deployment/apps

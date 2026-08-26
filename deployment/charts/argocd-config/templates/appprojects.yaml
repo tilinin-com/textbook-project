@@ -1,0 +1,13 @@
+{{- range $name, $proj := .Values.appprojects }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $.Release.Namespace | quote }}
+  {{- $labels := mustMerge  (dict "app.kubernetes.io/name" $name "app.kubernetes.io/instance" $.Release.Name)
+                            $.Values.appprojectLabels
+                            $.Values.commonLabels }}
+  labels: {{ toYaml $labels | nindent 4 }}
+spec: {{ toYaml $proj | nindent 2 }}
+{{- end }}
