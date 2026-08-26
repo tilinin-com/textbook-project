@@ -14,4 +14,4 @@ service:
 
 ingress:
   enabled: true
-  hostname: textbook-qa.h.tilinin.com
+  hostname: textbook-prod.h.tilinin.com
