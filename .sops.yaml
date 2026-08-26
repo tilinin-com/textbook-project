@@ -4,7 +4,7 @@ creation_rules:
     age:
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIID8mSIceakkD/FKxCBNoO8NdRSycBUIR695ddG4fYFp argocd sops age encryption key
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
-  - path_regex: ^deployment/values/common/tls-common\.yaml$
+  - path_regex: ^deployment/values/common/(tls-common|cosign-(key|pub))\.yaml$
     encrypted_regex: ^data$
     age:
       - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIID8mSIceakkD/FKxCBNoO8NdRSycBUIR695ddG4fYFp argocd sops age encryption key

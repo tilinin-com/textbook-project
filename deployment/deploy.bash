@@ -27,10 +27,12 @@ declare -a playlist=(
 	'{"ns":"gha-runners","name":"gha-runners-ci-gh-arc-base-default","chart":"gha-runners",
 		"f":["secrets://all.yaml","gha-runners-ci-gh-arc-base-default.yaml"]}'
 	'{"ns":"gha-runners","name":"aliases"}'
-	'{"ns":"gha-runners-ci-cosign","name":"secrets","f":["secrets://secrets.yaml"]}'
+	'{"ns":"gha-runners-ci-cosign","name":"secrets",
+		"f":["secrets://cosign-key.yaml","secrets://cosign-pub.yaml"]}'
 	'{"ns":"gha-runners-ci-cosign","name":"gha-runners-ci-cosign","chart":"gha-runners",
 		"f":["secrets://gha-runners-ci-cosign.yaml"]}'
-	'{"ns":"argocd","name":"secrets","f":["secrets://secrets.yaml","secrets://tls-common.yaml"]}'
+	'{"ns":"argocd","name":"secrets",
+		"f":["secrets://secrets.yaml","secrets://tls-common.yaml","secrets://cosign-pub.yaml"]}'
 	'{"ns":"argocd","name":"argocd"}'
 	'{"ns":"argocd","name":"argocd-config"}'
 	'{"ns":"dev","name":"secrets","f":["secrets://secrets.yaml","secrets://tls-common.yaml"]}'
