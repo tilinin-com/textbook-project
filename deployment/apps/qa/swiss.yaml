@@ -1,4 +1,4 @@
-chart: registry.p.tilinin.com:8888/textbook-charts/swiss:1.7.1-draft.1
+chart: registry.p.tilinin.com:8888/textbook-charts/swiss:1.7.0
 valueFiles:
   - all.yaml
   - swiss.yaml

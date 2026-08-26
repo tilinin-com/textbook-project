@@ -41,7 +41,7 @@ argo-cd:
         - bash
         - -xec
         - /bin/cp -v -r /helm/bundle/* /var/run/helm/bundle/
-        image: registry.p.tilinin.com:8888/ptilin/argocd-textbook-helm-wrapper:6
+        image: registry.p.tilinin.com:8888/ptilin/argocd-textbook-helm-wrapper:10
         name: helm-bundle
         volumeMounts:
         - mountPath: /var/run/helm/bundle
