@@ -35,6 +35,8 @@ declare -a playlist=(
 		"f":["secrets://secrets.yaml","secrets://tls-common.yaml","secrets://cosign-pub.yaml"]}'
 	'{"ns":"argocd","name":"argocd"}'
 	'{"ns":"argocd","name":"argocd-config"}'
+	'{"ns":"kyverno","name":"secrets","f":["secrets://cosign-pub.yaml"]}'
+	'{"ns":"kyverno","name":"kyverno"}'
 	'{"ns":"dev","name":"secrets","f":["secrets://secrets.yaml","secrets://tls-common.yaml"]}'
 	'{"ns":"dev","name":"migrator","f":["all.yaml","migrator.yaml"]}'
 	'{"ns":"dev","name":"housekeeper","f":["all.yaml","housekeeper.yaml"]}'

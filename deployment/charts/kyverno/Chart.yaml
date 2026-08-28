@@ -1,0 +1,7 @@
+apiVersion: v2
+name: kyverno
+type: application
+version: 3.9.0
+dependencies:
+  - name: kyverno
+    version: 3.9.0

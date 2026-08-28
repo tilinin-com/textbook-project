@@ -1,0 +1,88 @@
+---
+kyverno:
+  openreports:
+    enabled: true
+    installCrds: true
+
+  reportsServer:
+    enabled: true
+
+  crds:
+    install: true
+    reportsServer:
+      enabled: true
+
+  admissionController:
+    tlsKeyAlgorithm: Ed25519
+    crdWatcher: true
+    updateStrategy:
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
+      type: RollingUpdate
+
+    tufRootMountPath: /.sigstore
+    sigstoreVolume:
+      emptyDir: {}
+
+    metricsService:
+      create: false
+
+    serviceMonitor:
+      enabled: false
+      additionalAnnotations: {}
+      additionalLabels:
+        release: prometheus
+
+  backgroundController:
+    updateStrategy:
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
+      type: RollingUpdate
+
+    metricsService:
+      create: false
+
+    serviceMonitor:
+      enabled: false
+      additionalLabels:
+        release: prometheus
+
+  cleanupController:
+    tlsKeyAlgorithm: Ed25519
+
+    updateStrategy:
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
+      type: RollingUpdate
+
+
+    metricsService:
+      create: false
+
+    serviceMonitor:
+      enabled: false
+      additionalLabels:
+        release: prometheus
+
+  reportsController:
+    updateStrategy:
+      rollingUpdate:
+        maxSurge: 0
+        maxUnavailable: 1
+      type: RollingUpdate
+
+    tufRootMountPath: /.sigstore
+
+    sigstoreVolume:
+      emptyDir: {}
+
+    metricsService:
+      create: false
+
+    serviceMonitor:
+      enabled: false
+      additionalLabels:
+        release: prometheus
