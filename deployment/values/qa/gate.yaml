@@ -1,7 +1,7 @@
 ---
 image:
-  tag: 1.5.0
-  #tag: dev
+  #tag: 1.5.0
+  tag: dev
 
 init:
   image:

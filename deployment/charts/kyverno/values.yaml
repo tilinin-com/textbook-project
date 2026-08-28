@@ -109,3 +109,7 @@ kyverno:
               - get
               - list
               - watch
+
+    extraArgs:
+      validatingAdmissionPolicyReports: "true"
+      backgroundScanInterval: "15m"

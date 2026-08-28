@@ -20,5 +20,8 @@ imagevalidatingpolicies:
     # attestors:
     # see textbook-ci-signature-attestor-key-data.yaml
     validations:
-      - expression: images.containers.map(image, verifyImageSignatures(image, [attestors["textbook-ci-signature"]])).all(e ,e > 0)
+      - expression: >-
+          (images.?containers.orValue([]) + images.?initContainers.orValue([]) + images.?ephemeralContainers.orValue([]))
+          .map(image, verifyImageSignatures(image, [attestors["textbook-ci-signature"]]))
+          .all(e, e > 0)
         message: failed the image Signature verification
