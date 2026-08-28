@@ -9,8 +9,8 @@ kyverno:
 
   crds:
     install: true
-    reportsServer:
-      enabled: true
+    # reportsServer:
+    #   enabled: true
 
   admissionController:
     tlsKeyAlgorithm: Ed25519
@@ -86,3 +86,26 @@ kyverno:
       enabled: false
       additionalLabels:
         release: prometheus
+
+    rbac:
+      clusterRole:
+        extraResources:
+          - apiGroups:
+              - reports.kyverno.io
+            resources:
+              - ephemeralreports
+              - ephemeralreports/*
+              - clusterephemeralreports
+              - clusterephemeralreports/*
+            verbs:
+              - get
+              - list
+              - watch
+          - apiGroups:
+              - apiextensions.k8s.io
+            resources:
+              - customresourcedefinitions
+            verbs:
+              - get
+              - list
+              - watch

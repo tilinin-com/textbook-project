@@ -1,0 +1,13 @@
+{{- range $name, $policy := .Values.imagevalidatingpolicies }}
+---
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $.Release.Namespace | quote }}
+  {{- $labels := mustMerge  (dict "app.kubernetes.io/name" $name "app.kubernetes.io/instance" $.Release.Name)
+                            $.Values.imagevalidatingpoliciesLabels
+                            $.Values.commonLabels }}
+  labels: {{ toYaml $labels | nindent 4 }}
+spec: {{ toYaml $policy | nindent 2 }}
+{{- end }}

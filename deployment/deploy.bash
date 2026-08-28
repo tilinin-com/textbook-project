@@ -35,7 +35,6 @@ declare -a playlist=(
 		"f":["secrets://secrets.yaml","secrets://tls-common.yaml","secrets://cosign-pub.yaml"]}'
 	'{"ns":"argocd","name":"argocd"}'
 	'{"ns":"argocd","name":"argocd-config"}'
-	'{"ns":"kyverno","name":"secrets","f":["secrets://cosign-pub.yaml"]}'
 	'{"ns":"kyverno","name":"kyverno"}'
 	'{"ns":"dev","name":"secrets","f":["secrets://secrets.yaml","secrets://tls-common.yaml"]}'
 	'{"ns":"dev","name":"migrator","f":["all.yaml","migrator.yaml"]}'
@@ -46,7 +45,9 @@ declare -a playlist=(
 	'{"ns":"dev","name":"swiss","f":["all.yaml","swiss.yaml"]}'
 	'{"ns":"dev","name":"prometheus-config"}'
 	'{"ns":"dev","name":"grafana-config"}'
+	'{"ns":"qa","name":"kyverno-config","f":["kyverno-config.yaml","secrets://textbook-ci-signature-attestor-key-data.yaml"]}'
 	'{"ns":"qa","name":"textbook-appset"}'
+	'{"ns":"prod","name":"kyverno-config","f":["kyverno-config.yaml","secrets://textbook-ci-signature-attestor-key-data.yaml"]}'
 	'{"ns":"prod","name":"textbook-appset"}'
 
 )

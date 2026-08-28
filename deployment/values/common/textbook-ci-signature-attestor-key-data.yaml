@@ -1,0 +1,33 @@
+imagevalidatingpolicies:
+  textbook-ci-signature:
+    attestors:
+      - name: textbook-ci-signature
+        cosign:
+          key:
+            data: ENC[AES256_GCM,data:kv3RznUg5PYWVrMvHOvVqZ5giSULUAM6PGloD8/qnL1wqebBmD02mh5+ysw3yMi89/Acd8+A/MYgzYuR8jIwHY+tV4poViFMTE/bsH8ILgrJa+RVZATeUYLwAFZU7ZeF3Faexv3XTFWBC1Xwx6NnUJopRid4LwBgJQ+eJw1bc1b+oRDoFpNlz0MkFaU89uetLv5QvmVbfRUkkH6+57TIku1aWgGSddeNCFpYS0gGly39+w==,iv:qTPecglZv4BHIA3bHyywlUdsluGf5QEAq/Kg4iPJD2s=,tag:Ztfenc1squKPM5B+Uiyr/Q==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IE1yZzVFUSBLdWJ6
+        cHhhVVpwZmFjb0xNRTl5Qmpsc2twQ1NmSkhJY2c3VTZPMG5STkd3ClFkdWxkeGNl
+        aElSWnBGbmQ4dFVMV2F2ZXNIbUFKZ2RWNm10YVVhU2U1V28KLS0tIG9vQklxR092
+        ZnJKU3U0dnlMWWtVNHFPeW5EM3h0eG1aTHo5ajVIMlFQZk0Ks0cwAvURm4qVn8nC
+        yWd9WAMaHYbuM59BqG6ZQEsMYSMaDskztM6BlibA5n9xPtNIfGi+KamAKnEc+3KN
+        8HXTzw==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIID8mSIceakkD/FKxCBNoO8NdRSycBUIR695ddG4fYFp argocd sops age encryption key
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IGh2NDcwdyAxM0cr
+        ZERZck83NkEveXZKTmlTU0ZFdXRTam5KanYrSUI1N2w0MlFvL2lzClNVekRJTzhW
+        SWZ3NnI3MS9SQ2tTWHBkMm9tMjVhYmV6elZSWEM4WE5HbVUKLS0tIDdjbzFoVDlx
+        SGh3S01sUmE2SWgzUGpvdFB3N2VScFAyd2pTVUNnYW80dzQKHHCYVfTF2LXeNDe8
+        /OXEsybp8CLEdv93CGLBBn+KcPE4nOGHTunk6N71rldmdbNo7CEaDVZfF1+bihTu
+        lx1YBw==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
+  encrypted_regex: ^data$
+  lastmodified: "2026-08-28T12:09:54Z"
+  mac: ENC[AES256_GCM,data:sf9mfUKp4v/dqhTHhXRF05vx61/dNNsSWG7eOCcD6F4TaVXJF5pXE2fmMkbVhktVSftkWHbbSfcytsvOwi08m64uTI6u4wNqSepOglbl3NqP6/ajj4cqrGs8+ehdOOl7nlT9KjPBlBVBJwApjvz0Oo0Ixw/fhW+IwaGyrZE7DjQ=,iv:qCD621MSMkJ6S8ZAmbhtttHuuvhFJKNzxplHQdaOSvA=,tag:DebBebBC8eUyp+/LwD4kOQ==,type:str]
+  version: 3.13.1
