@@ -1,0 +1,27 @@
+---
+namespacedimagevalidatingpolicies:
+  textbook-ci-signature:
+    webhookConfiguration:
+      timeoutSeconds: 15
+    evaluation:
+      admission:
+        enabled: true
+      background:
+        enabled: true
+    validationActions: [Deny]
+    matchConstraints:
+      resourceRules:
+        - apiGroups: ['']
+          apiVersions: ['v1']
+          operations: ['CREATE', 'UPDATE'] # CREATE, UPDATE, CONNECT, DELETE or *
+          resources: ['pods']
+    matchImageReferences:
+     - glob: '*'
+    # attestors:
+    # see textbook-ci-signature-attestor-key-data.yaml
+    validations:
+      - expression: >-
+          (images.?containers.orValue([]) + images.?initContainers.orValue([]) + images.?ephemeralContainers.orValue([]))
+          .map(image, verifyImageSignatures(image, [attestors["textbook-ci-signature"]]))
+          .all(e, e > 0)
+        message: failed the image Signature verification

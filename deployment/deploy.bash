@@ -20,15 +20,16 @@ declare -a playlist=(
 	'{"ns":"monitoring","name":"grafana"}'
 	'{"ns":"monitoring","name":"prometheus-config"}'
 	'{"ns":"monitoring","name":"grafana-config"}'
-	'{"ns":"aux","name":"secrets","f":["secrets://tls-common.yaml"]}'
+	'{"ns":"aux","name":"secrets","f":["secrets://tls-common.yaml","secrets://registry-credentials-cri.yaml"]}'
 	'{"ns":"aux","name":"apt-cacher-ng","f":["all.yaml","apt-cacher-ng.yaml"]}'
 	'{"ns":"aux","name":"devpi","f":["all.yaml","devpi.yaml"]}'
 	'{"ns":"gha-controller","name":"gha-controller"}'
+	'{"ns":"gha-runners","name":"secrets","f":["secrets://registry-credentials-cri.yaml"]}'
 	'{"ns":"gha-runners","name":"gha-runners-ci-gh-arc-base-default","chart":"gha-runners",
 		"f":["secrets://all.yaml","gha-runners-ci-gh-arc-base-default.yaml"]}'
 	'{"ns":"gha-runners","name":"aliases"}'
 	'{"ns":"gha-runners-ci-cosign","name":"secrets",
-		"f":["secrets://cosign-key.yaml","secrets://cosign-pub.yaml"]}'
+		"f":["secrets://cosign-key.yaml","secrets://cosign-pub.yaml","secrets://registry-credentials-cri.yaml"]}'
 	'{"ns":"gha-runners-ci-cosign","name":"gha-runners-ci-cosign","chart":"gha-runners",
 		"f":["secrets://gha-runners-ci-cosign.yaml"]}'
 	'{"ns":"argocd","name":"secrets",
@@ -36,7 +37,7 @@ declare -a playlist=(
 	'{"ns":"argocd","name":"argocd"}'
 	'{"ns":"argocd","name":"argocd-config"}'
 	'{"ns":"kyverno","name":"kyverno"}'
-	'{"ns":"dev","name":"secrets","f":["secrets://secrets.yaml","secrets://tls-common.yaml"]}'
+	'{"ns":"dev","name":"secrets","f":["secrets://secrets.yaml","secrets://tls-common.yaml","secrets://registry-credentials-cri.yaml"]}'
 	'{"ns":"dev","name":"migrator","f":["all.yaml","migrator.yaml"]}'
 	'{"ns":"dev","name":"housekeeper","f":["all.yaml","housekeeper.yaml"]}'
 	'{"ns":"dev","name":"workhorse","f":["all.yaml","workhorse.yaml"]}'
@@ -45,8 +46,10 @@ declare -a playlist=(
 	'{"ns":"dev","name":"swiss","f":["all.yaml","swiss.yaml"]}'
 	'{"ns":"dev","name":"prometheus-config"}'
 	'{"ns":"dev","name":"grafana-config"}'
+	'{"ns":"qa","name":"secrets","f":["secrets://registry-credentials-cri.yaml"]}'
 	'{"ns":"qa","name":"kyverno-config","f":["kyverno-config.yaml","secrets://textbook-ci-signature-attestor-key-data.yaml"]}'
 	'{"ns":"qa","name":"textbook-appset"}'
+	'{"ns":"prod","name":"secrets","f":["secrets://registry-credentials-cri.yaml"]}'
 	'{"ns":"prod","name":"kyverno-config","f":["kyverno-config.yaml","secrets://textbook-ci-signature-attestor-key-data.yaml"]}'
 	'{"ns":"prod","name":"textbook-appset"}'
 

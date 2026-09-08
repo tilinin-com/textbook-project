@@ -1,10 +1,10 @@
-imagevalidatingpolicies:
+namespacedimagevalidatingpolicies:
   textbook-ci-signature:
     attestors:
       - name: textbook-ci-signature
         cosign:
           key:
-            data: ENC[AES256_GCM,data:kv3RznUg5PYWVrMvHOvVqZ5giSULUAM6PGloD8/qnL1wqebBmD02mh5+ysw3yMi89/Acd8+A/MYgzYuR8jIwHY+tV4poViFMTE/bsH8ILgrJa+RVZATeUYLwAFZU7ZeF3Faexv3XTFWBC1Xwx6NnUJopRid4LwBgJQ+eJw1bc1b+oRDoFpNlz0MkFaU89uetLv5QvmVbfRUkkH6+57TIku1aWgGSddeNCFpYS0gGly39+w==,iv:qTPecglZv4BHIA3bHyywlUdsluGf5QEAq/Kg4iPJD2s=,tag:Ztfenc1squKPM5B+Uiyr/Q==,type:str]
+            data: ENC[AES256_GCM,data:/nqH2ovCd5pCFcVdlVXQD9RazvehjrwdZIyRsGtetcjqjOD1y7m2mAy9zlahAChSMkDORqaHQjmfrwKaGX5mlGQpWRYqkhNSrzPceDIJNkz3gJAoHhdtYj82EJaUylxiVJE+Jkh3LoEA/3v97hz3E49BxNOJyaz3olO0RphuWR87wpsE9Szxt0SNQ5qUJms948lTquDymkn8So6kU7xiMGt6zZ0itrDOV6T1EvEUwbdjbw==,iv:+adXRfsDEl+5sJIqC+CBqJlGRFeg/lIsPXDAgREdjMo=,tag:AwOr+ccpoet00e7TbcvfwQ==,type:str]
 sops:
   age:
     - enc: |
@@ -28,6 +28,6 @@ sops:
         -----END AGE ENCRYPTED FILE-----
       recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
   encrypted_regex: ^data$
-  lastmodified: "2026-08-28T12:09:54Z"
-  mac: ENC[AES256_GCM,data:sf9mfUKp4v/dqhTHhXRF05vx61/dNNsSWG7eOCcD6F4TaVXJF5pXE2fmMkbVhktVSftkWHbbSfcytsvOwi08m64uTI6u4wNqSepOglbl3NqP6/ajj4cqrGs8+ehdOOl7nlT9KjPBlBVBJwApjvz0Oo0Ixw/fhW+IwaGyrZE7DjQ=,iv:qCD621MSMkJ6S8ZAmbhtttHuuvhFJKNzxplHQdaOSvA=,tag:DebBebBC8eUyp+/LwD4kOQ==,type:str]
+  lastmodified: "2026-09-08T14:03:29Z"
+  mac: ENC[AES256_GCM,data:5wXRLjOmlNQQ6VWtfbcPK24Ny6FU10AXHLPEjkggrgQcEJg3GWsQHQYoci5D3MxBRZIbInp8PwVvZyouj/CP+fUFfw2j7ymzZdFlwDirBgiQpxWe8jbuspKY9D9JEb0tgJ0R0TkFF3mkh8WnUWSQmFnb43NqzLVIgnp8aSH18FI=,iv:XoSfQ4WezBi7tYabgHaKXh1D9tM7SdO9JiWFL42HNAs=,tag:oVriuety/WFYflVJ9kim8Q==,type:str]
   version: 3.13.1
