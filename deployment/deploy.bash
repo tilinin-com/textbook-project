@@ -33,7 +33,7 @@ declare -a playlist=(
 	'{"ns":"gha-runners-ci-cosign","name":"gha-runners-ci-cosign","chart":"gha-runners",
 		"f":["secrets://gha-runners-ci-cosign.yaml"]}'
 	'{"ns":"argocd","name":"secrets",
-		"f":["secrets://secrets.yaml","secrets://tls-common.yaml","secrets://cosign-pub.yaml"]}'
+		"f":["secrets://secrets.yaml","secrets://tls-common.yaml","secrets://cosign-pub.yaml","secrets://registry-credentials-cri.yaml"]}'
 	'{"ns":"argocd","name":"argocd"}'
 	'{"ns":"argocd","name":"argocd-config"}'
 	'{"ns":"kyverno","name":"kyverno"}'

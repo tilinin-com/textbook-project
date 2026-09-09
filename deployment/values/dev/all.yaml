@@ -1,6 +1,7 @@
 ---
 image:
   registry: registry.p.tilinin.com:8888
+  pullSecret: registry-credentials-cri
 
 env:
   LOG_FORMAT: plain # one of "json" or "plain"

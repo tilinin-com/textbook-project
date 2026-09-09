@@ -36,6 +36,9 @@ argo-cd:
       - name: HELM_BUNDLE_OCI_IMAGE_VERIFY_COSIGN_PUB_FILE
         value: "/cosign/pub/ci-0.pub"
 
+    imagePullSecrets:
+      - name: registry-credentials-cri
+
     initContainers:
       - command:
         - bash

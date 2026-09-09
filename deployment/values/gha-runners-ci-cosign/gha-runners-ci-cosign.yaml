@@ -6,6 +6,8 @@ gha-runner-scale-set:
     - cosign
   template:
     spec:
+      imagePullSecrets:
+        - name: registry-credentials-cri
       containers:
         - name: runner
           image: registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:2
@@ -117,6 +119,6 @@ sops:
         -----END AGE ENCRYPTED FILE-----
       recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
   encrypted_regex: ^githubConfigSecret$
-  lastmodified: "2026-08-26T11:26:10Z"
-  mac: ENC[AES256_GCM,data:Pa4InONiuZh8sGBRs9fIIcV79hZrXZUo0/q+NfmXoycpK6m9E9BG+KnKFIuQTD7MMkh4/ICP8daBMMpqCpqm2ajiFCebRGm1wZ6nfxqzRCqq1qonmYCEkxTFwJ9IqhYng/jTdlOet82zTQDf7sPNe8PjBKPDWpUhIQBWHd/09BU=,iv:1MBOT7j2XhnuBM8jC6pjjXSa/mUnaZuzLtvw7HMA/aU=,tag:AIZ6NP0pxN2VyZ9Kdw7N1A==,type:str]
+  lastmodified: "2026-09-08T14:32:11Z"
+  mac: ENC[AES256_GCM,data:qadl0CqqPuArzkIibtVw5rMC2HJArEN5dicBDsA54bUsNA02FIbaePGx12tR3i4JtcMD1804GIf4szfvf/fxIF9xyTI2GDwg5d4+E+NTyVWLLjbVvfwzuIDN9s0WH41poYy2jlg1KhhdJuXE2Xx9edav/tyE99oNYFMEngNgJWc=,iv:2zKiQd841eHjgXJ/2GgH6weQfFeZ/ALx6m4bTf4Ds+8=,tag:eaXu0AfTe6havxKBMa3xYw==,type:str]
   version: 3.13.1

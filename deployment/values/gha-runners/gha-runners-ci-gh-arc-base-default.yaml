@@ -11,6 +11,8 @@ gha-runner-scale-set:
 
   template:
     spec:
+      imagePullSecrets:
+        - name: registry-credentials-cri
       initContainers:
       - name: init-dind-externals
         image: registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:2
