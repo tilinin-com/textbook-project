@@ -16,8 +16,18 @@ gha-runner-scale-set:
       initContainers:
       - name: init-dind-externals
         image: registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:2
-        command: ["cp", "-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
+        command:
+          - /bin/bash
+          - -xec
+          - |
+            cp -vr /home/runner/externals/. /home/runner/tmpDir/
+            cp -Lv /var/run/secrets/registry-credentials/.dockerconfigjson /home/runner/.docker/config.json
         volumeMounts:
+          - name: docker-config
+            mountPath: /home/runner/.docker
+          - name: registry-credentials
+            mountPath: /var/run/secrets/registry-credentials
+            readOnly: true
           - name: dind-externals
             mountPath: /home/runner/tmpDir
       - name: dind
@@ -62,9 +72,8 @@ gha-runner-scale-set:
               mountPath: /home/runner/_work
             - name: dind-sock
               mountPath: /var/run/dind
-            - name: registry-credentials
-              mountPath: /var/run/secrets/registry-credentials
-              readOnly: true
+            - name: docker-config
+              mountPath: /home/runner/.docker
             - name: aws-credentials
               mountPath: /var/run/secrets/aws-credentials
       volumes:
@@ -73,6 +82,8 @@ gha-runner-scale-set:
         - name: dind-sock
           emptyDir: {}
         - name: dind-externals
+          emptyDir: {}
+        - name: docker-config
           emptyDir: {}
         - name: registry-credentials
           secret:

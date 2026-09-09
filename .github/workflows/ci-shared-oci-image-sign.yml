@@ -25,11 +25,6 @@ jobs:
         run: |
           set -e
 
-          [[ -s ~/.docker/config.json ]] || {
-            mkdir -p ~/.docker
-            cp /var/run/secrets/registry-credentials/.dockerconfigjson ~/.docker/config.json
-          }
-
           cd /var/run/secrets/cosign
           declare -a errors=()
           for i in key/ci-0.key pub/ci-0.pub key/ci-0.password; do

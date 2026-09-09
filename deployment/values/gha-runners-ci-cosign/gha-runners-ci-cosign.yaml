@@ -21,7 +21,8 @@ gha-runner-scale-set:
               mountPath: /var/run/secrets/cosign/pub
               readOnly: true
             - name: registry-credentials
-              mountPath: /var/run/secrets/registry-credentials
+              mountPath: /home/runner/.docker/config.json # note, this makes /home/runner/.docker readonly for `runner` user
+              subPath: .dockerconfigjson
               readOnly: true
       volumes:
         - name: cosign-key
