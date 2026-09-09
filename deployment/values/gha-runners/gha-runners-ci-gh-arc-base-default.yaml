@@ -1,7 +1,7 @@
 ---
 gha-runner-scale-set:
   maxRunners: 10
-  minRunners: 0
+  minRunners: 1
   runnerScaleSetName: ci-gh-arc-base-default
   scaleSetLabels:
     - docker
@@ -24,7 +24,7 @@ gha-runner-scale-set:
         image: registry.p.tilinin.com:8888/docker-hub/docker:29.5.3-dind
         args:
           - dockerd
-          - --host=unix:///var/run/docker.sock
+          - --host=unix:///var/run/dind/docker.sock
           - --group=$(DOCKER_GROUP_GID)
         env:
           - name: DOCKER_GROUP_GID
@@ -36,6 +36,7 @@ gha-runner-scale-set:
           exec:
             command:
               - docker
+              - --host=unix:///var/run/dind/docker.sock
               - info
           initialDelaySeconds: 0
           failureThreshold: 24
@@ -44,7 +45,7 @@ gha-runner-scale-set:
           - name: work
             mountPath: /home/runner/_work
           - name: dind-sock
-            mountPath: /var/run
+            mountPath: /var/run/dind
           - name: dind-externals
             mountPath: /home/runner/externals
       containers:
@@ -53,20 +54,19 @@ gha-runner-scale-set:
           command: ["/home/runner/run.sh"]
           env:
             - name: DOCKER_HOST
-              value: unix:///var/run/docker.sock
+              value: unix:///var/run/dind/docker.sock
             - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
               value: "120"
           volumeMounts:
             - name: work
               mountPath: /home/runner/_work
             - name: dind-sock
-              mountPath: /var/run
+              mountPath: /var/run/dind
             - name: registry-credentials
-              mountPath: /home/runner/.docker/config.json
-              subPath: .dockerconfigjson
+              mountPath: /var/run/secrets/registry-credentials
               readOnly: true
             - name: aws-credentials
-              mountPath: /aws
+              mountPath: /var/run/secrets/aws-credentials
       volumes:
         - name: work
           emptyDir: {}

@@ -69,5 +69,10 @@ runs:
             --driver-opt image="${image}"
 
         docker buildx use "${name}"
+
+        [[ -s ~/.docker/config.json ]] || {
+          mkdir -p ~/.docker
+          cp /var/run/secrets/registry-credentials/.dockerconfigjson ~/.docker/config.json
+        }
         
         echo "name=${name}" >> "${GITHUB_OUTPUT}"

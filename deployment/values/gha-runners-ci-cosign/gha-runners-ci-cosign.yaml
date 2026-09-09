@@ -1,6 +1,6 @@
 gha-runner-scale-set:
   maxRunners: 5
-  minRunners: 0
+  minRunners: 1
   runnerScaleSetName: ci-cosign
   scaleSetLabels:
     - cosign
@@ -15,14 +15,13 @@ gha-runner-scale-set:
             - /home/runner/run.sh
           volumeMounts:
             - name: cosign-key
-              mountPath: /cosign/key
+              mountPath: /var/run/secrets/cosign/key
               readOnly: true
             - name: cosign-pub
-              mountPath: /cosign/pub
+              mountPath: /var/run/secrets/cosign/pub
               readOnly: true
             - name: registry-credentials
-              mountPath: /home/runner/.docker/config.json
-              subPath: .dockerconfigjson
+              mountPath: /var/run/secrets/registry-credentials
               readOnly: true
       volumes:
         - name: cosign-key

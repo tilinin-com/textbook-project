@@ -24,7 +24,13 @@ jobs:
         id: cosign
         run: |
           set -e
-          cd /cosign
+
+          [[ -s ~/.docker/config.json ]] || {
+            mkdir -p ~/.docker
+            cp /var/run/secrets/registry-credentials/.dockerconfigjson ~/.docker/config.json
+          }
+
+          cd /var/run/secrets/cosign
           declare -a errors=()
           for i in key/ci-0.key pub/ci-0.pub key/ci-0.password; do
             [[ -s "${i}" ]] || errors+=("File not found: $(pwd)/${i}")
