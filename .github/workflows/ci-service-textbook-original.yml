@@ -116,19 +116,24 @@ jobs:
       - name: Build
         id: build
         run: |
-          set -xe
+          set -e
+          cd /aws; for i in AWS_*; do declare -x "${i}=$(cat ${i})"; done; cd -
+          set -x
 
           cd "${{ inputs.image_chdir }}"
-          image="${{ inputs.registry }}/textbook-project/${{ inputs.name }}:${{ needs.version.outputs.version }}"
+          repository="textbook-project/${{ inputs.name }}"
+          image="${{ inputs.registry }}/${repository}:${{ needs.version.outputs.version }}"
+          cache_option="type=s3,bucket=ci-docker-buildx-cache,region=${AWS_DEFAULT_REGION},endpoint_url=${AWS_ENDPOINT_URL_S3},use_path_style=true,name=textbook-project,prefix=${repository}/"
 
           docker buildx build \
             --platform linux/amd64 \
+            --cache-from "${cache_option}" \
+            --cache-to "${cache_option},touch_refresh=15m" \
             --annotation "branch=${GITHUB_REF_NAME}" \
             --annotation "commit=${GITHUB_SHA}" \
             --annotation "repository=${GITHUB_REPOSITORY}" \
             -t "${image}" \
             -f "${{ inputs.image_dockerfile }}" \
-            --no-cache \
             --push \
             "${{ inputs.image_context }}"
 

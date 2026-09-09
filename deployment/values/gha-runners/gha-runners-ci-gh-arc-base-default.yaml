@@ -61,10 +61,22 @@ gha-runner-scale-set:
               mountPath: /home/runner/_work
             - name: dind-sock
               mountPath: /var/run
+            - name: registry-credentials
+              mountPath: /home/runner/.docker/config.json
+              subPath: .dockerconfigjson
+              readOnly: true
+            - name: aws-credentials
+              mountPath: /aws
       volumes:
-      - name: work
-        emptyDir: {}
-      - name: dind-sock
-        emptyDir: {}
-      - name: dind-externals
-        emptyDir: {}
+        - name: work
+          emptyDir: {}
+        - name: dind-sock
+          emptyDir: {}
+        - name: dind-externals
+          emptyDir: {}
+        - name: registry-credentials
+          secret:
+            secretName: registry-credentials-gha-ci
+        - name: aws-credentials
+          secret:
+            secretName: aws-credentials-gha-ci
