@@ -75,7 +75,7 @@ gha-runner-scale-set:
             - name: docker-config
               mountPath: /home/runner/.docker
             - name: aws-credentials
-              mountPath: /var/run/secrets/aws-credentials
+              mountPath: /var/run/secrets/aws
       volumes:
         - name: work
           emptyDir: {}

@@ -117,7 +117,7 @@ jobs:
         id: build
         run: |
           set -e
-          cd /aws; for i in AWS_*; do declare -x "${i}=$(cat ${i})"; done; cd -
+          cd /var/run/secrets/aws; for i in AWS_*; do declare -x "${i}=$(cat ${i})"; done; cd -
           set -x
 
           cd "${{ inputs.image_chdir }}"
