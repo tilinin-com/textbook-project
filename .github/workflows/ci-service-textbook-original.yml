@@ -58,8 +58,8 @@ jobs:
     container:
       image: ${{ inputs.test_runner_image }}
       env:
-        PIP_INDEX_URL: http://pypi.h.tilinin.com/root/pypi/+simple
-        PIP_TRUSTED_HOST: pypi.h.tilinin.com
+        PIP_INDEX_URL: http://pypi/root/pypi/+simple
+        PIP_TRUSTED_HOST: pypi
     runs-on: ci-gh-arc-base-default
     steps:
       - name: Checkout
