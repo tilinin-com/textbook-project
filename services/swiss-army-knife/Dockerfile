@@ -1,5 +1,12 @@
 FROM debian:stable-slim
 
+LABEL org.opencontainers.image.title="Swiss Army Knife" \
+      org.opencontainers.image.description="Various tools for the development and maintenance." \
+      org.opencontainers.image.vendor="Textbook Project" \
+      org.opencontainers.image.licenses="BSD-3-Clause" \
+      org.opencontainers.image.documentation="https://github.com/tilinin-com/textbook-project/tree/master/docs" \
+      org.opencontainers.image.authors="Pavlo Tilinin <pavlo.tilinin@gmail.com>"
+
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN \

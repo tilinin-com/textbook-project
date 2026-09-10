@@ -121,17 +121,40 @@ jobs:
           set -x
 
           cd "${{ inputs.image_chdir }}"
-          repository="textbook-project/${{ inputs.name }}"
-          image="${{ inputs.registry }}/${repository}:${{ needs.version.outputs.version }}"
-          cache_option="type=s3,bucket=ci-docker-buildx-cache,region=${AWS_DEFAULT_REGION},endpoint_url=${AWS_ENDPOINT_URL_S3},use_path_style=true,name=textbook-project,prefix=${repository}/"
+          image_repository="textbook-project/${{ inputs.name }}"
+          image="${{ inputs.registry }}/${image_repository}:${{ needs.version.outputs.version }}"
+          cache_option_base="type=s3,region=${AWS_DEFAULT_REGION},endpoint_url=${AWS_ENDPOINT_URL_S3},use_path_style=true"
+          cache_option_base+="bucket=ci-docker-buildx-cache-textbook-project,prefix=${image_repository}/"
+
+          declare -a cache_options
+
+          main_branch=master
+          main_branch_prefix="persistent/${main_branch}/${image_repository}/"
+
+          if [[ "${GITHUB_REF_NAME}" == "${main_branch}" ]]; then
+            cache_options+=(
+              --cache-from "${cache_option_base},prefix=${main_branch_prefix}"
+              --cache-to "${cache_option_base},prefix=${main_branch_prefix},touch_refresh=15m"
+            )
+          else
+            transient_branch_prefix="transient/$(printf "${GITHUB_REF_NAME}" |base64 -w 0)/${image_repository}/"
+            cache_options+=(
+              --cache-from "${cache_option_base},prefix=${transient_branch_prefix}"
+              --cache-from "${cache_option_base},prefix=${main_branch_prefix}"
+              --cache-to "${cache_option_base},prefix=${transient_branch_prefix},touch_refresh=15m"
+            )
+          fi
 
           docker buildx build \
             --platform linux/amd64 \
-            --cache-from "${cache_option}" \
-            --cache-to "${cache_option},touch_refresh=15m" \
-            --annotation "branch=${GITHUB_REF_NAME}" \
-            --annotation "commit=${GITHUB_SHA}" \
-            --annotation "repository=${GITHUB_REPOSITORY}" \
+            "${cache_options[@]}" \
+            --annotation "index,manifest:branch=${GITHUB_REF_NAME}" \
+            --annotation "index,manifest:commit=${GITHUB_SHA}" \
+            --annotation "index,manifest:repository=${GITHUB_REPOSITORY}" \
+            --annotation "index,manifest:org.opencontainers.image.source=${GITHUB_REPOSITORY}" \
+            --annotation "index,manifest:org.opencontainers.image.version=${{ needs.version.outputs.version }}" \
+            --annotation "index,manifest:org.opencontainers.image.revision=${GITHUB_SHA}" \
+            --annotation "index,manifest:org.opencontainers.image.ref.name=${GITHUB_REF_NAME}" \
             -t "${image}" \
             -f "${{ inputs.image_dockerfile }}" \
             --push \
@@ -141,7 +164,7 @@ jobs:
 
 
   sign:
-    if: always() && (needs.build.result == 'success')
+    if: always() && (needs.build.result == 'success') && (github.ref_name == 'master')
     name: Sign
     needs:
       - build
