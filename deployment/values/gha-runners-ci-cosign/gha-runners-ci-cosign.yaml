@@ -1,116 +1,36 @@
 gha-runner-scale-set:
   maxRunners: 5
-  minRunners: 0
+  minRunners: 1
   runnerScaleSetName: ci-cosign
   scaleSetLabels:
     - cosign
   template:
     spec:
+      imagePullSecrets:
+        - name: registry-credentials-cri
       containers:
         - name: runner
           image: registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:2
           command:
             - /home/runner/run.sh
           volumeMounts:
-            - name: cosign-keys
-              mountPath: /cosign-keys
+            - name: cosign-key
+              mountPath: /var/run/secrets/cosign/key
+              readOnly: true
+            - name: cosign-pub
+              mountPath: /var/run/secrets/cosign/pub
+              readOnly: true
+            - name: registry-credentials
+              mountPath: /home/runner/.docker/config.json # note, this makes /home/runner/.docker readonly for `runner` user
+              subPath: .dockerconfigjson
               readOnly: true
       volumes:
-        - name: cosign-keys
+        - name: cosign-key
           secret:
-            secretName: cosign-keys
-  # Common parameters follow
-  runnerGroup: textbook-project
-  listenerMetrics:
-    counters:
-      gha_started_jobs_total:
-        labels:
-          - repository
-          - job_name
-          - event_name
-          - job_workflow_ref
-          - job_workflow_name
-          - job_workflow_target
-      gha_completed_jobs_total:
-        labels:
-          - repository
-          - job_name
-          - event_name
-          - job_result
-          - job_workflow_ref
-          - job_workflow_name
-          - job_workflow_target
-    gauges:
-      gha_assigned_jobs:
-        labels:
-          - name
-          - namespace
-          - repository
-      gha_running_jobs:
-        labels:
-          - name
-          - namespace
-          - repository
-          # gha_registered_runners:
-          #   labels: ["name", "namespace", "repository"]
-          # gha_busy_runners:
-          #   labels: ["name", "namespace", "repository"]
-          # gha_min_runners:
-          #   labels: ["name", "namespace", "repository"]
-          # gha_max_runners:
-          #   labels: ["name", "namespace", "repository"]
-          # gha_desired_runners:
-          #   labels: ["name", "namespace", "repository"]
-          # gha_idle_runners:
-          #   labels: ["name", "namespace", "repository"]
-    histograms:
-      gha_job_startup_duration_seconds:
-        labels:
-          - repository
-          - job_name
-          - event_name
-          - job_workflow_ref
-          - job_workflow_name
-          - job_workflow_target
-        buckets:
-          - 300
-          - 600
-          - 1200
-          - 2400
-          - 3600
-      gha_job_execution_duration_seconds:
-        labels:
-          - repository
-          - job_name
-          - event_name
-          - job_result
-          - job_workflow_ref
-          - job_workflow_name
-          - job_workflow_target
-        buckets:
-          - 300
-          - 600
-          - 1200
-          - 2400
-          - 3600
-  githubConfigUrl: https://github.com/tilinin-com
-  githubConfigSecret:
-    github_app_id: ENC[AES256_GCM,data:0xu1XGra/Q==,iv:aOH5KikdixRgWuta5/UcGcB/Jn4wWKr29cdBuKl7qas=,tag:q8sGatdZWevyuHf4rDIJkw==,type:str]
-    github_app_installation_id: ENC[AES256_GCM,data:IIq0FxstIXMW,iv:WocXPpnCZgmu8xW1P6WptxKI42cPCcbl6jRmqS6EQck=,tag:KDFKlRBO/yHyYyfJWhDaPA==,type:str]
-    github_app_private_key: ENC[AES256_GCM,data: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,iv:QcWT76MmOtSoL3P3O1EDPsR11TzjCsgrqcSx8eERkqU=,tag:KlmSRutBc16h1C0V9Cleug==,type:str]
-sops:
-  age:
-    - enc: |
-        -----BEGIN AGE ENCRYPTED FILE-----
-        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IGh2NDcwdyBuSnNW
-        dU1XK2hlbXorVkt1cWtRcXlPWlFOenhhdXZhU2wwZ2l3ZzFkQlhBCjJSUWtHR1VN
-        NmUwK3BWQWpvTElHcG15WUFnTFBrRmd0ZzlESUpOQlorcVUKLS0tIGpyb1J2THJ2
-        ZXdhZmY3WllXWkxPVzRteWYrVldYTm1MbTVoY0U2S2gwbDgKSDuJN5VSgk2XQ6Pq
-        a72kZog9njmeI8l1OJc9YFQSdDhK8Yi4CoqFfp/9mnAxf7qGKcgIqVZUanOaPEu1
-        rKGTWg==
-        -----END AGE ENCRYPTED FILE-----
-      recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
-  encrypted_regex: ^githubConfigSecret$
-  lastmodified: "2026-08-15T06:47:57Z"
-  mac: ENC[AES256_GCM,data:k8GBYdQdFYOZ/6pAfckZ0cmtIhjfEHE8SSL2WDlZzvOH8z/nwTZuh2+ZEa7aHIKk07UlSuCI4ChOMNDQI7764blXaxbsfT+LyM76NjuiXvsfzGFV0lOO7sgX7zALmQaqzLpiglcAiOk8ngeIVNNzViBS4FqVeuba8nfzg8NucjI=,iv:smjp5aahjTHwxpdFAtJEvyOeNqaeQGjHalsL1SdL0RI=,tag:gjZWWi157X4+ObBiXVGA+Q==,type:str]
-  version: 3.13.1
+            secretName: cosign-key
+        - name: cosign-pub
+          secret:
+            secretName: cosign-pub
+        - name: registry-credentials
+          secret:
+            secretName: registry-credentials-gha-ci

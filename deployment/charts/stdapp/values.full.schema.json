@@ -213,6 +213,19 @@
           ],
           "required": []
         },
+        "pullSecret": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/k8sname",
+              "required": []
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "name of the secret holding the pull secret",
+          "required": []
+        },
         "registry": {
           "$ref": "#/definitions/hostname_with_port",
           "default": "index.docker.io",

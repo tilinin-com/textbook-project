@@ -69,5 +69,5 @@ runs:
             --driver-opt image="${image}"
 
         docker buildx use "${name}"
-        
+
         echo "name=${name}" >> "${GITHUB_OUTPUT}"

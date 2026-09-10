@@ -73,15 +73,24 @@ jobs:
           esac
           version_image="${registry}/${version_repository}:${base}"
 
-          http_code=$(
-            curl -LSs --retry 5 --retry-delay 5 --connect-timeout 5 -m 15 --retry-connrefused \
-              -o /dev/null -w "%{http_code}" \
-              -H 'Accept: application/vnd.oci.image.index.v1+json' \
-              -H 'Accept: application/vnd.oci.image.manifest.v1+json' \
-              -H 'Accept: application/vnd.docker.distribution.manifest.list.v2+json' \
-              -H 'Accept: application/vnd.docker.distribution.manifest.v2+json' \
-              "https://${registry}/v2/${version_repository}/manifests/${base}"
-          )
+          set +e
+          err="$(crane digest "${version_image}" 2>&1 >/dev/null)"
+          rc=$?
+          set -e
+          if [[ ${rc} -eq 0 ]]; then
+            http_code=200
+          elif grep -qiE 'MANIFEST_UNKNOWN|NAME_UNKNOWN' <<< "${err}"; then
+            http_code=404
+          elif grep -qiE '\bUNAUTHORIZED\b' <<< "${err}"; then
+            http_code=401
+          elif grep -qiE '\bDENIED\b' <<< "${err}"; then
+            http_code=403
+          elif [[ "${err}" =~ unexpected\ status\ code\ ([0-9]{3}) ]]; then
+            http_code="${BASH_REMATCH[1]}"
+          else
+            echo "${err}" >&2
+            http_code=000
+          fi
 
           case "${http_code}" in
             200)
@@ -94,7 +103,8 @@ jobs:
               docker image rm "${version_image}"
               ;;
             404) counter=0 ;;
-            *) echo "REGISTRY_ERROR (HTTP ${http_code} where 200 or 404 expected)" >&2; exit 1 ;;
+            *) echo "${err}" >&2
+               echo "REGISTRY_ERROR (HTTP ${http_code} where 200 or 404 expected)" >&2; exit 1 ;;
           esac
 
           let ++counter

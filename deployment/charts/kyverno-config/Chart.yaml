@@ -1,0 +1,4 @@
+apiVersion: v2
+name: kyverno-config
+type: application
+version: 0.1.0

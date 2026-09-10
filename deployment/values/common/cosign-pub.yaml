@@ -1,0 +1,30 @@
+secrets:
+  cosign-pub:
+    data:
+      ci-0.pub: ENC[AES256_GCM,data:Nwp74vChC9xZ4o5RjKJqMvJ2y1J5D7wO4vp/dQ7Ll6brT+Wog5gHcE1Bn3OxNOKNHZByrtdDQk+QKmzcsAuABdcMcZD/Xqn5Q1A4tQdCaf8Fc5CAU7vfOAEejD39UzBEjDNWjfl2dX9aWM5fMS+UPNykw/WhZUorkZou7VdzvMYe+Bct3KzKRJHygc+s9d/v2csUj0e8ZTNW9LCI9ULwmQ1BMUvn1Z5wmynxwzBK2x3UpQ==,iv:Eow+EkxnYgfCEJBWHO5xEfqaE1N+nWbHpNn37b4OFUU=,tag:/s8dVSJMYHPvMQ1lwYeGmg==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IE1yZzVFUSBLdWJ6
+        cHhhVVpwZmFjb0xNRTl5Qmpsc2twQ1NmSkhJY2c3VTZPMG5STkd3ClFkdWxkeGNl
+        aElSWnBGbmQ4dFVMV2F2ZXNIbUFKZ2RWNm10YVVhU2U1V28KLS0tIG9vQklxR092
+        ZnJKU3U0dnlMWWtVNHFPeW5EM3h0eG1aTHo5ajVIMlFQZk0Ks0cwAvURm4qVn8nC
+        yWd9WAMaHYbuM59BqG6ZQEsMYSMaDskztM6BlibA5n9xPtNIfGi+KamAKnEc+3KN
+        8HXTzw==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIID8mSIceakkD/FKxCBNoO8NdRSycBUIR695ddG4fYFp argocd sops age encryption key
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IGh2NDcwdyAxM0cr
+        ZERZck83NkEveXZKTmlTU0ZFdXRTam5KanYrSUI1N2w0MlFvL2lzClNVekRJTzhW
+        SWZ3NnI3MS9SQ2tTWHBkMm9tMjVhYmV6elZSWEM4WE5HbVUKLS0tIDdjbzFoVDlx
+        SGh3S01sUmE2SWgzUGpvdFB3N2VScFAyd2pTVUNnYW80dzQKHHCYVfTF2LXeNDe8
+        /OXEsybp8CLEdv93CGLBBn+KcPE4nOGHTunk6N71rldmdbNo7CEaDVZfF1+bihTu
+        lx1YBw==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
+  encrypted_regex: ^data$
+  lastmodified: "2026-08-26T11:08:03Z"
+  mac: ENC[AES256_GCM,data:PBjZlv6V2I8ABBsRVRVuacBlkxVMYrZW93O4/EyONrRAuNrgZvF/HeqQfonfvnEAPan1U2vmuXaLP8aQ0DpBg7QbJZv619mLlJeEr4jEPWKyX4NBgSsmWrkQXFmJ8vQPRsLJrBEaoHmsPDsHpFrUig/AJKR0S9AemhEZ3u5srt0=,iv:0lMPtO5w040tQhBXAG1VIPuwjQ+gr9wHMKyaV6mrsBY=,tag:InaPoRE7MjEaXYDaKbAscA==,type:str]
+  version: 3.13.1

@@ -1,7 +1,7 @@
 ---
 gha-runner-scale-set:
   maxRunners: 10
-  minRunners: 0
+  minRunners: 1
   runnerScaleSetName: ci-gh-arc-base-default
   scaleSetLabels:
     - docker
@@ -11,18 +11,30 @@ gha-runner-scale-set:
 
   template:
     spec:
+      imagePullSecrets:
+        - name: registry-credentials-cri
       initContainers:
       - name: init-dind-externals
         image: registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:2
-        command: ["cp", "-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
+        command:
+          - /bin/bash
+          - -xec
+          - |
+            cp -vr /home/runner/externals/. /home/runner/tmpDir/
+            cp -Lv /var/run/secrets/registry-credentials/.dockerconfigjson /home/runner/.docker/config.json
         volumeMounts:
+          - name: docker-config
+            mountPath: /home/runner/.docker
+          - name: registry-credentials
+            mountPath: /var/run/secrets/registry-credentials
+            readOnly: true
           - name: dind-externals
             mountPath: /home/runner/tmpDir
       - name: dind
         image: registry.p.tilinin.com:8888/docker-hub/docker:29.5.3-dind
         args:
           - dockerd
-          - --host=unix:///var/run/docker.sock
+          - --host=unix:///var/run/dind/docker.sock
           - --group=$(DOCKER_GROUP_GID)
         env:
           - name: DOCKER_GROUP_GID
@@ -34,6 +46,7 @@ gha-runner-scale-set:
           exec:
             command:
               - docker
+              - --host=unix:///var/run/dind/docker.sock
               - info
           initialDelaySeconds: 0
           failureThreshold: 24
@@ -42,7 +55,7 @@ gha-runner-scale-set:
           - name: work
             mountPath: /home/runner/_work
           - name: dind-sock
-            mountPath: /var/run
+            mountPath: /var/run/dind
           - name: dind-externals
             mountPath: /home/runner/externals
       containers:
@@ -51,18 +64,30 @@ gha-runner-scale-set:
           command: ["/home/runner/run.sh"]
           env:
             - name: DOCKER_HOST
-              value: unix:///var/run/docker.sock
+              value: unix:///var/run/dind/docker.sock
             - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
               value: "120"
           volumeMounts:
             - name: work
               mountPath: /home/runner/_work
             - name: dind-sock
-              mountPath: /var/run
+              mountPath: /var/run/dind
+            - name: docker-config
+              mountPath: /home/runner/.docker
+            - name: aws-credentials
+              mountPath: /var/run/secrets/aws
       volumes:
-      - name: work
-        emptyDir: {}
-      - name: dind-sock
-        emptyDir: {}
-      - name: dind-externals
-        emptyDir: {}
+        - name: work
+          emptyDir: {}
+        - name: dind-sock
+          emptyDir: {}
+        - name: dind-externals
+          emptyDir: {}
+        - name: docker-config
+          emptyDir: {}
+        - name: registry-credentials
+          secret:
+            secretName: registry-credentials-gha-ci
+        - name: aws-credentials
+          secret:
+            secretName: aws-credentials-gha-ci

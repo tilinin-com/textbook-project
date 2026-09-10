@@ -7,6 +7,9 @@ argo-cd:
       - name: helm-sops-key
         secret:
           secretName: helm-secrets-sops-age-key
+      - name: cosign-pub
+        secret:
+          secretName: cosign-pub
 
     volumeMounts:
       - mountPath: /var/run/helm/bundle
@@ -16,6 +19,8 @@ argo-cd:
         subPath: helm-wrapper.bash
       - mountPath: /var/run/helm/sops-key
         name: helm-sops-key
+      - mountPath: /cosign/pub
+        name: cosign-pub
 
     env:
       - name: SOPS_AGE_SSH_PRIVATE_KEY_FILE
@@ -24,13 +29,22 @@ argo-cd:
         value: /var/run/helm/bundle
       - name: HELM_BUNDLE_DEBUG
         value: ""
+      - name: HELM_BUNDLE_DO_NOT_VERIFY_OCI_IMAGE_CHARTS
+        value: ""
+      - name: HELM_BUNDLE_ACCEPT_OCI_IMAGE_CHARTS_ONLY
+        value: "1"
+      - name: HELM_BUNDLE_OCI_IMAGE_VERIFY_COSIGN_PUB_FILE
+        value: "/cosign/pub/ci-0.pub"
+
+    imagePullSecrets:
+      - name: registry-credentials-cri
 
     initContainers:
       - command:
         - bash
         - -xec
         - /bin/cp -v -r /helm/bundle/* /var/run/helm/bundle/
-        image: registry.p.tilinin.com:8888/ptilin/argocd-textbook-helm-wrapper:4
+        image: registry.p.tilinin.com:8888/ptilin/argocd-textbook-helm-wrapper:10
         name: helm-bundle
         volumeMounts:
         - mountPath: /var/run/helm/bundle

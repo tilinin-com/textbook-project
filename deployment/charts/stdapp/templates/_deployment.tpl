@@ -26,6 +26,10 @@ spec:
         app.kubernetes.io/name: {{ include "stdapp.name" $ | quote }}
         app.kubernetes.io/instance: {{ .Release.Name | quote }}
     spec:
+      {{- with .Values.image.pullSecret }}
+      imagePullSecrets:
+        - name: {{ . | quote }}
+      {{- end }}
       {{- with .Values.init }}
       {{-   if .enabled }}
       initContainers:

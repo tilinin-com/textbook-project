@@ -11,4 +11,10 @@ deployment:
 
 ingress:
   enabled: true
-  hostname: textbook-api-qa.h.tilinin.com
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+  hostname: &hostname textbook-api-qa.h.tilinin.com
+  tls:
+    - hosts:
+        - *hostname
+      secretName: tls-wildcard-h.tilinin.com

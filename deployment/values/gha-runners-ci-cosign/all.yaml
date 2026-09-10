@@ -1,0 +1,95 @@
+gha-runner-scale-set:
+  runnerGroup: textbook-project
+  listenerMetrics:
+    counters:
+      gha_started_jobs_total:
+        labels:
+          - repository
+          - job_name
+          - event_name
+          - job_workflow_ref
+          - job_workflow_name
+          - job_workflow_target
+      gha_completed_jobs_total:
+        labels:
+          - repository
+          - job_name
+          - event_name
+          - job_result
+          - job_workflow_ref
+          - job_workflow_name
+          - job_workflow_target
+    gauges:
+      gha_assigned_jobs:
+        labels:
+          - name
+          - namespace
+          - repository
+      gha_running_jobs:
+        labels:
+          - name
+          - namespace
+          - repository
+          # gha_registered_runners:
+          #   labels: ["name", "namespace", "repository"]
+          # gha_busy_runners:
+          #   labels: ["name", "namespace", "repository"]
+          # gha_min_runners:
+          #   labels: ["name", "namespace", "repository"]
+          # gha_max_runners:
+          #   labels: ["name", "namespace", "repository"]
+          # gha_desired_runners:
+          #   labels: ["name", "namespace", "repository"]
+          # gha_idle_runners:
+          #   labels: ["name", "namespace", "repository"]
+    histograms:
+      gha_job_startup_duration_seconds:
+        labels:
+          - repository
+          - job_name
+          - event_name
+          - job_workflow_ref
+          - job_workflow_name
+          - job_workflow_target
+        buckets:
+          - 300
+          - 600
+          - 1200
+          - 2400
+          - 3600
+      gha_job_execution_duration_seconds:
+        labels:
+          - repository
+          - job_name
+          - event_name
+          - job_result
+          - job_workflow_ref
+          - job_workflow_name
+          - job_workflow_target
+        buckets:
+          - 300
+          - 600
+          - 1200
+          - 2400
+          - 3600
+  githubConfigUrl: https://github.com/tilinin-com
+  githubConfigSecret:
+    github_app_id: ENC[AES256_GCM,data:4vUpo+4yqQ==,iv:VNy5HHXbqTQWzrtoT0wC1MmRCf7CfG3xbftyGfIC+sc=,tag:3e8sNFkCu7yPnn1lbBPG2Q==,type:str]
+    github_app_installation_id: ENC[AES256_GCM,data:CzO9K8AsHNIf,iv:da2nxdFuoTsoF8zTX9gGFgZingsu7QU59fxzLCz3eB4=,tag:H/TQh7BM1XLYHE3Pap8vhA==,type:str]
+    github_app_private_key: ENC[AES256_GCM,data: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,iv:M9VKwB/XJhWOIzrO0DW2kXuP2g5kN/Iu9QxgGCqF57I=,tag:q/7FOI1yPTKhGdrIHMRN5Q==,type:str]
+sops:
+  age:
+    - enc: |
+        -----BEGIN AGE ENCRYPTED FILE-----
+        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IGh2NDcwdyA1eEw5
+        aFB1Y29lODd3YnUxdmV3c3QzZGRPcmtIcWVSajhkQnJRZ2VqaGprCmxFVHhaVzlF
+        N050T2wrMzFNMTdzSmNMOHQybUp1NExXY2JjZzNyeU9WYzQKLS0tIE1admpRNHd2
+        amNUUzJ4ajkzU1ZIV0IzVXpCSzJxZXU1NHREbWJaUkVreG8KoHluFNKqadhylvTb
+        U2Oqm+McsdN0lr2zv64mGFq9HlundMAQ/y2k2g+Y++VSNvBnjUaMlVLu3DfhEelP
+        nRafHg==
+        -----END AGE ENCRYPTED FILE-----
+      recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
+  encrypted_regex: ^githubConfigSecret$
+  lastmodified: "2026-09-09T14:21:30Z"
+  mac: ENC[AES256_GCM,data:CO5in62wanFWypbUPwqPOcaCuPuEnKhJSS5uq5OgDWMnTyHZufOLLg9WZ7XJf53NhBLim1ap4VxC/1AbayE+QMBUSAknxeV2nXSH8hvBQhaJ3gqt3CjyP5djvnByg2hDcv8jK2Q5QoZ31+gokRffjzwk3zeLjFabqNBqPuvi+AI=,iv:Bi1bmCGEGxQCiG9F4wwWQvfyJWmdRtX3efepeBA2FHI=,tag:JWxpqmzAacX5IiK08k9KVQ==,type:str]
+  version: 3.13.1

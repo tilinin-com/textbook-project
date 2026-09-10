@@ -108,6 +108,11 @@
 #         enum: ["Always", "Never", "IfNotPresent"]
 #         description: pull policy
 #         default: IfNotPresent
+#       pullSecret:
+#         anyOf:
+#           - $ref: "#/definitions/k8sname"
+#           - type: "null"
+#         description: name of the secret holding the pull secret
 #   oci_image_command:
 #     anyOf:
 #       - type: array
@@ -236,6 +241,7 @@ image:
   repository: ptilin/my-app
   tag: 4
   pullPolicy: IfNotPresent
+  pullSecret: registry-credentials-cri
 
 
 # @schema
