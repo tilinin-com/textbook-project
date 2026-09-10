@@ -123,7 +123,7 @@ jobs:
           cd "${{ inputs.image_chdir }}"
           image_repository="textbook-project/${{ inputs.name }}"
           image="${{ inputs.registry }}/${image_repository}:${{ needs.version.outputs.version }}"
-          cache_option_base="type=s3,region=${AWS_DEFAULT_REGION},endpoint_url=${AWS_ENDPOINT_URL_S3},use_path_style=true"
+          cache_option_base="type=s3,region=${AWS_DEFAULT_REGION},endpoint_url=${AWS_ENDPOINT_URL_S3},use_path_style=true,"
           cache_option_base+="bucket=ci-docker-buildx-cache-textbook-project,prefix=${image_repository}/"
 
           declare -a cache_options
