@@ -1,0 +1,21 @@
+{{- range $name, $role := .Values.roles }}
+{{-   $labels := dict "app.kubernetes.io/name" $name "app.kubernetes.io/instance" $.Release.Name }}
+{{-   with $role.labels }}
+{{-     $labels = mustMerge $labels . }}
+{{-   end }}
+{{-   $rules := list }}
+{{-   with $role.rules }}
+{{-     range $role.rules }}
+{{-       $rule := mustMergeOverwrite (dict "apiGroups" (list "")) . }}
+{{-       $rules = append $rules $rule }}
+{{-     end }}
+{{-   end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $.Release.Namespace | quote }}
+  labels: {{ $labels | toYaml | nindent 4 }}
+rules: {{ $rules | toYaml | nindent 2 }}
+{{- end }}

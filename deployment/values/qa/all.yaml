@@ -6,11 +6,11 @@ image:
 env:
   LOG_FORMAT: json # one of "json" or "plain"
   LOG_LEVEL: DEBUG # one of "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
-  PGUSER: opaque=postgresql:PGUSER
-  PGPASSWORD: opaque=postgresql:PGPASSWORD
-  PGDATABASE: opaque=postgresql:PGDATABASE
-  PGHOST: external=textbook/db/connection:PGHOST
-  PGPORT: external=textbook/db/connection:PGPORT
+  PGUSER: external=textbook/db/user/PGUSER
+  PGPASSWORD: external=textbook/db/user/PGPASSWORD
+  PGDATABASE: external=textbook/db/user/PGDATABASE
+  PGHOST: external=textbook/db/connection/PGHOST
+  PGPORT: external=textbook/db/connection/PGPORT
 
 serviceMonitor:
   enabled: true

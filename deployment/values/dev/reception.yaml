@@ -20,4 +20,4 @@ ingress:
   tls:
     - hosts:
         - *hostname
-      secretName: tls-wildcard-h.tilinin.com
+      secretName: tls-wildcard.h.tilinin.com

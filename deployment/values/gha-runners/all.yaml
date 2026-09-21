@@ -73,23 +73,4 @@ gha-runner-scale-set:
           - 2400
           - 3600
   githubConfigUrl: https://github.com/tilinin-com
-  githubConfigSecret:
-    github_app_id: ENC[AES256_GCM,data:vghMrzRkJQ==,iv:J7lt+3GJ3tFCDcKQjZf22Kr2oDhQE6OKNl4k9DXjj84=,tag:+FQ86tgejOJWfyk8VhCyUA==,type:str]
-    github_app_installation_id: ENC[AES256_GCM,data:dOvqvi67m8sF,iv:0A4RA4WPAmNfS293w62vURXWiGFgmdvE1u2gt8Buwuw=,tag:ek4xmYjBTVrBWAjxwWlY+w==,type:str]
-    github_app_private_key: ENC[AES256_GCM,data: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,iv:pLEgfY82dEO762KbbMHSGlFBgYG43kcZ+zPeFv/OQXg=,tag:NYOwM/V/ZmtfpF3GHopWwA==,type:str]
-sops:
-  age:
-    - enc: |
-        -----BEGIN AGE ENCRYPTED FILE-----
-        YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IHNzaC1lZDI1NTE5IGh2NDcwdyBiMjJ5
-        Zi8rdEJBdnhQWFpneDZvb2dITVlubXQwY3hxdGVicTFpenIrWFRJCjhNNHNyWVlO
-        SkY5bzdPYW55MWd3Nmo4VHJrRUtlUU1CZURReDkrckFMbTAKLS0tIHVHYmhhTHBS
-        Rk5Sa2NWSXFoeXFIV1RULzB3WVh6MGkyNUZGYktCS3FZeDQKxSIels1P7dDK8vjL
-        WnfYVjxSqiM2lwYjzxYQ7wjppTJ4506mgwV9F0dlA6VUjUfdMP0k/pYDBsJu2+tB
-        DpDRNA==
-        -----END AGE ENCRYPTED FILE-----
-      recipient: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPRsmBtgNZR7UB+iRABtvfCzMadgKdFYHiwEEvhrmqnN textbook-infra vault key
-  encrypted_regex: ^githubConfigSecret$
-  lastmodified: "2026-07-31T13:37:47Z"
-  mac: ENC[AES256_GCM,data:oVVnNO7WLDVkOQxg5v+QCnPdNYzb45AizFMGJdugkNxOWV32ngOV5pRUSgkaDGa+AWsFxuXk2jrrTJY2tgNILkRydFdKJMtqHSzT4paHX0SLg9ppb8Plx4Fh5DUZzTXYlDqG7tIviGEaeroGIy1I1+j3Q0zWcTKd0T4yf6a7uDI=,iv:QSpqOovQj/3T7QKcctbpVYfF7MQlYFy8ZOHVZQeQBLw=,tag:OPz7J25W2q/4hbULvY/9CA==,type:str]
-  version: 3.13.1
+  githubConfigSecret: github-app-tilinin-com-onprem-gh-arc

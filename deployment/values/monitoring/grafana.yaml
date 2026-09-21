@@ -14,7 +14,7 @@ grafana:
     tls:
       - hosts:
           - grafana.h.tilinin.com
-        secretName: tls-wildcard-h.tilinin.com
+        secretName: tls-wildcard.h.tilinin.com
 
   datasources:
     datasources.yaml:

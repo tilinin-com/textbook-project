@@ -1,6 +1,21 @@
 ---
 namespacedimagevalidatingpolicies:
   textbook-ci-signature:
+    variables:
+      - name: cosign_pub
+        expression: resource.Get("v1", "secrets", "cosign-pub")
+    credentials:
+      secrets:
+        - registry-credentials-kyverno
+    attestors:
+      - name: textbook-ci-signature
+        cosign:
+          key:
+            # data: |
+            #   -----BEGIN PUBLIC KEY-----
+            #   data here
+            #   -----END PUBLIC KEY-----
+            expression: string(base64.decode(variables.cosign_pub.data.pub))
     webhookConfiguration:
       timeoutSeconds: 15
     evaluation:
@@ -17,8 +32,6 @@ namespacedimagevalidatingpolicies:
           resources: ['pods']
     matchImageReferences:
      - glob: '*'
-    # attestors:
-    # see textbook-ci-signature-attestor-key-data.yaml
     validations:
       - expression: >-
           (images.?containers.orValue([]) + images.?initContainers.orValue([]) + images.?ephemeralContainers.orValue([]))

@@ -1,0 +1,19 @@
+---
+roles:
+  kyverno-nivp-secrets-readonly:
+    labels:
+      required-by-kyverno: "true"
+    rules:
+      - resources: ["secrets"]
+        verbs: ["get"]
+        resourceNames: ["cosign-pub"]
+
+rolebindings:
+  kyverno-nivp-secrets-readonly:
+    labels:
+      required-by-kyverno: "true"
+    roleRef:
+      name: kyverno-nivp-secrets-readonly
+    subjects:
+      - name: kyverno-admission-controller
+        namespace: kyverno

@@ -1,0 +1,27 @@
+---
+roles: {}
+# roles:
+#   my-role:
+#     labels:
+#       very_cool: label
+#     rules:
+#       - apiGroups: [""] # default is [""]
+#         resources: ["pods"]
+#         verbs: ["get", "list"]
+#       - apiGroups: [""]
+#         resources: ["pods/exec"]
+#         verbs: ["create"]
+
+rolebindings: {}
+# rolebindings:
+#   my-rolebinding:
+#     labels:
+#       very_cool: label
+#     roleRef:
+#       apiGroup: rbac.authorization.k8s.io # default is "rbac.authorization.k8s.io"
+#       kind: Role # default is "Role"
+#       name: my-role
+#     subjects:
+#       - kind: ServiceAccount # default is "ServiceAccount"
+#         namespace: my-namespace # default is the release namespace
+#         name: my-serviceaccount

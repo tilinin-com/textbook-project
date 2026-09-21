@@ -1,6 +1,6 @@
 ---
 valueFiles:
-  revision: &revision face-control
+  revision: &revision master
 
 apps:
   revision: *revision

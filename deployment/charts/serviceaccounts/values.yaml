@@ -1,0 +1,7 @@
+---
+serviceaccounts: {}
+
+# serviceaccounts:
+#   secret-store:
+#     labels:
+#       some: very-cool-label

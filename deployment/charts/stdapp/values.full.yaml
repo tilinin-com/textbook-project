@@ -198,10 +198,26 @@ externalSecrets:
   # @schema
   # type: string
   # description: refresh policy for external secrets
-  # enum: ["OnChange", "CreatedOnce"]
-  # default: OnChange
+  # enum: ["OnChange", "CreatedOnce", "Periodic"]
+  # default: Periodic
   # @schema
   refreshPolicy: OnChange
+
+  # @schema
+  # type: string
+  # description: creation policy for external secrets
+  # enum: ["Owner", "Orphan", "Merge", "None", "CreateOrMerge"]
+  # default: Owner
+  # @schema
+  creationPolicy: Owner
+
+  # @schema
+  # type: string
+  # description: deletion policy for external secrets
+  # enum: ["Delete", "Retain", "Merge"]
+  # default: Delete
+  # @schema
+  deletionPolicy: Delete
 
   # @schema
   # type: object
@@ -212,9 +228,9 @@ externalSecrets:
     # @schema
     # $ref: "#/definitions/k8sname"
     # description: name of the secret store that points to appropriate secrets service (HCP Vault, AWS Secrets Manager, etc.)
-    # default: secret-store
+    # default: env-secret-store
     # @schema
-    name: secret-store
+    name: env-secret-store
 
 
 # @schema

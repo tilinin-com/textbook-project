@@ -10,6 +10,9 @@ argo-cd:
       - name: cosign-pub
         secret:
           secretName: cosign-pub
+      - name: registry-credentials
+        secret:
+          secretName: registry-credentials-argocd
 
     volumeMounts:
       - mountPath: /var/run/helm/bundle
@@ -21,6 +24,10 @@ argo-cd:
         name: helm-sops-key
       - mountPath: /cosign/pub
         name: cosign-pub
+      - name: registry-credentials
+        mountPath: /home/argocd/.docker/config.json # note, this makes /home/argocd/.docker readonly for `argocd` user
+        subPath: .dockerconfigjson
+        readOnly: true
 
     env:
       - name: SOPS_AGE_SSH_PRIVATE_KEY_FILE
@@ -34,7 +41,7 @@ argo-cd:
       - name: HELM_BUNDLE_ACCEPT_OCI_IMAGE_CHARTS_ONLY
         value: "1"
       - name: HELM_BUNDLE_OCI_IMAGE_VERIFY_COSIGN_PUB_FILE
-        value: "/cosign/pub/ci-0.pub"
+        value: "/cosign/pub/pub"
 
     imagePullSecrets:
       - name: registry-credentials-cri
@@ -84,4 +91,4 @@ argo-cd:
       extraTls:
         - hosts:
             - argocd.h.tilinin.com
-          secretName: tls-wildcard-h.tilinin.com
+          secretName: tls-wildcard.h.tilinin.com

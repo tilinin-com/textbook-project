@@ -386,6 +386,30 @@
       "additionalProperties": false,
       "description": "how do we interact with outer secrets engine",
       "properties": {
+        "creationPolicy": {
+          "default": "Owner",
+          "description": "creation policy for external secrets",
+          "enum": [
+            "Owner",
+            "Orphan",
+            "Merge",
+            "None",
+            "CreateOrMerge"
+          ],
+          "title": "creationPolicy",
+          "type": "string"
+        },
+        "deletionPolicy": {
+          "default": "Delete",
+          "description": "deletion policy for external secrets",
+          "enum": [
+            "Delete",
+            "Retain",
+            "Merge"
+          ],
+          "title": "deletionPolicy",
+          "type": "string"
+        },
         "refreshInterval": {
           "$ref": "#/definitions/k8stime",
           "default": "5m",
@@ -393,11 +417,12 @@
           "required": []
         },
         "refreshPolicy": {
-          "default": "OnChange",
+          "default": "Periodic",
           "description": "refresh policy for external secrets",
           "enum": [
             "OnChange",
-            "CreatedOnce"
+            "CreatedOnce",
+            "Periodic"
           ],
           "title": "refreshPolicy",
           "type": "string"
@@ -407,7 +432,7 @@
           "properties": {
             "name": {
               "$ref": "#/definitions/k8sname",
-              "default": "secret-store",
+              "default": "env-secret-store",
               "description": "name of the secret store that points to appropriate secrets service (HCP Vault, AWS Secrets Manager, etc.)",
               "required": []
             }

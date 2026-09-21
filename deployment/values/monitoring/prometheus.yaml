@@ -27,7 +27,7 @@ kube-prometheus-stack:
       tls:
         - hosts:
             - alertmanager.h.tilinin.com
-          secretName: tls-wildcard-h.tilinin.com
+          secretName: tls-wildcard.h.tilinin.com
 
   prometheus:
     ingress:
@@ -41,4 +41,4 @@ kube-prometheus-stack:
       tls:
         - hosts:
             - prometheus.h.tilinin.com
-          secretName: tls-wildcard-h.tilinin.com
+          secretName: tls-wildcard.h.tilinin.com

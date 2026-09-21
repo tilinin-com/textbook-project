@@ -15,30 +15,51 @@ function has_key() {
 }
 
 declare -a playlist=(
-	'{"ns":"monitoring","name":"secrets","f":["secrets://tls-common.yaml"]}'
+	'{"ns":"external-secrets","name":"external-secrets"}'
+
+	'{"ns":"monitoring","name":"serviceaccounts"}'
+	'{"ns":"monitoring","name":"secretstores"}'
+	'{"ns":"monitoring","name":"secrets"}'
 	'{"ns":"monitoring","name":"prometheus"}'
-	'{"ns":"monitoring","name":"grafana"}'
 	'{"ns":"monitoring","name":"prometheus-config"}'
+	'{"ns":"monitoring","name":"grafana"}'
 	'{"ns":"monitoring","name":"grafana-config"}'
-	'{"ns":"aux","name":"secrets","f":["secrets://tls-common.yaml","secrets://registry-credentials-cri.yaml"]}'
+
+	'{"ns":"aux","name":"serviceaccounts"}'
+	'{"ns":"aux","name":"secretstores"}'
+	'{"ns":"aux","name":"secrets"}'
 	'{"ns":"aux","name":"apt-cacher-ng","f":["all.yaml","apt-cacher-ng.yaml"]}'
 	'{"ns":"aux","name":"devpi","f":["all.yaml","devpi.yaml"]}'
+
 	'{"ns":"gha-controller","name":"gha-controller"}'
-	'{"ns":"gha-runners","name":"secrets","f":["secrets://secrets.yaml","secrets://registry-credentials-cri.yaml"]}'
+
+	'{"ns":"gha-runners","name":"serviceaccounts"}'
+	'{"ns":"gha-runners","name":"secretstores"}'
+	'{"ns":"gha-runners","name":"secrets"}'
 	'{"ns":"gha-runners","name":"gha-runners-ci-gh-arc-base-default","chart":"gha-runners",
-		"f":["secrets://all.yaml","gha-runners-ci-gh-arc-base-default.yaml"]}'
+		"f":["all.yaml","gha-runners-ci-gh-arc-base-default.yaml"]}'
 	'{"ns":"gha-runners","name":"aliases"}'
-	'{"ns":"gha-runners-ci-cosign","name":"secrets",
-		"f":["secrets://secrets.yaml","secrets://cosign-key.yaml",
-			"secrets://cosign-pub.yaml","secrets://registry-credentials-cri.yaml"]}'
+
+	'{"ns":"gha-runners-ci-cosign","name":"serviceaccounts"}'
+	'{"ns":"gha-runners-ci-cosign","name":"secretstores"}'
+	'{"ns":"gha-runners-ci-cosign","name":"secrets"}'
 	'{"ns":"gha-runners-ci-cosign","name":"gha-runners-ci-cosign","chart":"gha-runners",
-		"f":["secrets://all.yaml","gha-runners-ci-cosign.yaml"]}'
-	'{"ns":"argocd","name":"secrets",
-		"f":["secrets://secrets.yaml","secrets://tls-common.yaml","secrets://cosign-pub.yaml","secrets://registry-credentials-cri.yaml"]}'
+		"f":["all.yaml","gha-runners-ci-cosign.yaml"]}'
+
+	'{"ns":"argocd","name":"serviceaccounts"}'
+	'{"ns":"argocd","name":"secretstores"}'
+	'{"ns":"argocd","name":"secrets"}'
 	'{"ns":"argocd","name":"argocd"}'
 	'{"ns":"argocd","name":"argocd-config"}'
+	
+	'{"ns":"kyverno","name":"serviceaccounts"}'
+	'{"ns":"kyverno","name":"secretstores"}'
+	'{"ns":"kyverno","name":"secrets"}'
 	'{"ns":"kyverno","name":"kyverno"}'
-	'{"ns":"dev","name":"secrets","f":["secrets://secrets.yaml","secrets://tls-common.yaml","secrets://registry-credentials-cri.yaml"]}'
+	
+	'{"ns":"dev","name":"serviceaccounts"}'
+	'{"ns":"dev","name":"secretstores"}'
+	'{"ns":"dev","name":"secrets"}'
 	'{"ns":"dev","name":"migrator","f":["all.yaml","migrator.yaml"]}'
 	'{"ns":"dev","name":"housekeeper","f":["all.yaml","housekeeper.yaml"]}'
 	'{"ns":"dev","name":"workhorse","f":["all.yaml","workhorse.yaml"]}'
@@ -47,13 +68,20 @@ declare -a playlist=(
 	'{"ns":"dev","name":"swiss","f":["all.yaml","swiss.yaml"]}'
 	'{"ns":"dev","name":"prometheus-config"}'
 	'{"ns":"dev","name":"grafana-config"}'
-	'{"ns":"qa","name":"secrets","f":["secrets://registry-credentials-cri.yaml"]}'
-	'{"ns":"qa","name":"kyverno-config","f":["kyverno-config.yaml","secrets://textbook-ci-signature-attestor-key-data.yaml"]}'
-	'{"ns":"qa","name":"textbook-appset"}'
-	'{"ns":"prod","name":"secrets","f":["secrets://registry-credentials-cri.yaml"]}'
-	'{"ns":"prod","name":"kyverno-config","f":["kyverno-config.yaml","secrets://textbook-ci-signature-attestor-key-data.yaml"]}'
-	'{"ns":"prod","name":"textbook-appset"}'
 
+	'{"ns":"qa","name":"serviceaccounts"}'
+	'{"ns":"qa","name":"secretstores"}'
+	'{"ns":"qa","name":"secrets"}'
+	'{"ns":"qa","name":"rbac"}'
+	'{"ns":"qa","name":"kyverno-config"}'
+	'{"ns":"qa","name":"textbook-appset"}'
+
+	'{"ns":"prod","name":"serviceaccounts"}'
+	'{"ns":"prod","name":"secretstores"}'
+	'{"ns":"prod","name":"secrets"}'
+	'{"ns":"prod","name":"rbac"}'
+	'{"ns":"prod","name":"kyverno-config"}'
+	'{"ns":"prod","name":"textbook-appset"}'
 )
 
 declare -A components_available ns_available

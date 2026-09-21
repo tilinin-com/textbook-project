@@ -10,8 +10,8 @@
 {{-     if (hasPrefix "internal=" $value) }}
 {{-       $_ := set $internal_secrets $key (trimPrefix "internal=" $value) }}
 {{-     else if (hasPrefix "external=" $value) }}
-{{-       $secretName := mustRegexReplaceAll "^external=(.+):[^:]*$" $value "${1}" | default nil }}
-{{-       $keyName := mustRegexReplaceAll "^external=.+:([^:]*)$" $value "${1}" | default $key }}
+{{-       $secretName := mustRegexReplaceAll "^external=(.+)/[^/]+$" $value "${1}" | default nil }}
+{{-       $keyName := mustRegexReplaceAll "^external=.+/([^/]+)$" $value "${1}" | default $key }}
 {{-       if not $secretName }}
 {{          fail (cat "Invalid external secret reference: " $value) }}
 {{-       end }}
@@ -34,15 +34,15 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name | quote }}
 spec:
   refreshInterval: {{ (.Values.externalSecrets).refreshInterval | default "5m" }}
-  refreshPolicy: {{ (.Values.externalSecrets).refreshPolicy | default "OnChange" }}
+  refreshPolicy: {{ (.Values.externalSecrets).refreshPolicy | default "Periodic" }}
   secretStoreRef:
-    name: {{ ((.Values.externalSecrets).secretStoreRef).name | default "secret-store" }}
+    name: {{ ((.Values.externalSecrets).secretStoreRef).name | default "env-secret-store" }}
     kind: SecretStore
   target:
     name: {{ include "stdapp.name" . | quote }}
-    creationPolicy: Owner
-    deletionPolicy: Delete
-    immutable: false
+    creationPolicy: {{ (.Values.externalSecrets).creationPolicy | default "Owner" }}
+    deletionPolicy: {{ (.Values.externalSecrets).deletionPolicy | default "Delete" }}
+    immutable: {{ (.Values.externalSecrets).immutable | default false }}
     template:
       type: Opaque
       data:

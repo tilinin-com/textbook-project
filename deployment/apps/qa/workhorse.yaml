@@ -1,4 +1,4 @@
-chart: registry.p.tilinin.com:8888/textbook-charts/workhorse:1.7.0
+chart: registry.p.tilinin.com:8888/textbook-charts/workhorse:1.9.0
 valueFiles:
   - all.yaml
   - workhorse.yaml

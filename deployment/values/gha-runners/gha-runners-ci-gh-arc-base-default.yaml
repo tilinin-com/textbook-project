@@ -21,7 +21,8 @@ gha-runner-scale-set:
           - -xec
           - |
             cp -vr /home/runner/externals/. /home/runner/tmpDir/
-            cp -Lv /var/run/secrets/registry-credentials/.dockerconfigjson /home/runner/.docker/config.json
+            mkdir -p /home/runner/.docker
+            ln -s /var/run/secrets/registry-credentials/.dockerconfigjson /home/runner/.docker/config.json
         volumeMounts:
           - name: docker-config
             mountPath: /home/runner/.docker
@@ -74,6 +75,9 @@ gha-runner-scale-set:
               mountPath: /var/run/dind
             - name: docker-config
               mountPath: /home/runner/.docker
+            - name: registry-credentials
+              mountPath: /var/run/secrets/registry-credentials
+              readOnly: true
             - name: aws-credentials
               mountPath: /var/run/secrets/aws
       volumes:

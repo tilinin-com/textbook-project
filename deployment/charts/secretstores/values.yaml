@@ -1,0 +1,20 @@
+---
+secretstores: {}
+
+# secretstores:
+#   secret-store:
+#     labels:
+#       some: very-cool-label
+#     spec:
+#       refreshInterval: 300
+#       provider:
+#         vault:
+#           auth:
+#             kubernetes:
+#               mountPath: kubernetes
+#               role: dev
+#               serviceAccountRef:
+#                 name: secret-store
+#           path: path/to/secrets/engine/in/vault
+#           server: https://vault.h.tilinin.com:8200
+#           version: v2
