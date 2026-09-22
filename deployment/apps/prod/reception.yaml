@@ -1,4 +1,4 @@
-chart: registry.p.tilinin.com:8888/textbook-charts/reception:1.7.0
+chart: registry.p.tilinin.com:8888/textbook-charts/reception:1.10.0
 valueFiles:
   - all.yaml
   - reception.yaml

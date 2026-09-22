@@ -17,3 +17,5 @@ rolebindings:
     subjects:
       - name: kyverno-admission-controller
         namespace: kyverno
+      - name: kyverno-reports-controller
+        namespace: kyverno
