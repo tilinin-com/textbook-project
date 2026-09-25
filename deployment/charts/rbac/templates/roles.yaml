@@ -17,5 +17,8 @@ metadata:
   name: {{ $name | quote }}
   namespace: {{ $.Release.Namespace | quote }}
   labels: {{ $labels | toYaml | nindent 4 }}
+  {{- with $role.annotations }}
+  annotations: {{ . | toYaml | nindent 4 }}
+  {{- end }}
 rules: {{ $rules | toYaml | nindent 2 }}
 {{- end }}

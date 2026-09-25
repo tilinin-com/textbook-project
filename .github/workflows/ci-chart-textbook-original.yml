@@ -96,6 +96,7 @@ jobs:
           echo "image=${image}" >> "${GITHUB_OUTPUT}"
 
   sign:
+    if: always() && (needs.build.result == 'success') && (github.ref_name == 'master')
     name: Sign
     needs:
       - build

@@ -7,6 +7,20 @@ roles:
       - resources: ["secrets"]
         verbs: ["get"]
         resourceNames: ["cosign-pub"]
+  sso-read-textbook-project:
+    labels:
+      required-by-sso: "true"
+    rules:
+      - resources: ["*"]
+        verbs: ["get", "list", "watch"]
+        apiGroups: ["*"]
+  sso-write-textbook-project:
+    labels:
+      required-by-sso: "true"
+    rules:
+      - resources: ["*"]
+        verbs: ["*"]
+        apiGroups: ["*"]
 
 rolebindings:
   kyverno-nivp-secrets-readonly:
@@ -19,3 +33,25 @@ rolebindings:
         namespace: kyverno
       - name: kyverno-reports-controller
         namespace: kyverno
+  sso-read-textbook-project:
+    labels:
+      required-by-sso: "true"
+    roleRef:
+      apiGroup: rbac.authorization.k8s.io
+      kind: Role
+      name: sso-read-textbook-project
+    subjects:
+      - apiGroup: rbac.authorization.k8s.io
+        kind: Group
+        name: sso-read-textbook-project
+  sso-write-textbook-project:
+    labels:
+      required-by-sso: "true"
+    roleRef:
+      apiGroup: rbac.authorization.k8s.io
+      kind: Role
+      name: sso-write-textbook-project
+    subjects:
+      - apiGroup: rbac.authorization.k8s.io
+        kind: Group
+        name: sso-write-textbook-project

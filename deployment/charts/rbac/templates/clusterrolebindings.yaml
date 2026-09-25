@@ -1,0 +1,25 @@
+{{- range $name, $rolebinding := .Values.clusterrolebindings }}
+{{-   $labels := dict "app.kubernetes.io/name" $name "app.kubernetes.io/instance" $.Release.Name }}
+{{-   with $rolebinding.labels }}
+{{-     $labels = mustMerge $labels . }}
+{{-   end }}
+{{-   $roleRef := mustMergeOverwrite (dict "apiGroup" "rbac.authorization.k8s.io" "kind" "ClusterRole") $rolebinding.roleRef }}
+{{-   $subjects := list }}
+{{-   with $rolebinding.subjects }}
+{{-     range $rolebinding.subjects }}
+{{-       $subject := mustMergeOverwrite (dict "kind" "ServiceAccount" "namespace" $.Release.Namespace) . }}
+  {{-     $subjects = append $subjects $subject }}
+{{-     end }}
+{{-   end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $name | quote }}
+  labels: {{ $labels | toYaml | nindent 4 }}
+  {{- with $rolebinding.annotations }}
+  annotations: {{ . | toYaml | nindent 4 }}
+  {{- end }}
+roleRef: {{ $roleRef | toYaml | nindent 2 }}
+subjects: {{ $subjects | toYaml | nindent 2 }}
+{{- end }}

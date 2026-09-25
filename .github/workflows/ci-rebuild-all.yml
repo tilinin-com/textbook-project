@@ -1,0 +1,129 @@
+name: "All: rebuild"
+
+on:
+  workflow_dispatch:
+    inputs:
+      charts_action:
+        type: choice
+        default: skip
+        options:
+          - skip
+          - ci-only
+          - rebuild
+        description: "Charts"
+        required: true
+      services_action:
+        type: choice
+        default: skip
+        options:
+          - skip
+          - ci-only
+          - rebuild
+        description: "Services"
+        required: true
+
+jobs:
+  chart-secrets:
+    if: inputs.charts_action != 'skip'
+    name: "Rebuild chart: secrets"
+    uses: ./.github/workflows/ci-chart-secrets.yml
+    with:
+      image_build: ${{ inputs.charts_action == 'rebuild' }}
+      
+  chart-migrator:
+    if: inputs.charts_action != 'skip'
+    name: "Rebuild chart: migrator"
+    uses: ./.github/workflows/ci-chart-migrator.yml
+    with:
+      image_build: ${{ inputs.charts_action == 'rebuild' }}
+  
+  chart-housekeeper:
+    if: inputs.charts_action != 'skip'
+    name: "Rebuild chart: housekeeper"
+    uses: ./.github/workflows/ci-chart-housekeeper.yml
+    with:
+      image_build: ${{ inputs.charts_action == 'rebuild' }}
+  
+  chart-workhorse:
+    if: inputs.charts_action != 'skip'
+    name: "Rebuild chart: workhorse"
+    uses: ./.github/workflows/ci-chart-workhorse.yml
+    with:
+      image_build: ${{ inputs.charts_action == 'rebuild' }}
+
+  chart-gate:
+    if: inputs.charts_action != 'skip'
+    name: "Rebuild chart: gate"
+    uses: ./.github/workflows/ci-chart-gate.yml
+    with:
+      image_build: ${{ inputs.charts_action == 'rebuild' }}
+  
+  chart-reception:
+    if: inputs.charts_action != 'skip'
+    name: "Rebuild chart: reception"
+    uses: ./.github/workflows/ci-chart-reception.yml
+    with:
+      image_build: ${{ inputs.charts_action == 'rebuild' }}
+  
+  chart-swiss:
+    if: inputs.charts_action != 'skip'
+    name: "Rebuild chart: swiss"
+    uses: ./.github/workflows/ci-chart-swiss.yml
+    with:
+      image_build: ${{ inputs.charts_action == 'rebuild' }}
+  
+  chart-prometheus-config:
+    if: inputs.charts_action != 'skip'
+    name: "Rebuild chart: prometheus-config"
+    uses: ./.github/workflows/ci-chart-prometheus-config.yml
+    with:
+      image_build: ${{ inputs.charts_action == 'rebuild' }}
+  
+  chart-grafana-config:
+    if: inputs.charts_action != 'skip'
+    name: "Rebuild chart: grafana-config"
+    uses: ./.github/workflows/ci-chart-grafana-config.yml
+    with:
+      image_build: ${{ inputs.charts_action == 'rebuild' }}
+
+  service-migrator:
+    if: inputs.services_action != 'skip'
+    name: "Rebuild service: migrator"
+    uses: ./.github/workflows/ci-service-migrator.yml
+    with:
+      image_build: ${{ inputs.services_action == 'rebuild' }}
+
+  service-housekeeper:
+    if: inputs.services_action != 'skip'
+    name: "Rebuild service: housekeeper"
+    uses: ./.github/workflows/ci-service-housekeeper.yml
+    with:
+      image_build: ${{ inputs.services_action == 'rebuild' }}
+
+  service-workhorse:
+    if: inputs.services_action != 'skip'
+    name: "Rebuild service: workhorse"
+    uses: ./.github/workflows/ci-service-workhorse.yml
+    with:
+      image_build: ${{ inputs.services_action == 'rebuild' }}
+
+  service-gate:
+    if: inputs.services_action != 'skip'
+    name: "Rebuild service: gate"
+    uses: ./.github/workflows/ci-service-gate.yml
+    with:
+      image_build: ${{ inputs.services_action == 'rebuild' }}
+
+  service-reception:
+    if: inputs.services_action != 'skip'
+    name: "Rebuild service: reception"
+    uses: ./.github/workflows/ci-service-reception.yml
+    with:
+      image_build: ${{ inputs.services_action == 'rebuild' }}
+
+  service-swiss:
+    if: inputs.services_action != 'skip'
+    name: "Rebuild service: swiss"
+    uses: ./.github/workflows/ci-service-swiss.yml
+    with:
+      image_build: ${{ inputs.services_action == 'rebuild' }}

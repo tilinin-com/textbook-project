@@ -15,6 +15,8 @@ function has_key() {
 }
 
 declare -a playlist=(
+	'{"ns":"kube-system","name":"rbac"}'
+
 	'{"ns":"external-secrets","name":"external-secrets"}'
 
 	'{"ns":"monitoring","name":"serviceaccounts"}'
@@ -60,6 +62,7 @@ declare -a playlist=(
 	'{"ns":"dev","name":"serviceaccounts"}'
 	'{"ns":"dev","name":"secretstores"}'
 	'{"ns":"dev","name":"secrets"}'
+	'{"ns":"dev","name":"rbac"}'
 	'{"ns":"dev","name":"migrator","f":["all.yaml","migrator.yaml"]}'
 	'{"ns":"dev","name":"housekeeper","f":["all.yaml","housekeeper.yaml"]}'
 	'{"ns":"dev","name":"workhorse","f":["all.yaml","workhorse.yaml"]}'

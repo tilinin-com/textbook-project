@@ -25,3 +25,5 @@ rolebindings: {}
 #       - kind: ServiceAccount # default is "ServiceAccount"
 #         namespace: my-namespace # default is the release namespace
 #         name: my-serviceaccount
+clusterroles: {}
+clusterrolebindings: {}
