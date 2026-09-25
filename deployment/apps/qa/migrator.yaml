@@ -1,4 +1,4 @@
-chart: registry.p.tilinin.com:8888/textbook-charts/migrator:1.11.0
+chart: registry.p.tilinin.com:8888/textbook-charts/migrator:1.12.0
 valueFiles:
   - all.yaml
   - migrator.yaml
