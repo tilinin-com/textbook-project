@@ -15,7 +15,7 @@ namespacedimagevalidatingpolicies:
             #   -----BEGIN PUBLIC KEY-----
             #   data here
             #   -----END PUBLIC KEY-----
-            expression: string(base64.decode(variables.cosign_pub.data.pub))
+            expression: string(base64.decode(variables.cosign_pub.data["ci-0.pub"]))
     webhookConfiguration:
       timeoutSeconds: 15
     evaluation:

@@ -27,7 +27,7 @@ jobs:
 
           cd /var/run/secrets/cosign
           declare -a errors=()
-          for i in key/key pub/pub key/password; do
+          for i in key/ci-0.key pub/ci-0.pub key/ci-0.password; do
             [[ -s "${i}" ]] || errors+=("File not found: $(pwd)/${i}")
           done
           [[ ${#errors[@]} -eq 0 ]] || {
@@ -37,9 +37,9 @@ jobs:
             done
             exit 1
           }
-          export COSIGN_PASSWORD="$(cat key/password)"
-          export COSIGN_KEY="$(cat key/key)"
-          export COSIGN_PUB="$(cat pub/pub)"
+          export COSIGN_PASSWORD="$(cat key/ci-0.password)"
+          export COSIGN_KEY="$(cat key/ci-0.key)"
+          export COSIGN_PUB="$(cat pub/ci-0.pub)"
 
           set -x
           digest="$(crane digest "${{ inputs.image }}")"

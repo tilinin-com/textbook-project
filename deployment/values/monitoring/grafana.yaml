@@ -29,6 +29,8 @@ grafana:
             timeInterval: 20s
 
   grafana.ini:
+    # log:
+    #  level: debug
     smtp:
       enabled: true
       host: smtp.h.tilinin.com
@@ -39,6 +41,41 @@ grafana:
       from_name: "Grafana"
       skip_verify: true
 
+    server:
+      root_url: "https://grafana.h.tilinin.com"
+
+    auth.okta:
+      enabled: true
+      name: Okta
+      scopes: openid profile grafana
+      auth_url: "https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698/v1/authorize"
+      token_url: "https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698/v1/token"
+      api_url: "https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698/v1/userinfo"
+      role_attribute_strict: true # deny login for users in neither group
+      role_attribute_path: >-
+        contains("grafana-groups"[*], 'admin') && 'Admin' ||
+        contains("grafana-groups"[*], 'user') && 'Viewer' ||
+        'None'
+
+    auth.anonymous:
+      enabled: false
+      org_role: 'None'
+
   env:
     SMTP_USERNAME: ""
     SMTP_PASSWORD: ""
+
+  envValueFrom:
+    GF_AUTH_OKTA_CLIENT_ID:
+      secretKeyRef:
+        name: grafana-oidc-okta
+        key: client_id
+    GF_AUTH_OKTA_CLIENT_SECRET:
+      secretKeyRef:
+        name: grafana-oidc-okta
+        key: client_secret
+
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password

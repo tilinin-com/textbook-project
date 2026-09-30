@@ -41,7 +41,7 @@ argo-cd:
       - name: HELM_BUNDLE_ACCEPT_OCI_IMAGE_CHARTS_ONLY
         value: "1"
       - name: HELM_BUNDLE_OCI_IMAGE_VERIFY_COSIGN_PUB_FILE
-        value: "/cosign/pub/pub"
+        value: "/cosign/pub/ci-0.pub"
 
     imagePullSecrets:
       - name: registry-credentials-cri
@@ -56,6 +56,9 @@ argo-cd:
         volumeMounts:
         - mountPath: /var/run/helm/bundle
           name: helm-bundle
+
+  applicationSet:
+    allowAnyNamespace: true
 
   configs:
     params:
@@ -77,6 +80,34 @@ argo-cd:
       users.anonymous.enabled: false
       exec.enabled: true
       application.resourceTrackingMethod: annotation+label
+      url: https://argocd.h.tilinin.com
+      oidc.config: |
+        name: Okta
+        issuer: https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698
+        clientID: $argocd-oidc-okta:client_id
+        clientSecret: $argocd-oidc-okta:client_secret
+        requestedScopes: ["openid", "profile", "argocd"]
+
+    rbac:
+      create: true
+      policy.default: "role:readonly"
+      scopes: "[argocd-groups]"
+      policy.matchMode: glob # or "regex"
+      policy.csv: |
+        g, admin, role:admin
+        g, user, role:readonly
+
+        #   p, <role_name>, <resource>, <action>, <object>, <effect>
+        #   p, role:backend-operator, applications, get, backend-project/*, allow
+        #   p, role:backend-operator, applications, sync, backend-project/*, allow
+        #   p, role:backend-operator, logs, get, backend-project/*, allow
+        #   p, role:backend-operator, exec, create, backend-project/*, deny
+        #   p, role:org-admin, applications, *, */*, allow
+        #   p, role:org-admin, clusters, get, *, allow
+        #   p, role:org-admin, repositories, *, *, allow
+        #   p, role:org-admin, logs, get, *, allow
+        #   p, role:org-admin, exec, create, */*, allow
+        #   g, your-github-org:your-team, role:org-admin
 
   server:
     ingress:

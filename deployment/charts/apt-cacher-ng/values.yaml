@@ -6,7 +6,7 @@ deployment:
 
 image:
   registry: docker.p.tilinin.com:8888
-  repository: konstruktoid/apt-cacher-ng
+  repository: docker-hub/konstruktoid/apt-cacher-ng
   tag: "3.1"
 
 env: {}
