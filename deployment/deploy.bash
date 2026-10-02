@@ -38,6 +38,7 @@ declare -a playlist=(
 	'{"ns":"aux","name":"secrets"}'
 	'{"ns":"aux","name":"apt-cacher-ng","f":["all.yaml","apt-cacher-ng.yaml"]}'
 	'{"ns":"aux","name":"devpi","f":["all.yaml","devpi.yaml"]}'
+	'{"ns":"aux","name":"dgt","f":["all.yaml","dgt.yaml"]}'
 
 	'{"ns":"gha-controller","name":"gha-controller"}'
 

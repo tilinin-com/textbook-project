@@ -9,6 +9,3 @@ httproute:
   enabled: true
   hostnames:
     - apt.h.tilinin.com
-  parentRefs:
-    - name: default
-      namespace: envoy

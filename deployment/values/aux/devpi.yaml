@@ -3,12 +3,9 @@ image:
   tag: 1
 
 ingress:
-  enabled: true
+  enabled: false
 
 httproute:
   enabled: true
   hostnames:
     - pypi.h.tilinin.com
-  parentRefs:
-    - name: default
-      namespace: envoy
