@@ -111,15 +111,33 @@ argo-cd:
 
   server:
     ingress:
-      enabled: true
-      ingressClassName: traefik
-      hostname: argocd.h.tilinin.com
-      path: /
-      pathType: Prefix
+      enabled: false
       tls: false
-      annotations:
-        traefik.ingress.kubernetes.io/router.entrypoints: websecure
-      extraTls:
-        - hosts:
-            - argocd.h.tilinin.com
-          secretName: tls-wildcard.h.tilinin.com
+
+  extraObjects:
+    - |
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: argocd
+        namespace: "{{ $.Release.Namespace }}"
+        labels:
+          app.kubernetes.io/instance: "{{ $.Release.Name }}"
+          app.kubernetes.io/name: argocd
+      spec:
+        parentRefs:
+          - name: default
+            namespace: envoy
+        hostnames:
+          - argocd.h.tilinin.com
+        rules:
+          - backendRefs:
+              - group: ""
+                kind: Service
+                name: {{ include "argo-cd.server.fullname" . }}
+                port: {{ $.Values.server.service.servicePortHttp }}
+                weight: 1
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /

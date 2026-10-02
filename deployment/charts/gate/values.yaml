@@ -62,6 +62,17 @@ ingress:
     - path: /submit
       pathType: Exact
 
+httproute:
+  enabled: false
+  hostnames:
+    - api.textbook-project.h.tilinin.com
+  parentRefs:
+    - name: gateway-name
+      namespace: gateway-namespace
+  paths:
+    - value: /submit
+      type: Exact
+
 startupProbe:
   enabled: true
   httpGet:

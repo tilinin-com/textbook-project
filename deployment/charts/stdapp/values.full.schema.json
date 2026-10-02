@@ -454,6 +454,138 @@
       "title": "global",
       "type": "object"
     },
+    "httproute": {
+      "additionalProperties": false,
+      "description": "httproute settings",
+      "else": {
+        "required": [
+          "hostnames",
+          "parentRefs",
+          "paths"
+        ]
+      },
+      "if": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "const": false,
+                "required": []
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "required": []
+          }
+        },
+        "required": []
+      },
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/feature_switch",
+          "default": false,
+          "description": "whether to create an HTTPRoute for the application",
+          "required": []
+        },
+        "hostnames": {
+          "description": "hostnames to expose for the application",
+          "items": {
+            "$ref": "#/definitions/hostname",
+            "required": []
+          },
+          "minItems": 1,
+          "title": "hostnames",
+          "type": "array"
+        },
+        "parentRefs": {
+          "items": {
+            "additionalProperties": true,
+            "properties": {
+              "name": {
+                "$ref": "#/definitions/dnsname",
+                "description": "name of the parent reference",
+                "required": []
+              },
+              "namespace": {
+                "default": "{{ .Release.Namespace }}",
+                "required": []
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "title": "parentRefs",
+          "type": "array"
+        },
+        "paths": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "default": "PathPrefix",
+                "description": "path type",
+                "enum": [
+                  "Exact",
+                  "PathPrefix"
+                ],
+                "required": []
+              },
+              "value": {
+                "description": "path to expose",
+                "type": "string"
+              }
+            },
+            "required": [
+              "value"
+            ],
+            "type": "object"
+          },
+          "minItems": 1,
+          "title": "paths",
+          "type": "array"
+        },
+        "serviceName": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/dnsname",
+              "required": []
+            }
+          ],
+          "default": "my-app",
+          "description": "name of the backend service",
+          "required": [],
+          "title": "serviceName"
+        },
+        "servicePort": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/portnumber",
+              "required": []
+            }
+          ],
+          "default": "5000",
+          "description": "port of the backend service",
+          "required": [],
+          "title": "servicePort"
+        }
+      },
+      "required": [],
+      "then": {
+        "required": []
+      },
+      "title": "httproute",
+      "type": "object"
+    },
     "image": {
       "$ref": "#/definitions/oci_image",
       "description": "image to use for the main container",

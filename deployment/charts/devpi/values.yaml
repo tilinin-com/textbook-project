@@ -35,6 +35,17 @@ ingress:
     - path: /
       pathType: Prefix
 
+httproute:
+  enabled: false
+  hostnames:
+    - pypi.h.tilinin.com
+  parentRefs:
+    - name: gateway-name
+      namespace: gateway-namespace
+  paths:
+    - value: /
+      type: PathPrefix
+
 startupProbe: null
 
 readinessProbe: null

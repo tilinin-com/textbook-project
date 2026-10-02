@@ -50,6 +50,23 @@ ingress:
     - path: /acng-report.html
       pathType: Exact
 
+httproute:
+  enabled: false
+  hostnames:
+    - apt.h.tilinin.com
+  parentRefs:
+    - name: gateway-name
+      namespace: gateway-namespace
+  paths:
+    - value: /
+      type: Exact
+    - value: /style.css
+      type: Exact
+    - value: /favicon.ico
+      type: Exact
+    - value: /acng-report.html
+      type: Exact
+
 startupProbe:
   enabled: true
   httpGet:

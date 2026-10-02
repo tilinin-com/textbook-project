@@ -13,11 +13,12 @@ serviceMonitor:
   interval: 20s
 
 ingress:
+  enabled: false
+
+httproute:
   enabled: true
-  annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: websecure
-  hostname: &hostname textbook-api-dev.h.tilinin.com
-  tls:
-    - hosts:
-        - *hostname
-      secretName: tls-wildcard.h.tilinin.com
+  hostnames:
+    - textbook-api-dev.h.tilinin.com
+  parentRefs:
+    - name: default
+      namespace: envoy

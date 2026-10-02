@@ -13,6 +13,9 @@
 {{-   if (.Values.service).enabled -}}
 {{-     include "stdapp.service" $ -}}
 {{-   end -}}
+{{-   if (.Values.httproute).enabled -}}
+{{-     include "stdapp.httproute" $ -}}
+{{-   end -}}
 {{-   if (.Values.ingress).enabled -}}
 {{-     include "stdapp.ingress" $ -}}
 {{-   end -}}

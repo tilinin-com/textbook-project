@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=values.schema.json
+---
+deployment:
+  enabled: true
+  replicas: 1
+
+image:
+  pullSecret: registry-credentials-cri
+  registry: 172.18.0.1:8888
+  repository: ptilin/dgt
+  tag: 1.5.2
+
+env: {}
+
+ports:
+  - name: http
+    containerPort: &http_listen_port 63000
+
+service:
+  enabled: true
+  ports:
+    - name: http
+      port: *http_listen_port
+      targetPort: http
+
+ingress:
+  enabled: false
+  hostname: dgt.t.tilinin.com
+  paths:
+    - path: /
+      pathType: Prefix
+
+httproute:
+  enabled: false
+  hostnames:
+    - dgt.t.tilinin.com
+  parentRefs:
+    - name: gateway-name
+      namespace: gateway-namespace
+  paths:
+    - value: /
+      type: PathPrefix
+
+startupProbe:
+  enabled: true
+  httpGet:
+    path: /
+    port: http
+    scheme: HTTP
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 3
+  successThreshold: 1
+  failureThreshold: 2
+
+readinessProbe: null
+
+livenessProbe: null

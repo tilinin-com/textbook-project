@@ -581,6 +581,96 @@ service:
 
 # @schema
 # type: object
+# description: httproute settings
+# if:
+#   properties:
+#     enabled:
+#       anyOf:
+#         - const: false
+#         - type: "null"
+# then:
+#   required: []
+# else:
+#   required: ["hostnames", "parentRefs", "paths"]
+# @schema
+httproute:
+  # @schema
+  # $ref: "#/definitions/feature_switch"
+  # description: whether to create an HTTPRoute for the application
+  # default: false
+  # @schema
+  enabled: false
+
+  # @schema
+  # description: hostnames to expose for the application
+  # type: array
+  # minItems: 1
+  # items:
+  #   $ref: "#/definitions/hostname"
+  # @schema
+  hostnames:
+    - my-app.h.tilinin.com
+
+  # @schema
+  # type: array
+  # minItems: 1
+  # items:
+  #   type: object
+  #   required: ["name"]
+  #   additionalProperties: true
+  #   properties:
+  #     name:
+  #       $ref: "#/definitions/dnsname"
+  #       description: name of the parent reference
+  #     namespace:
+  #       ref: "#/definitions/dnsname"
+  #       default: "{{ .Release.Namespace }}"
+  # @schema
+  parentRefs:
+    - name: gateway-name
+      namespace: gateway-namespace
+
+  # @schema
+  # type: array
+  # minItems: 1
+  # items:
+  #   type: object
+  #   required: ["value"]
+  #   additionalProperties: false
+  #   properties:
+  #     value:
+  #       type: string
+  #       description: path to expose
+  #     type:
+  #       enum:
+  #         - Exact
+  #         - PathPrefix
+  #       description: path type
+  #       default: PathPrefix
+  # @schema
+  paths:
+    - value: /
+      type: Exact
+    - value: /api
+      type: PathPrefix
+
+  # @schema
+  # anyOf:
+  #   - type: "null"
+  #   - $ref: "#/definitions/dnsname"
+  # description: name of the backend service
+  # @schema
+  serviceName: my-app
+  # @schema
+  # anyOf:
+  #   - type: "null"
+  #   - $ref: "#/definitions/portnumber"
+  # description: port of the backend service
+  # @schema
+  servicePort: 5000
+
+# @schema
+# type: object
 # description: ingress settings
 # if:
 #   properties:

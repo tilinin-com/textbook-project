@@ -15,9 +15,15 @@ function has_key() {
 }
 
 declare -a playlist=(
+	'{"ns":"external-secrets","name":"external-secrets"}'
+
 	'{"ns":"kube-system","name":"rbac"}'
 
-	'{"ns":"external-secrets","name":"external-secrets"}'
+	'{"ns":"envoy","name":"envoy-gateway-crds"}'
+	'{"ns":"envoy","name":"serviceaccounts"}'
+	'{"ns":"envoy","name":"secretstores"}'
+	'{"ns":"envoy","name":"secrets"}'
+	'{"ns":"envoy","name":"envoy-gateway-controller"}'
 
 	'{"ns":"monitoring","name":"serviceaccounts"}'
 	'{"ns":"monitoring","name":"secretstores"}'

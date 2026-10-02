@@ -69,6 +69,22 @@ ingress:
     - path: /static
       pathType: Prefix
 
+httproute:
+  enabled: false
+  hostnames:
+    - textbook-project.h.tilinin.com
+  parentRefs:
+    - name: gateway-name
+      namespace: gateway-namespace
+  paths:
+    - value: /
+      type: Exact
+    - value: /api
+      type: PathPrefix
+    - value: /static
+      type: PathPrefix
+
+
 startupProbe:
   enabled: true
   httpGet:

@@ -1,5 +1,58 @@
 ---
 kube-prometheus-stack:
+  extraManifests:
+    - |
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: alertmanager
+        namespace: "{{ $.Release.Namespace }}"
+        labels:
+          app.kubernetes.io/instance: "{{ $.Release.Name }}"
+          app.kubernetes.io/name: alertmanager
+      spec:
+        parentRefs:
+          - name: default
+            namespace: envoy
+        hostnames:
+          - alertmanager.h.tilinin.com
+        rules:
+          - backendRefs:
+              - group: ""
+                kind: Service
+                name: '{{ template "kube-prometheus-stack.fullname" . }}-alertmanager'
+                port: {{ .Values.alertmanager.service.port }}
+                weight: 1
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+    - |
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: prometheus
+        namespace: "{{ $.Release.Namespace }}"
+        labels:
+          app.kubernetes.io/instance: "{{ $.Release.Name }}"
+          app.kubernetes.io/name: prometheus
+      spec:
+        parentRefs:
+          - name: default
+            namespace: envoy
+        hostnames:
+          - prometheus.h.tilinin.com
+        rules:
+          - backendRefs:
+              - group: ""
+                kind: Service
+                name: '{{ template "kube-prometheus-stack.fullname" . }}-prometheus'
+                port: {{ .Values.prometheus.service.port }}
+                weight: 1
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
   alertmanager:
     config:
       route:
@@ -17,28 +70,8 @@ kube-prometheus-stack:
         smtp_auth_password: ''
         smtp_require_tls: false
     ingress:
-      enabled: true
-      annotations:
-        traefik.ingress.kubernetes.io/router.entrypoints: websecure
-      hosts:
-        - alertmanager.h.tilinin.com
-      paths:
-        - /
-      tls:
-        - hosts:
-            - alertmanager.h.tilinin.com
-          secretName: tls-wildcard.h.tilinin.com
+      enabled: false
 
   prometheus:
     ingress:
-      enabled: true
-      annotations:
-        traefik.ingress.kubernetes.io/router.entrypoints: websecure
-      hosts:
-        - prometheus.h.tilinin.com
-      paths:
-        - /
-      tls:
-        - hosts:
-            - prometheus.h.tilinin.com
-          secretName: tls-wildcard.h.tilinin.com
+      enabled: false

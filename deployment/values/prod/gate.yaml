@@ -11,3 +11,6 @@ deployment:
 
 ingress:
   enabled: false
+
+httproute:
+  enabled: false

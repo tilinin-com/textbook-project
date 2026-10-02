@@ -26,6 +26,7 @@ spec:
         app.kubernetes.io/name: {{ include "stdapp.name" $ | quote }}
         app.kubernetes.io/instance: {{ .Release.Name | quote }}
     spec:
+      enableServiceLinks: false
       {{- with .Values.image.pullSecret }}
       imagePullSecrets:
         - name: {{ . | quote }}

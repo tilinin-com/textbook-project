@@ -1,0 +1,7 @@
+apiVersion: v2
+name: envoy-gateway-crds
+type: application
+version: 0.1.0
+dependencies:
+  - name: gateway-crds-helm
+    version: v1.9.1
