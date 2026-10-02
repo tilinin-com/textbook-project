@@ -1,4 +1,4 @@
-chart: registry.p.tilinin.com:8888/textbook-charts/housekeeper:1.10.0
+chart: registry.p.tilinin.com:8888/textbook-charts/housekeeper:1.13.0
 valueFiles:
   - all.yaml
   - housekeeper.yaml
