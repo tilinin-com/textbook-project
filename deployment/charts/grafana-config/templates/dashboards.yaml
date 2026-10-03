@@ -1,25 +1,25 @@
 {{- range .Values.dashboards }}
-{{ $name := .name | default (printf "gd-%s" (mustRegexReplaceAll "\\.(yaml|json)$" .filename "")) }}
+{{- $name := .name | default (printf "%s" (mustRegexReplaceAll "\\.(yaml|json)$" .filename "")) }}
+{{- $uid := printf "%s-%s" $.Release.Namespace $name }}
+{{- $cm := printf "gd-%s" $name }}
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ $name | quote }}
+  name: {{ $cm | quote }}
 
-  labels: {{ mustMerge (dict "app.kubernetes.io/name" $name "app.kubernetes.io/instance" $.Release.Name ) 
+  labels: {{ mustMerge (dict "app.kubernetes.io/name" $cm "app.kubernetes.io/instance" $.Release.Name )
                        ( .labels | default (dict) )
                        $.Values.dashboardLabels
                        $.Values.commonLabels | toYaml | nindent 4 }}
   namespace: {{ $.Release.Namespace | quote }}
 data:
   {{- $content := mustMerge (.spec | default (dict))
-                            (dict "uid" $name)
+                            (dict "uid" $uid)
                             (tpl ($.Files.Get (printf "dashboards/%s" .filename)) $ | fromYaml) }}
   {{- $_ := unset $content "id" }}
   {{- $_ := unset $content "version" }}
   {{- $_ := unset $content "iteration" }}
-  {{- $uid := printf "%s-%s" $.Release.Namespace $name }}
-  {{- $_ := set $content "uid" $uid }}
   {{ $uid }}.json: |
     {{- $content | toJson | nindent 4 }}
 {{- end }}
