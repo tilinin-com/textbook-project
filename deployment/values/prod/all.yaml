@@ -12,6 +12,13 @@ env:
   PGHOST: external=textbook/db/connection/PGHOST
   PGPORT: external=textbook/db/connection/PGPORT
 
+job:
+  activeDeadlineSeconds: 30
+  backoffLimit: 0
+
+deployment:
+  progressDeadlineSeconds: 60
+
 serviceMonitor:
   enabled: true
   labels:

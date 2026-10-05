@@ -14,6 +14,7 @@ metadata:
     app.kubernetes.io/instance: {{ .Release.Name | quote }}
 spec:
   backoffLimit: {{ .Values.job.backoffLimit | default 0 }}
+  activeDeadlineSeconds: {{ .Values.job.activeDeadlineSeconds | default 60 }}
   template:
     metadata:
       labels:

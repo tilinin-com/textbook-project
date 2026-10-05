@@ -20,6 +20,7 @@ spec:
     rollingUpdate:
       maxSurge: {{ .Values.deployment.maxSurge | default 0 }}
       maxUnavailable: {{ .Values.deployment.maxUnavailable | default 1 }}
+  progressDeadlineSeconds: {{ .Values.deployment.progressDeadlineSeconds | default 300 }}
   template:
     metadata:
       labels:

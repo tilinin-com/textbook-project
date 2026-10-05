@@ -1,5 +1,16 @@
 ---
 argo-cd:
+  global:
+    image:
+      repository: registry.p.tilinin.com:8888/quay/argoproj/argocd
+
+    imagePullSecrets:
+      - name: registry-credentials-cri
+
+  redis:
+    image:
+      repository: registry.p.tilinin.com:8888/ecr-public/docker/library/redis
+
   repoServer:
     volumes:
       - name: helm-bundle
@@ -43,8 +54,8 @@ argo-cd:
       - name: HELM_BUNDLE_OCI_IMAGE_VERIFY_COSIGN_PUB_FILE
         value: "/cosign/pub/ci-0.pub"
 
-    imagePullSecrets:
-      - name: registry-credentials-cri
+    # imagePullSecrets:
+    #   - name: registry-credentials-cri
 
     initContainers:
       - command:
@@ -141,3 +152,71 @@ argo-cd:
               - path:
                   type: PathPrefix
                   value: /
+
+  notifications:
+    enabled: true
+
+    argocdUrl: https://argocd.h.tilinin.com
+
+    secret:
+      create: false
+
+    notifiers:
+      service.email: |
+        host: smtp.h.tilinin.com
+        port: 11141
+        username: $email-username
+        password: $email-password
+        from: argocd@h.tilinin.com
+        html: true
+        insecureSkipVerify: true
+
+
+    templates:
+      template.app-state-insufficient: |
+        email:
+          subject: Application {{.appProject.metadata.name}}/{{.app.metadata.name}} is in an insufficient state
+        message: |
+          The application <a href="{{.context.argocdUrl}}/applications/{{.app.metadata.name}}">{{.appProject.metadata.name}}/{{.app.metadata.name}}</a> is in an insufficient state:
+          <ul>
+            <li>health.status: {{.app.status.health.status}}</li>
+            <li>sync.status: {{.app.status.sync.status}}</li>
+            <li>operationState.phase: {{(.app.status.operationState).phase}}</li>
+          </ul>
+# [ Git Commit ]
+#       │
+#       ▼
+# sync.status: OutOfSync  ────────┐
+# health.status: Healthy           │ Sync Triggered
+#                                  ▼
+#                     operationState.phase: Running
+#                     health.status: Progressing
+#                                  │
+#             ┌────────────────────┴────────────────────┐
+#             │ Sync Completed                          │ Sync Aborted / Error
+#             ▼                                         ▼
+# operationState.phase: Succeeded          operationState.phase: Failed / Error
+# sync.status: Synced                      sync.status: OutOfSync
+#             │
+#             ├────────────────────────┐
+#             ▼                        ▼
+#   (Workloads Healthy)      (Workloads Crash / Fail)
+#   health.status: Healthy   health.status: Degraded
+
+    triggers:
+      trigger.on-generally-insufficient-state: |
+        - description: Triggers when an application sync fails, health degrades, or state becomes unknown.
+          send:
+            - app-state-insufficient
+          when: >-
+            not(
+              app.status.health.status in ['Healthy', 'Progressing'] &&
+              app.status.sync.status in ['OutOfSync', 'Synced'] &&
+              (app.status.operationState == nil || app.status.operationState.phase in ['Running', 'Succeeded', 'Terminating'])
+            )
+
+    subscriptions:
+      - recipients:
+          - email:p@tilinin.com
+        triggers:
+          - on-generally-insufficient-state

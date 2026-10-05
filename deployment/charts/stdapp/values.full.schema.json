@@ -335,6 +335,14 @@
           "title": "maxUnavailable",
           "type": "integer"
         },
+        "progressDeadlineSeconds": {
+          "default": 300,
+          "description": "The maximum time in seconds for a deployment to make progress before it is considered to be failed",
+          "maximum": 3600,
+          "minimum": 0,
+          "title": "progressDeadlineSeconds",
+          "type": "integer"
+        },
         "replicas": {
           "default": 1,
           "description": "number of replicas for the application",
@@ -838,6 +846,14 @@
       "additionalProperties": false,
       "description": "job settings",
       "properties": {
+        "activeDeadlineSeconds": {
+          "default": 60,
+          "description": "The maximum time in seconds for a job to run before it is considered to be failed",
+          "maximum": 86400,
+          "minimum": 0,
+          "title": "activeDeadlineSeconds",
+          "type": "integer"
+        },
         "backoffLimit": {
           "default": 0,
           "description": "backoff limit for the job",

@@ -392,6 +392,15 @@ job:
   # @schema
   restartPolicy: Never
 
+  # @schema
+  # type: integer
+  # description: The maximum time in seconds for a job to run before it is considered to be failed
+  # minimum: 0
+  # maximum: 86400
+  # required: false
+  # default: 60
+  # @schema
+  activeDeadlineSeconds: 60
 
 # @schema
 # type: object
@@ -454,6 +463,16 @@ deployment:
   # default: Always
   # @schema
   restartPolicy: Always
+
+  # @schema
+  # type: integer
+  # description: The maximum time in seconds for a deployment to make progress before it is considered to be failed
+  # minimum: 0
+  # maximum: 3600
+  # required: false
+  # default: 300
+  # @schema
+  progressDeadlineSeconds: 300
 
 
 # @schema
