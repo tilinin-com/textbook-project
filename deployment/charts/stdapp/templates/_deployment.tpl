@@ -9,7 +9,9 @@ metadata:
     app.kubernetes.io/name: {{ include "stdapp.name" $ | quote }}
     app.kubernetes.io/instance: {{ .Release.Name | quote }}
 spec:
+  {{- if eq .Values.deployment.scaledObject nil }}
   replicas: {{ .Values.deployment.replicas | default 1 }}
+  {{- end }}
   revisionHistoryLimit: {{ .Values.deployment.revisionHistoryLimit | default 3 }}
   selector:
     matchLabels:

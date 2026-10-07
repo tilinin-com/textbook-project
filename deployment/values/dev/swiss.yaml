@@ -6,3 +6,6 @@ init: ~
 
 serviceMonitor:
   enabled: false
+
+deployment:
+  terminationGracePeriodSeconds: 0

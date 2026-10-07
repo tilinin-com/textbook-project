@@ -369,6 +369,28 @@
           "minimum": 1,
           "title": "revisionHistoryLimit",
           "type": "integer"
+        },
+        "scaledObject": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "default": "spec:\n  maxReplicaCount: 15\n  minReplicaCount: 1\n  ...\n",
+          "description": "Keda ScaledObject for this deployment, disables \"replicas\" key.",
+          "required": [],
+          "title": "scaledObject"
+        },
+        "terminationGracePeriodSeconds": {
+          "default": 30,
+          "description": "The maximum time in seconds for a deployment to handle SIGTERM",
+          "maximum": 600,
+          "minimum": 0,
+          "title": "terminationGracePeriodSeconds",
+          "type": "integer"
         }
       },
       "required": [],

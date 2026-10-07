@@ -4,3 +4,6 @@ image:
 
 serviceMonitor:
   enabled: false
+
+deployment:
+  terminationGracePeriodSeconds: 0
