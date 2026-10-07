@@ -83,7 +83,10 @@ httproute:
       type: PathPrefix
     - value: /static
       type: PathPrefix
-
+    - value: /oauth2/callback
+      type: Exact
+    - value: /logout
+      type: Exact
 
 startupProbe:
   enabled: true

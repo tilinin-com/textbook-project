@@ -8,6 +8,7 @@ playlist:
   - {ns: envoy, name: secretstores}
   - {ns: envoy, name: secrets}
   - {ns: envoy, name: envoy-gateway-controller}
+  - {ns: envoy, name: envoy-gateway-config}
 
   - {ns: monitoring, name: serviceaccounts}
   - {ns: monitoring, name: secretstores}
@@ -66,6 +67,7 @@ playlist:
   - {ns: dev, name: swiss, f: [all.yaml, swiss.yaml]}
   - {ns: dev, name: prometheus-config}
   - {ns: dev, name: grafana-config}
+  - {ns: dev, name: envoy-gateway-config}
 
   - {ns: qa, name: serviceaccounts}
   - {ns: qa, name: secretstores}
@@ -73,6 +75,7 @@ playlist:
   - {ns: qa, name: rbac}
   - {ns: qa, name: kyverno-config}
   - {ns: qa, name: textbook-appset}
+  - {ns: qa, name: envoy-gateway-config}
 
   - {ns: prod, name: serviceaccounts}
   - {ns: prod, name: secretstores}
@@ -80,3 +83,4 @@ playlist:
   - {ns: prod, name: rbac}
   - {ns: prod, name: kyverno-config}
   - {ns: prod, name: textbook-appset}
+  - {ns: prod, name: envoy-gateway-config}

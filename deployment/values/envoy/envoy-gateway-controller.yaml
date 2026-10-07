@@ -1,27 +1,4 @@
 ---
-extra-objects:
-  gatewayclasses:
-    default:
-      controllerName: gateway.envoyproxy.io/gatewayclass-controller
-      description: "Default Gateway Class (Envoy)"
-
-  gateways:
-    default:
-      gatewayClassName: default
-      listeners:
-        - name: default
-          protocol: HTTPS
-          port: 443
-          allowedRoutes:
-            namespaces:
-              from: All
-          tls:
-            mode: Terminate
-            certificateRefs:
-              - group: ""
-                kind: Secret
-                name: tls-wildcard.h.tilinin.com
-
 gateway-helm:
   crds:
     enabled: false
@@ -39,6 +16,9 @@ gateway-helm:
  
   config:
     envoyGateway:
+      extensionApis:
+        enableBackend: true
+
       provider:
         kubernetes:
           shutdownManager:

@@ -1,0 +1,75 @@
+---
+backends:
+  okta-jwks-backend:
+    spec:
+      endpoints:
+        - fqdn:
+            hostname: integrator-8964595.okta.com
+            port: 443
+
+backendtlspolicies:
+  okta-jwks-tls:
+    spec:
+      targetRefs:
+        - group: gateway.envoyproxy.io
+          kind: Backend
+          name: okta-jwks-backend
+      validation:
+        hostname: integrator-8964595.okta.com
+        wellKnownCACertificates: System
+
+securitypolicies:
+  reception:
+    spec:
+      targetRefs:
+        - group: gateway.networking.k8s.io
+          kind: HTTPRoute
+          name: reception
+      oidc:
+        clientID: 0oa18dso00ntIfg85698
+        clientSecret:
+          group: ""
+          kind: Secret
+          name: textbook-ui-okta
+        provider:
+          issuer: https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698
+        scopes:
+          - openid
+          - profile
+          - textbook
+        cookieNames:
+          idToken: IdToken
+        # default is fine
+        # redirectURL: "%REQ(x-forwarded-proto)%://%REQ(:authority)%/oauth2/callback"
+        # default is fine
+        # logoutPath: /logout
+      jwt:
+        optional: false
+        providers:
+          - name: okta
+            issuer: https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698
+            audiences:
+              - 0oa18dso00ntIfg85698
+            remoteJWKS:
+              backendRefs:
+                - group: gateway.envoyproxy.io
+                  kind: Backend
+                  name: okta-jwks-backend
+              uri: https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698/v1/keys
+            extractFrom:
+              cookies:
+                - IdToken
+
+      authorization:
+        defaultAction: Deny
+        rules:
+          - action: Allow
+            principal:
+              jwt:
+                provider: okta
+                claims:
+                  - name: textbook-groups
+                    valueType: StringArray
+                    values:
+                      - admin
+                      - qa

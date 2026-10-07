@@ -5,5 +5,3 @@ version: 0.1.0
 dependencies:
   - name: gateway-helm
     version: v1.9.1
-  - name: extra-objects
-    version: 0.1.0

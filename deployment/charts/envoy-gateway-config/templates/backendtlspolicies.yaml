@@ -1,16 +1,16 @@
-{{ range $name, $gw := .Values.gateways }}
+{{ range $name, $backendtlspolicy := .Values.backendtlspolicies }}
 {{-   $labels := dict "app.kubernetes.io/name" $name "app.kubernetes.io/instance" $.Release.Name }}
-{{-   with $gw.labels }}
+{{-   with $backendtlspolicy.labels }}
 {{-     $labels = mustMerge $labels . }}
 {{-   end }}
-{{-   $_ := unset $gw "labels" }}
----
 ---
 apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
+kind: BackendTLSPolicy
 metadata:
   name: {{ $name|quote }}
   namespace: {{ $.Release.Namespace|quote }}
   labels: {{ $labels | toYaml | nindent 4 }}
-spec: {{- toYaml $gw | nindent 2 }}
+{{-   with $backendtlspolicy.spec }}
+spec: {{- toYaml . | nindent 2 }}
+{{-   end }}
 {{ end }}

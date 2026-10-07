@@ -1,0 +1,21 @@
+---
+gatewayclasses: {}
+gateways: {}
+backends: {}
+backendtlspolicies: {}
+securitypolicies: {}
+
+# gatewayclasses:
+#   default:
+#     controllerName: gateway.envoyproxy.io/gatewayclass-controller
+#     description: "Default Gateway Class (Envoy)"
+# gateways:
+#   default:
+#     gatewayClassName: default
+#     listeners:
+#       - name: http
+#         protocol: HTTP
+#         port: 80
+#     allowedRoutes:
+#       namespaces:
+#         from: All

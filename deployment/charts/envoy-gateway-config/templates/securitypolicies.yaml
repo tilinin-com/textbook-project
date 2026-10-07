@@ -1,0 +1,16 @@
+{{ range $name, $securitypolicy := .Values.securitypolicies }}
+{{-   $labels := dict "app.kubernetes.io/name" $name "app.kubernetes.io/instance" $.Release.Name }}
+{{-   with $securitypolicy.labels }}
+{{-     $labels = mustMerge $labels . }}
+{{-   end }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: {{ $name|quote }}
+  namespace: {{ $.Release.Namespace|quote }}
+  labels: {{ $labels | toYaml | nindent 4 }}
+{{-   with $securitypolicy.spec }}
+spec: {{- toYaml . | nindent 2 }}
+{{-   end }}
+{{ end }}

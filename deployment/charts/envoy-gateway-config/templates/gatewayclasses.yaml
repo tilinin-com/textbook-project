@@ -9,12 +9,7 @@ kind: GatewayClass
 metadata:
   name: {{ $name|quote }}
   labels: {{ $labels | toYaml | nindent 4 }}
-spec:
-  controllerName: {{ $gc.controllerName|quote }}
-  {{- with $gc.parametersRef }}
-  parametersRef: {{- toYaml . | nindent 4 }}
-  {{- end }}
-  {{- with $gc.description }}
-  description: {{ .|quote }}
-  {{- end }}
+{{-   with $gc.spec }}
+spec: {{- toYaml . | nindent 2 }}
+{{-   end }}
 {{ end }}

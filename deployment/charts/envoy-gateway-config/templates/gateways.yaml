@@ -1,0 +1,17 @@
+{{ range $name, $gw := .Values.gateways }}
+{{-   $labels := dict "app.kubernetes.io/name" $name "app.kubernetes.io/instance" $.Release.Name }}
+{{-   with $gw.labels }}
+{{-     $labels = mustMerge $labels . }}
+{{-   end }}
+---
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: {{ $name|quote }}
+  namespace: {{ $.Release.Namespace|quote }}
+  labels: {{ $labels | toYaml | nindent 4 }}
+{{-   with $gw.spec }}
+spec: {{- toYaml . | nindent 2 }}
+{{-   end }}
+{{ end }}
