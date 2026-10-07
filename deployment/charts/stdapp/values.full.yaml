@@ -427,6 +427,20 @@ deployment:
   replicas: 1
 
   # @schema
+  # anyOf:
+  #   - type: "null"
+  #   - type: string
+  # description: Keda ScaledObject for this deployment, disables "replicas" key.
+  # required: false
+  # default: null
+  # @schema
+  scaledObject: |
+    spec:
+      maxReplicaCount: 15
+      minReplicaCount: 1
+      ...
+
+  # @schema
   # type: integer
   # description: revision history limit for the application
   # minimum: 1
@@ -473,6 +487,16 @@ deployment:
   # default: 300
   # @schema
   progressDeadlineSeconds: 300
+
+  # @schema
+  # type: integer
+  # description: The maximum time in seconds for a deployment to handle SIGTERM
+  # minimum: 0
+  # maximum: 600
+  # required: false
+  # default: 30
+  # @schema
+  terminationGracePeriodSeconds: 30
 
 
 # @schema

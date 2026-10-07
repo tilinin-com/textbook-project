@@ -6,6 +6,7 @@
 {{-   if (.Values.deployment).enabled -}}
 {{-     include "stdapp.secrets" $ -}}
 {{-     include "stdapp.deployment" $ -}}
+{{-     include "stdapp.scaledObject" $ -}}
 {{-   end -}}
 {{-   if (.Values.serviceMonitor).enabled -}}
 {{-     include "stdapp.serviceMonitor" $ -}}

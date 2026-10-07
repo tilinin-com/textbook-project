@@ -9,7 +9,9 @@ metadata:
     app.kubernetes.io/name: {{ include "stdapp.name" $ | quote }}
     app.kubernetes.io/instance: {{ .Release.Name | quote }}
 spec:
+  {{- if eq .Values.deployment.scaledObject nil }}
   replicas: {{ .Values.deployment.replicas | default 1 }}
+  {{- end }}
   revisionHistoryLimit: {{ .Values.deployment.revisionHistoryLimit | default 3 }}
   selector:
     matchLabels:
@@ -28,6 +30,9 @@ spec:
         app.kubernetes.io/instance: {{ .Release.Name | quote }}
     spec:
       enableServiceLinks: false
+      {{- if ne .Values.deployment.terminationGracePeriodSeconds nil }}
+      terminationGracePeriodSeconds: {{ .Values.deployment.terminationGracePeriodSeconds }}
+      {{- end }}
       {{- with .Values.image.pullSecret }}
       imagePullSecrets:
         - name: {{ . | quote }}

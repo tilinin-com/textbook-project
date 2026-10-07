@@ -1,0 +1,8 @@
+---
+keda:
+  global:
+    image:
+      registry: registry.p.tilinin.com:8888/ghcr
+
+  imagePullSecrets:
+    - name: registry-credentials-cri

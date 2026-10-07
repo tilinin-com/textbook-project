@@ -55,6 +55,11 @@ playlist:
   - {ns: kyverno, name: secrets}
   - {ns: kyverno, name: kyverno}
 
+  - {ns: keda, name: serviceaccounts}
+  - {ns: keda, name: secretstores}
+  - {ns: keda, name: secrets}
+  - {ns: keda, name: keda}
+
   - {ns: dev, name: serviceaccounts}
   - {ns: dev, name: secretstores}
   - {ns: dev, name: secrets}
