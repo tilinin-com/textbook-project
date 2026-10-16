@@ -1,0 +1,23 @@
+---
+clusterroles:
+  sso-read-all:
+    labels:
+      required-by-sso: "true"
+    rules:
+      - resources: ["*"]
+        verbs: ["get", "list", "watch"]
+        apiGroups: ["*"]
+
+clusterrolebindings:
+  sso-read-all:
+    labels:
+      required-by-sso: "true"
+    roleRef:
+      apiGroup: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: sso-read-all
+
+    subjects:
+      - apiGroup: rbac.authorization.k8s.io
+        kind: Group
+        name: sso-read-all

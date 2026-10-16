@@ -1,0 +1,11 @@
+---
+image:
+  tag: "3.1"
+
+ingress:
+  enabled: false
+
+httproute:
+  enabled: true
+  hostnames:
+    - apt.h.tilinin.com

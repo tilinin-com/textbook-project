@@ -26,7 +26,7 @@ on:
       test_runner_image:
         description: "Image to use for testing"
         required: false
-        default: registry.p.tilinin.com:8888/docker-hub/python:3.13-slim-trixie
+        default: ""
         type: string
       test_run:
         description: "Run tests?"
@@ -48,18 +48,28 @@ on:
       registry:
         description: "Registry to use for versioning and final image"
         required: false
-        default: registry.p.tilinin.com:8888
+        default: ""
         type: string
 
 jobs:
+  setup:
+    if: inputs.test_run || inputs.image_build
+    name: Cluster setup
+    uses: ./.github/workflows/ci-shared-cluster-setup.yml
+    with:
+      cluster_test_runner_image: ${{ inputs.test_runner_image }}
+      cluster_registry: ${{ inputs.registry }}
+
   test:
-    if: inputs.test_run
+    if: always() && (needs.setup.result == 'success') && inputs.test_run
     name: Test code
+    needs:
+      - setup
     container:
-      image: ${{ inputs.test_runner_image }}
+      image: ${{ needs.setup.outputs.cluster_test_runner_image }}
       env:
-        PIP_INDEX_URL: http://pypi/root/pypi/+simple
-        PIP_TRUSTED_HOST: pypi
+        PIP_INDEX_URL: ${{ needs.setup.outputs.cluster_pip_index_url }}
+        PIP_TRUSTED_HOST: ${{ needs.setup.outputs.cluster_pip_trusted_host }}
     runs-on: ci-gh-arc-base-default
     steps:
       - name: Checkout
@@ -80,22 +90,24 @@ jobs:
 
 
   version:
-    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped') && inputs.image_build
+    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped') && (needs.setup.result == 'success') && inputs.image_build
     name: Version
     needs:
       - test
+      - setup
     uses: ./.github/workflows/ci-shared-version-assign.yml
     with:
       version_file: ${{ inputs.version_file }}
       artifact_type: service
       artifact_name: ${{ inputs.name }}
-      registry: ${{ inputs.registry }}
+      registry: ${{ needs.setup.outputs.cluster_registry }}
 
   build:
     if: always() && (needs.version.result == 'success')
     name: Build image
     needs:
       - version
+      - setup
     outputs:
       image: ${{ steps.build.outputs.image }}
     runs-on: ci-gh-arc-base-default
@@ -122,7 +134,7 @@ jobs:
 
           cd "${{ inputs.image_chdir }}"
           image_repository="textbook-project/${{ inputs.name }}"
-          image="${{ inputs.registry }}/${image_repository}:${{ needs.version.outputs.version }}"
+          image="${{ needs.setup.outputs.cluster_registry }}/${image_repository}:${{ needs.version.outputs.version }}"
           cache_option_base="type=s3,region=${AWS_DEFAULT_REGION},endpoint_url=${AWS_ENDPOINT_URL_S3},use_path_style=true,"
           cache_option_base+="bucket=ci-docker-buildx-cache-textbook-project,prefix=${image_repository}/"
 

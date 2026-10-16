@@ -1,0 +1,100 @@
+cluster:
+  registry: registry.p.tilinin.com:8888
+
+charts:
+  path: ../charts
+
+values:
+  path: values
+
+playlist:
+  - {ns: external-secrets, name: external-secrets}
+
+  - {ns: kube-system, name: rbac}
+
+  - {ns: envoy, name: envoy-gateway-crds}
+  - {ns: envoy, name: serviceaccounts}
+  - {ns: envoy, name: secretstores}
+  - {ns: envoy, name: secrets}
+  - {ns: envoy, name: envoy-gateway-controller}
+  - {ns: envoy, name: envoy-gateway-config}
+
+  - {ns: monitoring, name: serviceaccounts}
+  - {ns: monitoring, name: secretstores}
+  - {ns: monitoring, name: secrets}
+  - {ns: monitoring, name: prometheus}
+  - {ns: monitoring, name: prometheus-config}
+  - {ns: monitoring, name: grafana}
+  - {ns: monitoring, name: grafana-config}
+
+  - {ns: aux, name: serviceaccounts}
+  - {ns: aux, name: secretstores}
+  - {ns: aux, name: secrets}
+  - {ns: aux, name: apt-cacher-ng, f: [all.yaml, apt-cacher-ng.yaml]}
+  - {ns: aux, name: devpi, f: [all.yaml, devpi.yaml]}
+  - {ns: aux, name: dgt, f: [all.yaml, dgt.yaml]}
+
+  - {ns: gha-controller, name: gha-controller}
+
+  - {ns: gha-runners, name: serviceaccounts}
+  - {ns: gha-runners, name: secretstores}
+  - {ns: gha-runners, name: secrets}
+  - ns: gha-runners
+    name: gha-runners-ci-gh-arc-base-default
+    chart: gha-runners
+    f: [all.yaml, gha-runners-ci-gh-arc-base-default.yaml]
+  - {ns: gha-runners, name: aliases}
+
+  - {ns: gha-runners-ci-cosign, name: serviceaccounts}
+  - {ns: gha-runners-ci-cosign, name: secretstores}
+  - {ns: gha-runners-ci-cosign, name: secrets}
+  - ns: gha-runners-ci-cosign
+    name: gha-runners-ci-cosign
+    chart: gha-runners
+    f: [all.yaml, gha-runners-ci-cosign.yaml]
+
+  - {ns: argocd, name: serviceaccounts}
+  - {ns: argocd, name: secretstores}
+  - {ns: argocd, name: secrets}
+  - {ns: argocd, name: argocd}
+  - {ns: argocd, name: argocd-config}
+
+  - {ns: kyverno, name: serviceaccounts}
+  - {ns: kyverno, name: secretstores}
+  - {ns: kyverno, name: secrets}
+  - {ns: kyverno, name: kyverno}
+
+  - {ns: keda, name: serviceaccounts}
+  - {ns: keda, name: secretstores}
+  - {ns: keda, name: secrets}
+  - {ns: keda, name: keda}
+
+  - {ns: dev, name: serviceaccounts}
+  - {ns: dev, name: secretstores}
+  - {ns: dev, name: secrets}
+  - {ns: dev, name: rbac}
+  - {ns: dev, name: migrator, f: [all.yaml, migrator.yaml]}
+  - {ns: dev, name: housekeeper, f: [all.yaml, housekeeper.yaml]}
+  - {ns: dev, name: workhorse, f: [all.yaml, workhorse.yaml]}
+  - {ns: dev, name: gate, f: [all.yaml, gate.yaml]}
+  - {ns: dev, name: reception, f: [all.yaml, reception.yaml]}
+  - {ns: dev, name: swiss, f: [all.yaml, swiss.yaml]}
+  - {ns: dev, name: prometheus-config}
+  - {ns: dev, name: grafana-config}
+  - {ns: dev, name: envoy-gateway-config}
+
+  - {ns: qa, name: serviceaccounts}
+  - {ns: qa, name: secretstores}
+  - {ns: qa, name: secrets}
+  - {ns: qa, name: rbac}
+  - {ns: qa, name: kyverno-config}
+  - {ns: qa, name: textbook-appset}
+  - {ns: qa, name: envoy-gateway-config}
+
+  - {ns: prod, name: serviceaccounts}
+  - {ns: prod, name: secretstores}
+  - {ns: prod, name: secrets}
+  - {ns: prod, name: rbac}
+  - {ns: prod, name: kyverno-config}
+  - {ns: prod, name: textbook-appset}
+  - {ns: prod, name: envoy-gateway-config}

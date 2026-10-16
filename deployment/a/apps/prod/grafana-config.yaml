@@ -1,0 +1,3 @@
+chart: registry.p.tilinin.com:8888/textbook-charts/grafana-config:0.6.0
+valueFiles:
+  - grafana-config.yaml

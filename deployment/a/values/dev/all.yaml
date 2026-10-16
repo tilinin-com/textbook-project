@@ -1,0 +1,18 @@
+---
+image:
+  registry: registry.p.tilinin.com:8888
+  pullSecret: registry-credentials-cri
+
+env:
+  LOG_FORMAT: plain # one of "json" or "plain"
+  LOG_LEVEL: DEBUG # one of "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+  PGUSER: external=textbook/db/user/PGUSER
+  PGPASSWORD: external=textbook/db/user/PGPASSWORD
+  PGDATABASE: external=textbook/db/user/PGDATABASE
+  PGHOST: external=textbook/db/connection/PGHOST
+  PGPORT: external=textbook/db/connection/PGPORT
+
+serviceMonitor:
+  enabled: true
+  labels:
+    release: prometheus

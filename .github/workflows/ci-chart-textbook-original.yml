@@ -23,10 +23,17 @@ on:
       registry:
         description: "Registry to use for versioning and final image"
         required: false
-        default: registry.p.tilinin.com:8888
+        default: ""
         type: string
 
 jobs:
+  setup:
+    if: inputs.image_build
+    name: Cluster setup
+    uses: ./.github/workflows/ci-shared-cluster-setup.yml
+    with:
+      cluster_registry: ${{ inputs.registry }}
+
   test:
     name: Test code
     runs-on: ci-gh-arc-base-default
@@ -46,17 +53,19 @@ jobs:
     name: Version
     needs:
       - test
+      - setup
     uses: ./.github/workflows/ci-shared-version-assign.yml
     with:
       version_file: ${{ inputs.chart_path }}/Chart.yaml
       artifact_type: chart
       artifact_name: ${{ inputs.name }}
-      registry: ${{ inputs.registry }}
+      registry: ${{ needs.setup.outputs.cluster_registry }}
 
   build:
     name: Build image
     needs:
       - version
+      - setup
     outputs:
       image: ${{ steps.build.outputs.image }}
     runs-on: ci-gh-arc-base-default
@@ -88,10 +97,10 @@ jobs:
           helm package "${chart_dir}"
           chart_package_fn="${chart_name}-${chart_version}.tgz"
 
-          helm push "${chart_package_fn}" oci://${{ inputs.registry }}/textbook-charts
+          helm push "${chart_package_fn}" oci://${{ needs.setup.outputs.cluster_registry }}/textbook-charts
           rm -fr "${chart_package_fn}"
 
-          image="${{ inputs.registry }}/textbook-charts/${chart_name}:${chart_version}"
+          image="${{ needs.setup.outputs.cluster_registry }}/textbook-charts/${chart_name}:${chart_version}"
 
           echo "image=${image}" >> "${GITHUB_OUTPUT}"
 

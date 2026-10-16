@@ -1,0 +1,9 @@
+---
+image:
+  registry: "registry.p.tilinin.com:8888"
+  pullSecret: registry-credentials-cri
+
+httproute:
+  parentRefs:
+    - name: default
+      namespace: envoy

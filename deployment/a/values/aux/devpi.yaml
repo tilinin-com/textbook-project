@@ -1,0 +1,11 @@
+---
+image:
+  tag: 1
+
+ingress:
+  enabled: false
+
+httproute:
+  enabled: true
+  hostnames:
+    - pypi.h.tilinin.com

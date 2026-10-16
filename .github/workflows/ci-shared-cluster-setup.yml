@@ -1,0 +1,82 @@
+name: "🧩 Shared: Cluster setup"
+
+on:
+  workflow_call:
+    inputs:
+      cluster_test_runner_image:
+        description: "Image to use for testing"
+        required: false
+        default: ""
+        type: string
+      cluster_registry:
+        description: "Registry to use for versioning and final image"
+        required: false
+        default: ""
+        type: string
+      cluster_pip_index_url:
+        description: "PIP index URL to use for testing"
+        required: false
+        default: ""
+        type: string
+      cluster_pip_trusted_host:
+        description: "PIP trusted host to use for testing"
+        required: false
+        default: ""
+        type: string
+
+    outputs:
+      cluster_registry:
+        description: "Registry to use for versioning and final image"
+        value: ${{ jobs.setup.outputs.cluster_registry }}
+      cluster_test_runner_image:
+        description: "Image to use for testing"
+        value: ${{ jobs.setup.outputs.cluster_test_runner_image }}
+      cluster_pip_index_url:
+        description: "PIP index URL to use for testing"
+        value: ${{ jobs.setup.outputs.cluster_pip_index_url }}
+      cluster_pip_trusted_host:
+        description: "PIP trusted host to use for testing"
+        value: ${{ jobs.setup.outputs.cluster_pip_trusted_host }}
+
+
+jobs:
+  setup:
+    name: Cluster setup
+    runs-on: ci-gh-arc-base-default
+    outputs:
+      cluster_pip_index_url: ${{ steps.setup.outputs.cluster_pip_index_url }}
+      cluster_pip_trusted_host: ${{ steps.setup.outputs.cluster_pip_trusted_host }}
+      cluster_registry: ${{ steps.setup.outputs.cluster_registry }}
+      cluster_test_runner_image: ${{ steps.setup.outputs.cluster_test_runner_image }}
+    steps:
+      - name: Determine cluster values
+        id: setup
+        shell: bash
+        run: |
+          set -xe
+
+          cluster_registry="${{ inputs.cluster_registry }}"
+          [[ -n "${cluster_registry}" ]] ||
+            cluster_registry="${CLUSTER_REGISTRY:-registry.p.tilinin.com:8888}"
+
+          cluster_test_runner_image="${{ inputs.cluster_test_runner_image }}"
+          [[ -n "${cluster_test_runner_image}" ]] ||
+            cluster_test_runner_image="${CLUSTER_TEST_RUNNER_IMAGE:-"${cluster_registry}/docker-hub/python:3.13-slim-trixie"}"
+
+          cluster_pip_index_url="${{ inputs.cluster_pip_index_url }}"
+          [[ -n "${cluster_pip_index_url}" ]] ||
+            cluster_pip_index_url="${CLUSTER_PIP_INDEX_URL:-http://pypi/root/pypi/+simple}"
+
+          cluster_pip_trusted_host="${{ inputs.cluster_pip_trusted_host }}"
+          [[ -n "${cluster_pip_trusted_host}" ]] ||
+            cluster_pip_trusted_host="${CLUSTER_PIP_TRUSTED_HOST:-pypi}"
+
+          set -- \
+            cluster_pip_index_url \
+            cluster_pip_trusted_host \
+            cluster_test_runner_image \
+            cluster_registry
+
+          for i in "${@}"; do
+            echo "${i}=${!i}" >> "${GITHUB_OUTPUT}"
+          done

@@ -1,0 +1,100 @@
+---
+grafana:
+  serviceMonitor:
+    enabled: true
+    labels:
+      release: prometheus
+
+  extraObjects:
+    - |
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: grafana
+        namespace: "{{ $.Release.Namespace }}"
+        labels:
+          app.kubernetes.io/instance: "{{ $.Release.Name }}"
+          app.kubernetes.io/name: grafana
+      spec:
+        parentRefs:
+          - name: default
+            namespace: envoy
+        hostnames:
+          - grafana.h.tilinin.com
+        rules:
+          - backendRefs:
+              - group: ""
+                kind: Service
+                name: {{ include "grafana.fullname" . }}
+                port: {{ $.Values.service.port }}
+                weight: 1
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+  ingress:
+    enabled: false
+
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          type: prometheus
+          url: http://prometheus-operated:9090
+          access: proxy
+          isDefault: true
+          jsonData:
+            timeInterval: 20s
+
+  grafana.ini:
+    # log:
+    #  level: debug
+    smtp:
+      enabled: true
+      host: smtp.h.tilinin.com
+      port: 11141
+      user: "$__env{SMTP_USERNAME}"
+      password: "$__env{SMTP_PASSWORD}"
+      from_address: "grafana@h.tilinin.com"
+      from_name: "Grafana"
+      skip_verify: true
+
+    server:
+      root_url: "https://grafana.h.tilinin.com"
+
+    auth.okta:
+      enabled: true
+      name: Okta
+      scopes: openid profile grafana
+      auth_url: "https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698/v1/authorize"
+      token_url: "https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698/v1/token"
+      api_url: "https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698/v1/userinfo"
+      role_attribute_strict: true # deny login for users in neither group
+      role_attribute_path: >-
+        contains("grafana-groups"[*], 'admin') && 'Admin' ||
+        contains("grafana-groups"[*], 'user') && 'Viewer' ||
+        'None'
+
+    auth.anonymous:
+      enabled: false
+      org_role: 'None'
+
+  env:
+    SMTP_USERNAME: ""
+    SMTP_PASSWORD: ""
+
+  envValueFrom:
+    GF_AUTH_OKTA_CLIENT_ID:
+      secretKeyRef:
+        name: grafana-oidc-okta
+        key: client_id
+    GF_AUTH_OKTA_CLIENT_SECRET:
+      secretKeyRef:
+        name: grafana-oidc-okta
+        key: client_secret
+
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password

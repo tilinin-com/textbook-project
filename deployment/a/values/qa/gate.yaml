@@ -1,0 +1,21 @@
+---
+image:
+  tag: 1.10.0
+
+init:
+  image:
+    tag: 1.7.0
+
+deployment:
+  replicas: 1
+
+ingress:
+  enabled: false
+
+httproute:
+  enabled: true
+  hostnames:
+    - textbook-api-qa.h.tilinin.com
+  parentRefs:
+    - name: default
+      namespace: envoy

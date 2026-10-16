@@ -1,0 +1,36 @@
+gha-runner-scale-set:
+  maxRunners: 5
+  minRunners: 0
+  runnerScaleSetName: ci-cosign
+  scaleSetLabels:
+    - cosign
+  template:
+    spec:
+      imagePullSecrets:
+        - name: registry-credentials-cri
+      containers:
+        - name: runner
+          image: registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:2
+          command:
+            - /home/runner/run.sh
+          volumeMounts:
+            - name: cosign-key
+              mountPath: /var/run/secrets/cosign/key
+              readOnly: true
+            - name: cosign-pub
+              mountPath: /var/run/secrets/cosign/pub
+              readOnly: true
+            - name: registry-credentials
+              mountPath: /home/runner/.docker/config.json # note, this makes /home/runner/.docker readonly for `runner` user
+              subPath: .dockerconfigjson
+              readOnly: true
+      volumes:
+        - name: cosign-key
+          secret:
+            secretName: cosign-key
+        - name: cosign-pub
+          secret:
+            secretName: cosign-pub
+        - name: registry-credentials
+          secret:
+            secretName: registry-credentials-gha-ci
