@@ -129,13 +129,25 @@ jobs:
         id: build
         run: |
           set -e
-          cd /var/run/secrets/aws; for i in AWS_*; do declare -x "${i}=$(cat ${i})"; done; cd -
+          if [[ -n "${AWS_ROLE_ARN}" ]]; then
+            echo "AWS authentication: AWS_ROLE_ARN"
+          else
+            echo "AWS authentication: AWS_ACCESS_KEY_ID"
+            cd /var/run/secrets/aws
+            for i in AWS_*; do
+              declare -x "${i}=$(cat ${i})"
+            done
+            cd -
+          fi
+
           set -x
 
           cd "${{ inputs.image_chdir }}"
           image_repository="textbook-project/${{ inputs.name }}"
           image="${{ needs.setup.outputs.cluster_registry }}/${image_repository}:${{ needs.version.outputs.version }}"
-          cache_option_base="type=s3,region=${AWS_DEFAULT_REGION},endpoint_url=${AWS_ENDPOINT_URL_S3},use_path_style=true,"
+          cache_option_base="type=s3,use_path_style=true,"
+          [[ -z "${AWS_DEFAULT_REGION}" ]] || cache_option_base+="region=${AWS_DEFAULT_REGION},"
+          [[ -z "${AWS_ENDPOINT_URL_S3}" ]] || cache_option_base+="endpoint_url=${AWS_ENDPOINT_URL_S3},"
           cache_option_base+="bucket=ci-docker-buildx-cache-textbook-project,prefix=${image_repository}/"
 
           declare -a cache_options
