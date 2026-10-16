@@ -19,6 +19,15 @@ is_semver() {
 }
 
 set -euo pipefail
+real0="$(realpath -s "${0}")"
+workdir="$(dirname "${real0}")"
+
+playlist_file="${workdir}/playlist.yaml"
+
+registry="$(yq -r '.cluster.registry' "${playlist_file}")"
+
+echo "Registry: ${registry}"
+exit 0
 
 wd="$(pwd)"
 tdir="$(mktemp -d)"
@@ -29,7 +38,7 @@ for category in project charts; do
 	: ${category_delimiter:=$'\n'}
 	echo "${category^^}"
 
-	repo="registry.p.tilinin.com:8888/textbook-${category}"
+	repo="${registry}/textbook-${category}"
 	oras repo ls "${repo}" > items
 	while read -r item; do
 		oras repo tags "${repo}/${item}" > tags

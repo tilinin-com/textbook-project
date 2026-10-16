@@ -1,0 +1,76 @@
+---
+image:
+  registry: registry.p.tilinin.com:8888
+  pullSecret: registry-credentials-cri
+  repository: k8s-io/gateway-api/echo-basic
+  tag: v1.5.1
+  # tag: 1.8.0
+
+init:
+  enabled: false
+  image:
+    tag: 1.7.0
+
+deployment:
+  replicas: 1
+  terminationGracePeriodSeconds: 60
+  scaledObject: |
+    spec:
+      maxReplicaCount: 7
+      minReplicaCount: 2
+      triggers:
+        # https://keda.sh/docs/2.21/scalers/prometheus/
+        - type: prometheus
+          metadata:
+            serverAddress: http://prometheus-operated.monitoring.svc:9090
+            query: >
+              sum (
+                rate(
+                  workhorse_computing_seconds_total{namespace="{{- $.Release.Namespace }}"}[3m]
+                )
+              )
+            threshold: '0.75'
+            ignoreNullValues: "true"
+            timeout: "1000"
+      advanced:
+        horizontalPodAutoscalerConfig:
+          behavior:
+            scaleDown:
+              stabilizationWindowSeconds: 120
+
+service:
+  enabled: true
+  ports:
+    - name: http
+      targetPort: http
+      port: 3000
+
+ports:
+  - containerPort: 3000
+    name: http
+
+ingress:
+  enabled: false
+
+httproute:
+  enabled: true
+  hostnames:
+    - textbook-dev.t.tilinin.com
+  parentRefs:
+    - name: default
+      namespace: envoy
+  paths:
+    - value: /
+      type: PathPrefix
+
+serviceMonitor:
+  enabled: false
+
+env:
+  LOG_FORMAT: plain # one of "json" or "plain"
+  LOG_LEVEL: DEBUG # one of "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+  PGUSER: user
+  PGPASSWORD: password
+  PGDATABASE: db
+  PGHOST: host
+  PGPORT: port

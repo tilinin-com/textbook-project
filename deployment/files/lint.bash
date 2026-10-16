@@ -7,11 +7,11 @@ workdir="$(dirname "${real0}")"
 cd "${workdir}"
 
 #set -x
-ename="${1:-dev}"
+ename="${1:-h/values/dev}"
 
 for component in secrets migrator housekeeper workhorse gate reception swiss prometheus-config grafana-config; do
 	declare -a extra_values_files=()
-	for values_file in values/${ename}/{all,${component}}.yaml; do
+	for values_file in ${ename}/{all,${component}}.yaml; do
 		[[ -f "${values_file}" ]] || continue
 		extra_values_files+=(-f "${values_file}")
 	done

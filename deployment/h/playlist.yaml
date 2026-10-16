@@ -1,3 +1,12 @@
+cluster:
+  registry: registry.p.tilinin.com:8888
+
+charts:
+  path: ../charts
+
+values:
+  path: values
+
 playlist:
   - {ns: external-secrets, name: external-secrets}
 

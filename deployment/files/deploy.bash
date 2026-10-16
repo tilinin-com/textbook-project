@@ -1,13 +1,10 @@
 #!/bin/bash
 set -eo pipefail
 
-real0="$(realpath -e "${0}")"
+real0="$(realpath -s "${0}")"
 workdir="$(dirname "${real0}")"
 
 playlist_file="${workdir}/playlist.yaml"
-
-charts_dir="${workdir}/charts"
-values_dir="${workdir}/values"
 
 function fetch() {
 	jq --arg key "${1}" -r 'if (.[$key]|type == "array") then .[$key][] else .[$key] // empty end' <<< "${2}"
@@ -57,15 +54,35 @@ while [[ "${#}" -gt 0 ]]; do
 	esac
 done
 
-[[ -d "${charts_dir}" ]] || {
-	echo "ERROR: Charts directory not found: ${charts_dir}" >&2
+if ! [[ -r "${playlist_file}" ]]; then
+	echo "ERROR: Playlist file not found: ${playlist_file}" >&2
 	exit 1;
+elif [[ "${playlist_file}" =~ \.json$ ]]; then
+	config_json="$(cat "${playlist_file}" | jq .)"
+elif [[ "${playlist_file}" =~ \.yaml$ ]]; then
+	config_json="$(cat "${playlist_file}" | yq -ojson .)"
+else
+	echo "ERROR: Playlist file must be a JSON or YAML file: ${playlist_file}" >&2
+	exit 1;
+fi
+
+[[ -n "${charts_dir}" ]] || {
+	charts_dir="$(echo "${config_json}" | jq -r '.charts.path')"
+	charts_dir="$(cd "$(dirname "${playlist_file}")"; realpath "${charts_dir}")"
 }
 
-[[ -d "${values_dir}" ]] || {
-	echo "ERROR: Values directory not found: ${values_dir}" >&2
-	exit 1;
+[[ -d "${charts_dir}" ]] ||
+	! echo "ERROR: Charts directory not found: ${charts_dir}" >&2 ||
+	exit 1
+
+[[ -n "${values_dir}" ]] || {
+	values_dir="$(echo "${config_json}" | jq -r '.values.path')"
+	values_dir="$(cd "$(dirname "${playlist_file}")"; realpath "${values_dir}")"
 }
+
+[[ -d "${values_dir}" ]] ||
+	! echo "ERROR: Values directory not found: ${values_dir}" >&2 ||
+	exit 1
 
 if ! [[ -r "${playlist_file}" ]]; then
 	echo "ERROR: Playlist file not found: ${playlist_file}" >&2

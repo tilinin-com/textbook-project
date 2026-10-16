@@ -46,7 +46,7 @@ Some of value files may contain secrets. We still want to store them in git so w
 
 ## Check encryption
         cd <textbook-project root>
-        cd deployment
+        cd deployment/t
         
         # see encrypted file as is
         cat values/dev/secrets.yaml

@@ -1,0 +1,22 @@
+---
+image:
+  # tag: 1.5.2
+  repository: k8s-io/gateway-api/echo-basic
+  tag: v1.5.1
+
+httproute:
+  enabled: true
+  hostnames:
+    - dgt.t.tilinin.com
+
+ports:
+  - name: http
+    containerPort: &http_listen_port 3000
+
+service:
+  enabled: true
+  ports:
+    - name: http
+      port: *http_listen_port
+      targetPort: http
+

@@ -1,0 +1,1 @@
+../files/discover_latest.bash

@@ -1,0 +1,58 @@
+---
+kube-prometheus-stack:
+  extraManifests:
+    - |
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: prometheus
+        namespace: "{{ $.Release.Namespace }}"
+        labels:
+          app.kubernetes.io/instance: "{{ $.Release.Name }}"
+          app.kubernetes.io/name: prometheus
+      spec:
+        parentRefs:
+          - name: default
+            namespace: envoy
+        hostnames:
+          - prometheus.t.tilinin.com
+        rules:
+          - backendRefs:
+              - group: ""
+                kind: Service
+                name: '{{ template "kube-prometheus-stack.fullname" . }}-prometheus'
+                port: {{ .Values.prometheus.service.port }}
+                weight: 1
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+  defaultRules:
+    node:
+      fsSelector: 'fstype=~"ext4|vfat|overlay"'
+  alertmanager:
+    enabled: false
+    config:
+      route:
+        receiver: email
+      receivers:
+        - name: "null"
+        - name: "email"
+          email_configs:
+          - to: 'p@tilinin.com'
+            send_resolved: true
+      global:
+        smtp_smarthost: 'smtp.h.tilinin.com:11141'
+        smtp_from: 'prometheus@h.tilinin.com'
+        smtp_auth_username: ''
+        smtp_auth_password: ''
+        smtp_require_tls: false
+    ingress:
+      enabled: false
+
+  prometheus:
+    ingress:
+      enabled: false
+  nodeExporter:
+    enabled: false
+
