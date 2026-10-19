@@ -27,13 +27,6 @@ playlist:
   - {ns: monitoring, name: grafana}
   - {ns: monitoring, name: grafana-config}
 
-  - {ns: aux, name: serviceaccounts}
-  - {ns: aux, name: secretstores}
-  - {ns: aux, name: secrets}
-  - {ns: aux, name: apt-cacher-ng, f: [all.yaml, apt-cacher-ng.yaml]}
-  - {ns: aux, name: devpi, f: [all.yaml, devpi.yaml]}
-  - {ns: aux, name: dgt, f: [all.yaml, dgt.yaml]}
-
   - {ns: gha-controller, name: gha-controller}
 
   - {ns: gha-runners, name: serviceaccounts}
@@ -43,7 +36,6 @@ playlist:
     name: gha-runners-ci-gh-arc-base-default
     chart: gha-runners
     f: [all.yaml, gha-runners-ci-gh-arc-base-default.yaml]
-  - {ns: gha-runners, name: aliases}
 
   - {ns: gha-runners-ci-cosign, name: serviceaccounts}
   - {ns: gha-runners-ci-cosign, name: secretstores}
@@ -78,18 +70,9 @@ playlist:
   - {ns: dev, name: workhorse, f: [all.yaml, workhorse.yaml]}
   - {ns: dev, name: gate, f: [all.yaml, gate.yaml]}
   - {ns: dev, name: reception, f: [all.yaml, reception.yaml]}
-  - {ns: dev, name: swiss, f: [all.yaml, swiss.yaml]}
   - {ns: dev, name: prometheus-config}
   - {ns: dev, name: grafana-config}
   - {ns: dev, name: envoy-gateway-config}
-
-  - {ns: qa, name: serviceaccounts}
-  - {ns: qa, name: secretstores}
-  - {ns: qa, name: secrets}
-  - {ns: qa, name: rbac}
-  - {ns: qa, name: kyverno-config}
-  - {ns: qa, name: textbook-appset}
-  - {ns: qa, name: envoy-gateway-config}
 
   - {ns: prod, name: serviceaccounts}
   - {ns: prod, name: secretstores}

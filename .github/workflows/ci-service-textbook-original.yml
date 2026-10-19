@@ -129,8 +129,8 @@ jobs:
         id: build
         run: |
           set -e
-          if [[ -n "${AWS_ROLE_ARN}" ]]; then
-            echo "AWS authentication: AWS_ROLE_ARN"
+          if [[ -n "${AWS_CONTAINER_CREDENTIALS_FULL_URI}" ]]; then
+            echo "AWS authentication: AWS_CONTAINER_CREDENTIALS_FULL_URI"
           else
             echo "AWS authentication: AWS_ACCESS_KEY_ID"
             cd /var/run/secrets/aws

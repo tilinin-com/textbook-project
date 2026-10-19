@@ -1,9 +1,0 @@
----
-image:
-  tag: 1.7.0
-
-serviceMonitor:
-  enabled: false
-
-deployment:
-  terminationGracePeriodSeconds: 0

@@ -1,6 +1,0 @@
----
-valueFiles:
-  revision: &revision master
-
-apps:
-  revision: *revision
