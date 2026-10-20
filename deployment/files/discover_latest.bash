@@ -26,9 +26,6 @@ playlist_file="${workdir}/playlist.yaml"
 
 registry="$(yq -r '.cluster.registry' "${playlist_file}")"
 
-echo "Registry: ${registry}"
-exit 0
-
 wd="$(pwd)"
 tdir="$(mktemp -d)"
 cd "${tdir}"

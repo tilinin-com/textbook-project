@@ -8,18 +8,15 @@ values:
   path: values
 
 playlist:
+  # TODO: pod-identity external-secrets-controller
   - {ns: external-secrets, name: external-secrets}
 
   - {ns: kube-system, name: rbac}
 
   - {ns: envoy, name: envoy-gateway-crds}
-  - {ns: envoy, name: serviceaccounts}
-  - {ns: envoy, name: secretstores}
-  - {ns: envoy, name: secrets}
   - {ns: envoy, name: envoy-gateway-controller}
   - {ns: envoy, name: envoy-gateway-config}
 
-  - {ns: monitoring, name: serviceaccounts}
   - {ns: monitoring, name: secretstores}
   - {ns: monitoring, name: secrets}
   - {ns: monitoring, name: prometheus}
@@ -29,6 +26,7 @@ playlist:
 
   - {ns: gha-controller, name: gha-controller}
 
+  # TODO: pod-identity gha-ci
   - {ns: gha-runners, name: serviceaccounts}
   - {ns: gha-runners, name: secretstores}
   - {ns: gha-runners, name: secrets}
@@ -37,6 +35,7 @@ playlist:
     chart: gha-runners
     f: [all.yaml, gha-runners-ci-gh-arc-base-default.yaml]
 
+  # TODO: pod-identity gha-ci
   - {ns: gha-runners-ci-cosign, name: serviceaccounts}
   - {ns: gha-runners-ci-cosign, name: secretstores}
   - {ns: gha-runners-ci-cosign, name: secrets}
@@ -45,23 +44,19 @@ playlist:
     chart: gha-runners
     f: [all.yaml, gha-runners-ci-cosign.yaml]
 
-  - {ns: argocd, name: serviceaccounts}
+  # TODO: pod-identity argocd-repo-server
   - {ns: argocd, name: secretstores}
   - {ns: argocd, name: secrets}
   - {ns: argocd, name: argocd}
   - {ns: argocd, name: argocd-config}
 
-  - {ns: kyverno, name: serviceaccounts}
-  - {ns: kyverno, name: secretstores}
-  - {ns: kyverno, name: secrets}
+  # TODO: pod-identity kyverno-admission-controller + kyverno-reports-controller
   - {ns: kyverno, name: kyverno}
 
-  - {ns: keda, name: serviceaccounts}
-  - {ns: keda, name: secretstores}
-  - {ns: keda, name: secrets}
   - {ns: keda, name: keda}
 
-  - {ns: dev, name: serviceaccounts}
+  # TODO: rds and credentials -> all.yaml
+  # TODO: rebuild all services and charts and put valid versions
   - {ns: dev, name: secretstores}
   - {ns: dev, name: secrets}
   - {ns: dev, name: rbac}

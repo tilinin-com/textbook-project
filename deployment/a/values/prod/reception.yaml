@@ -18,7 +18,7 @@ ingress:
 httproute:
   enabled: true
   hostnames:
-    - textbook-prod.h.tilinin.com
+    - textbook-prod.aws.tilinin.com
   parentRefs:
     - name: default
       namespace: envoy

@@ -1,6 +1,6 @@
 ---
 gha-runner-scale-set:
-  maxRunners: 10
+  maxRunners: 1
   minRunners: 1
   runnerScaleSetName: ci-gh-arc-base-default
   scaleSetLabels:
@@ -11,28 +11,24 @@ gha-runner-scale-set:
 
   template:
     spec:
-      imagePullSecrets:
-        - name: registry-credentials-cri
+      serviceAccountName: gha-ci
       initContainers:
       - name: init-dind-externals
-        image: registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:2
+        image: 488741976993.dkr.ecr.eu-central-1.amazonaws.com/ptilin/ci-gh-arc-base-default:3
         command:
           - /bin/bash
           - -xec
           - |
             cp -vr /home/runner/externals/. /home/runner/tmpDir/
             mkdir -p /home/runner/.docker
-            ln -s /var/run/secrets/registry-credentials/.dockerconfigjson /home/runner/.docker/config.json
+            echo '{"credsStore":"ecr-login"}' > /home/runner/.docker/config.json
         volumeMounts:
           - name: docker-config
             mountPath: /home/runner/.docker
-          - name: registry-credentials
-            mountPath: /var/run/secrets/registry-credentials
-            readOnly: true
           - name: dind-externals
             mountPath: /home/runner/tmpDir
       - name: dind
-        image: registry.p.tilinin.com:8888/docker-hub/docker:29.5.3-dind
+        image: 488741976992.dkr.ecr.eu-central-1.amazonaws.com/ptilin/ci-dind:1
         args:
           - dockerd
           - --host=unix:///var/run/dind/docker.sock
@@ -59,10 +55,11 @@ gha-runner-scale-set:
             mountPath: /var/run/dind
           - name: dind-externals
             mountPath: /home/runner/externals
+          - name: docker-config
+            mountPath: /root/.docker
       containers:
         - name: runner
-          image: registry.p.tilinin.com:8888/ptilin/ci-gh-arc-base-default:2
-          command: ["/home/runner/run.sh"]
+          image: 488741976992.dkr.ecr.eu-central-1.amazonaws.com/ptilin/ci-gh-arc-base-default:3
           env:
             - name: DOCKER_HOST
               value: unix:///var/run/dind/docker.sock
@@ -74,12 +71,7 @@ gha-runner-scale-set:
             - name: dind-sock
               mountPath: /var/run/dind
             - name: docker-config
-              mountPath: /home/runner/.docker
-            - name: registry-credentials
-              mountPath: /var/run/secrets/registry-credentials
-              readOnly: true
-            - name: aws-credentials
-              mountPath: /var/run/secrets/aws
+              mountPath: /root/runner/.docker
       volumes:
         - name: work
           emptyDir: {}
@@ -89,9 +81,3 @@ gha-runner-scale-set:
           emptyDir: {}
         - name: docker-config
           emptyDir: {}
-        - name: registry-credentials
-          secret:
-            secretName: registry-credentials-gha-ci
-        - name: aws-credentials
-          secret:
-            secretName: aws-credentials-gha-ci

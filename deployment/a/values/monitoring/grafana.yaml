@@ -20,7 +20,7 @@ grafana:
           - name: default
             namespace: envoy
         hostnames:
-          - grafana.h.tilinin.com
+          - grafana.aws.tilinin.com
         rules:
           - backendRefs:
               - group: ""
@@ -51,17 +51,10 @@ grafana:
     # log:
     #  level: debug
     smtp:
-      enabled: true
-      host: smtp.h.tilinin.com
-      port: 11141
-      user: "$__env{SMTP_USERNAME}"
-      password: "$__env{SMTP_PASSWORD}"
-      from_address: "grafana@h.tilinin.com"
-      from_name: "Grafana"
-      skip_verify: true
+      enabled: false
 
     server:
-      root_url: "https://grafana.h.tilinin.com"
+      root_url: "https://grafana.aws.tilinin.com"
 
     auth.okta:
       enabled: true
@@ -79,10 +72,6 @@ grafana:
     auth.anonymous:
       enabled: false
       org_role: 'None'
-
-  env:
-    SMTP_USERNAME: ""
-    SMTP_PASSWORD: ""
 
   envValueFrom:
     GF_AUTH_OKTA_CLIENT_ID:

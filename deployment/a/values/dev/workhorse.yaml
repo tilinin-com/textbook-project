@@ -10,7 +10,7 @@ deployment:
   terminationGracePeriodSeconds: 60
   scaledObject: |
     spec:
-      maxReplicaCount: 5
+      maxReplicaCount: 2
       minReplicaCount: 1
       triggers:
         # https://keda.sh/docs/2.21/scalers/prometheus/

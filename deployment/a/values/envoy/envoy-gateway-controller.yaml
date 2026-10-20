@@ -3,25 +3,7 @@ gateway-helm:
   crds:
     enabled: false
 
-  global:
-    imagePullSecrets:
-      - name: registry-credentials-cri
-    images:
-      envoyGateway:
-        image: registry.p.tilinin.com:8888/docker-hub/envoyproxy/gateway:v1.9.1
-      ratelimit:
-        image: registry.p.tilinin.com:8888/docker-hub/envoyproxy/ratelimit:8fe6ea42
-      envoyProxy:
-        image: registry.p.tilinin.com:8888/docker-hub/envoyproxy/envoy:distroless-v1.39.1
- 
   config:
     envoyGateway:
       extensionApis:
         enableBackend: true
-
-      provider:
-        kubernetes:
-          shutdownManager:
-            image: registry.p.tilinin.com:8888/docker-hub/envoyproxy/gateway:v1.9.1
-            # Set this to jump over authentication
-            # image: docker.io/envoyproxy/gateway:v1.9.1

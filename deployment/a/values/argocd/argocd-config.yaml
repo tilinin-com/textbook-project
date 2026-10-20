@@ -1,16 +1,5 @@
 ---
 appprojects:
-  admin:
-    clusterResourceWhitelist:
-      - group: '*'
-        kind: '*'
-    destinations:
-      - namespace: '*'
-        server: '*'
-    sourceRepos:
-      - '*'
-    sourceNamespaces:
-      - '*'
   argocd:
     clusterResourceWhitelist:
       - group: '*'
@@ -33,17 +22,6 @@ appprojects:
       - '*'
     sourceNamespaces:
       - dev
-  qa:
-    clusterResourceWhitelist:
-      - group: '*'
-        kind: '*'
-    destinations:
-      - namespace: qa
-        server: https://kubernetes.default.svc
-    sourceRepos:
-      - '*'
-    sourceNamespaces:
-      - qa
   prod:
     clusterResourceWhitelist:
       - group: '*'

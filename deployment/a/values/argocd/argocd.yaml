@@ -1,16 +1,5 @@
 ---
 argo-cd:
-  global:
-    image:
-      repository: registry.p.tilinin.com:8888/quay/argoproj/argocd
-
-    imagePullSecrets:
-      - name: registry-credentials-cri
-
-  redis:
-    image:
-      repository: registry.p.tilinin.com:8888/ecr-public/docker/library/redis
-
   repoServer:
     volumes:
       - name: helm-bundle
@@ -21,9 +10,6 @@ argo-cd:
       - name: cosign-pub
         secret:
           secretName: cosign-pub
-      - name: registry-credentials
-        secret:
-          secretName: registry-credentials-argocd
 
     volumeMounts:
       - mountPath: /var/run/helm/bundle
@@ -35,10 +21,6 @@ argo-cd:
         name: helm-sops-key
       - mountPath: /cosign/pub
         name: cosign-pub
-      - name: registry-credentials
-        mountPath: /home/argocd/.docker/config.json # note, this makes /home/argocd/.docker readonly for `argocd` user
-        subPath: .dockerconfigjson
-        readOnly: true
 
     env:
       - name: SOPS_AGE_SSH_PRIVATE_KEY_FILE
@@ -54,15 +36,12 @@ argo-cd:
       - name: HELM_BUNDLE_OCI_IMAGE_VERIFY_COSIGN_PUB_FILE
         value: "/cosign/pub/ci-0.pub"
 
-    # imagePullSecrets:
-    #   - name: registry-credentials-cri
-
     initContainers:
       - command:
         - bash
         - -xec
         - /bin/cp -v -r /helm/bundle/* /var/run/helm/bundle/
-        image: registry.p.tilinin.com:8888/ptilin/argocd-textbook-helm-wrapper:10
+        image: 488741976992.dkr.ecr.eu-central-1.amazonaws.com/ptilin/argocd-textbook-helm-wrapper:10
         name: helm-bundle
         volumeMounts:
         - mountPath: /var/run/helm/bundle
@@ -91,7 +70,7 @@ argo-cd:
       users.anonymous.enabled: false
       exec.enabled: true
       application.resourceTrackingMethod: annotation+label
-      url: https://argocd.h.tilinin.com
+      url: https://argocd.aws.tilinin.com
       oidc.config: |
         name: Okta
         issuer: https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698
@@ -140,7 +119,7 @@ argo-cd:
           - name: default
             namespace: envoy
         hostnames:
-          - argocd.h.tilinin.com
+          - argocd.aws.tilinin.com
         rules:
           - backendRefs:
               - group: ""
@@ -156,20 +135,20 @@ argo-cd:
   notifications:
     enabled: true
 
-    argocdUrl: https://argocd.h.tilinin.com
+    argocdUrl: https://argocd.aws.tilinin.com
 
     secret:
       create: false
 
     notifiers:
       service.email: |
-        host: smtp.h.tilinin.com
-        port: 11141
+        host: email-smtp.eu-central-1.api.aws
+        port: 587
         username: $email-username
         password: $email-password
-        from: argocd@h.tilinin.com
+        from: argocd@aws.tilinin.com
         html: true
-        insecureSkipVerify: true
+        insecureSkipVerify: false
 
 
     templates:
@@ -217,6 +196,6 @@ argo-cd:
 
     subscriptions:
       - recipients:
-          - email:p@tilinin.com
+          - email:pavlo.tilinin@gmail.com
         triggers:
           - on-generally-insufficient-state

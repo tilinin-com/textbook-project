@@ -5,8 +5,8 @@ namespacedimagevalidatingpolicies:
       - name: cosign_pub
         expression: resource.Get("v1", "secrets", "cosign-pub")
     credentials:
-      secrets:
-        - registry-credentials-kyverno
+      providers:
+        - amazon
     attestors:
       - name: textbook-ci-signature
         cosign:

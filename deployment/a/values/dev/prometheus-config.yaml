@@ -13,7 +13,7 @@ prometheusrules:
           app: workhorse
         rules:
           - alert: WorkhorseUtilization3m
-            expr: avg by (namespace) (rate(workhorse_computing_seconds_total[3m])) > 0.3
+            expr: avg (rate(workhorse_computing_seconds_total{namespace="dev"}[3m])) > 0.3
             for: 2m
             keep_firing_for: 3m
             labels:
