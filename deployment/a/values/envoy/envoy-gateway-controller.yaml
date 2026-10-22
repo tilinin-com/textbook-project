@@ -1,0 +1,9 @@
+---
+gateway-helm:
+  crds:
+    enabled: false
+
+  config:
+    envoyGateway:
+      extensionApis:
+        enableBackend: true

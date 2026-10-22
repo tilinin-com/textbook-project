@@ -1,0 +1,23 @@
+---
+commonLabels:
+  release: prometheus
+
+prometheusscrapeconfigs: {}
+
+prometheusrules:
+  applications:
+    groups:
+      - name: workhorse
+        interval: 1m
+        labels:
+          app: workhorse
+        rules:
+          - alert: WorkhorseUtilization3m
+            expr: avg (rate(workhorse_computing_seconds_total{namespace="prod"}[3m])) > 0.3
+            for: 2m
+            keep_firing_for: 3m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Utilization is high"
+              description: 'Utilization is high for the last 3 minutes: {{ $value | printf "%.2f" }}'

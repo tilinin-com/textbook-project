@@ -1,0 +1,7 @@
+---
+valueFiles:
+  revision: &revision master
+
+apps:
+  revision: *revision
+  basePath: deployment/a/apps

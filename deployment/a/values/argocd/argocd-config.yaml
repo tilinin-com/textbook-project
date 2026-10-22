@@ -1,0 +1,35 @@
+---
+appprojects:
+  argocd:
+    clusterResourceWhitelist:
+      - group: '*'
+        kind: '*'
+    destinations:
+      - namespace: argocd
+        server: https://kubernetes.default.svc
+    sourceRepos:
+      - '*'
+    sourceNamespaces:
+      - argocd
+  dev:
+    clusterResourceWhitelist:
+      - group: '*'
+        kind: '*'
+    destinations:
+      - namespace: dev
+        server: https://kubernetes.default.svc
+    sourceRepos:
+      - '*'
+    sourceNamespaces:
+      - dev
+  prod:
+    clusterResourceWhitelist:
+      - group: '*'
+        kind: '*'
+    destinations:
+      - namespace: prod
+        server: https://kubernetes.default.svc
+    sourceRepos:
+      - '*'
+    sourceNamespaces:
+      - prod

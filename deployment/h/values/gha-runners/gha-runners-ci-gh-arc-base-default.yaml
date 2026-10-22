@@ -68,6 +68,10 @@ gha-runner-scale-set:
               value: unix:///var/run/dind/docker.sock
             - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
               value: "120"
+            - name: DOCKER_BUILDX_CACHE_AWS_S3_BUCKET_NAME
+              value: ci-docker-buildx-cache-textbook-project
+            - name: DOCKER_BUILDX_CACHE_AWS_S3_USE_PATH_STYLE
+              value: true
           volumeMounts:
             - name: work
               mountPath: /home/runner/_work

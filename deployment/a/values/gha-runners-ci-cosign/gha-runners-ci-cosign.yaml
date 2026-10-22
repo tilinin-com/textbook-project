@@ -1,0 +1,28 @@
+gha-runner-scale-set:
+  maxRunners: 1
+  minRunners: 0
+  runnerScaleSetName: ci-cosign
+  scaleSetLabels:
+    - cosign
+  template:
+    spec:
+      serviceAccountName: gha-ci
+      containers:
+        - name: runner
+          image: 488741976992.dkr.ecr.eu-central-1.amazonaws.com/ptilin/ci-gh-arc-base-default:2
+          command:
+            - /home/runner/run.sh
+          volumeMounts:
+            - name: cosign-key
+              mountPath: /var/run/secrets/cosign/key
+              readOnly: true
+            - name: cosign-pub
+              mountPath: /var/run/secrets/cosign/pub
+              readOnly: true
+      volumes:
+        - name: cosign-key
+          secret:
+            secretName: cosign-key
+        - name: cosign-pub
+          secret:
+            secretName: cosign-pub

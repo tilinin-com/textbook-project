@@ -1,0 +1,24 @@
+---
+image:
+  tag: 1.10.0
+
+init:
+  image:
+    tag: 1.7.0
+
+deployment:
+  replicas: 1
+
+serviceMonitor:
+  interval: 20s
+
+ingress:
+  enabled: false
+
+httproute:
+  enabled: true
+  hostnames:
+    - textbook-api-dev.h.tilinin.com
+  parentRefs:
+    - name: default
+      namespace: envoy

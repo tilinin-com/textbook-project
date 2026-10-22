@@ -1,0 +1,201 @@
+---
+argo-cd:
+  repoServer:
+    volumes:
+      - name: helm-bundle
+        emptyDir: {}
+      - name: helm-sops-key
+        secret:
+          secretName: helm-secrets-sops-age-key
+      - name: cosign-pub
+        secret:
+          secretName: cosign-pub
+
+    volumeMounts:
+      - mountPath: /var/run/helm/bundle
+        name: helm-bundle
+      - mountPath: /usr/local/bin/helm
+        name: helm-bundle
+        subPath: helm-wrapper.bash
+      - mountPath: /var/run/helm/sops-key
+        name: helm-sops-key
+      - mountPath: /cosign/pub
+        name: cosign-pub
+
+    env:
+      - name: SOPS_AGE_SSH_PRIVATE_KEY_FILE
+        value: /var/run/helm/sops-key/sops_age_ssh_private_key_file
+      - name: HELM_BUNDLE_PATH
+        value: /var/run/helm/bundle
+      - name: HELM_BUNDLE_DEBUG
+        value: ""
+      - name: HELM_BUNDLE_DO_NOT_VERIFY_OCI_IMAGE_CHARTS
+        value: ""
+      - name: HELM_BUNDLE_ACCEPT_OCI_IMAGE_CHARTS_ONLY
+        value: "1"
+      - name: HELM_BUNDLE_OCI_IMAGE_VERIFY_COSIGN_PUB_FILE
+        value: "/cosign/pub/ci-0.pub"
+
+    initContainers:
+      - command:
+        - bash
+        - -xec
+        - /bin/cp -v -r /helm/bundle/* /var/run/helm/bundle/
+        image: 488741976992.dkr.ecr.eu-central-1.amazonaws.com/ptilin/argocd-textbook-helm-wrapper:10
+        name: helm-bundle
+        volumeMounts:
+        - mountPath: /var/run/helm/bundle
+          name: helm-bundle
+
+  applicationSet:
+    allowAnyNamespace: true
+
+  configs:
+    params:
+      server.insecure: true
+      application.namespaces: '*'
+
+      # when enabling this (just `argocd` by default) we should also specify applicationsetcontroller.allowed.scm.providers
+      applicationsetcontroller.namespaces: '*'
+      # comma-separated list of hostnames:
+      # applicationsetcontroller.allowed.scm.providers: "github.com"
+      applicationsetcontroller.enable.scm.providers: "false"
+      applicationsetcontroller.enable.new.git.file.globbing: "true"
+
+    secret:
+      createSecret: false
+
+    cm:
+      create: true
+      users.anonymous.enabled: false
+      exec.enabled: true
+      application.resourceTrackingMethod: annotation+label
+      url: https://argocd.aws.tilinin.com
+      oidc.config: |
+        name: Okta
+        issuer: https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698
+        clientID: $argocd-oidc-okta:client_id
+        clientSecret: $argocd-oidc-okta:client_secret
+        requestedScopes: ["openid", "profile", "argocd"]
+
+    rbac:
+      create: true
+      policy.default: "role:readonly"
+      scopes: "[argocd-groups]"
+      policy.matchMode: glob # or "regex"
+      policy.csv: |
+        g, admin, role:admin
+        g, user, role:readonly
+
+        #   p, <role_name>, <resource>, <action>, <object>, <effect>
+        #   p, role:backend-operator, applications, get, backend-project/*, allow
+        #   p, role:backend-operator, applications, sync, backend-project/*, allow
+        #   p, role:backend-operator, logs, get, backend-project/*, allow
+        #   p, role:backend-operator, exec, create, backend-project/*, deny
+        #   p, role:org-admin, applications, *, */*, allow
+        #   p, role:org-admin, clusters, get, *, allow
+        #   p, role:org-admin, repositories, *, *, allow
+        #   p, role:org-admin, logs, get, *, allow
+        #   p, role:org-admin, exec, create, */*, allow
+        #   g, your-github-org:your-team, role:org-admin
+
+  server:
+    ingress:
+      enabled: false
+      tls: false
+
+  extraObjects:
+    - |
+      apiVersion: gateway.networking.k8s.io/v1
+      kind: HTTPRoute
+      metadata:
+        name: argocd
+        namespace: "{{ $.Release.Namespace }}"
+        labels:
+          app.kubernetes.io/instance: "{{ $.Release.Name }}"
+          app.kubernetes.io/name: argocd
+      spec:
+        parentRefs:
+          - name: default
+            namespace: envoy
+        hostnames:
+          - argocd.aws.tilinin.com
+        rules:
+          - backendRefs:
+              - group: ""
+                kind: Service
+                name: {{ include "argo-cd.server.fullname" . }}
+                port: {{ $.Values.server.service.servicePortHttp }}
+                weight: 1
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /
+
+  notifications:
+    enabled: true
+
+    argocdUrl: https://argocd.aws.tilinin.com
+
+    secret:
+      create: false
+
+    notifiers:
+      service.email: |
+        host: email-smtp.eu-central-1.api.aws
+        port: 587
+        username: $email-username
+        password: $email-password
+        from: argocd@aws.tilinin.com
+        html: true
+        insecureSkipVerify: false
+
+
+    templates:
+      template.app-state-insufficient: |
+        email:
+          subject: Application {{.appProject.metadata.name}}/{{.app.metadata.name}} is in an insufficient state
+        message: |
+          The application <a href="{{.context.argocdUrl}}/applications/{{.app.metadata.name}}">{{.appProject.metadata.name}}/{{.app.metadata.name}}</a> is in an insufficient state:
+          <ul>
+            <li>health.status: {{.app.status.health.status}}</li>
+            <li>sync.status: {{.app.status.sync.status}}</li>
+            <li>operationState.phase: {{(.app.status.operationState).phase}}</li>
+          </ul>
+# [ Git Commit ]
+#       │
+#       ▼
+# sync.status: OutOfSync  ────────┐
+# health.status: Healthy           │ Sync Triggered
+#                                  ▼
+#                     operationState.phase: Running
+#                     health.status: Progressing
+#                                  │
+#             ┌────────────────────┴────────────────────┐
+#             │ Sync Completed                          │ Sync Aborted / Error
+#             ▼                                         ▼
+# operationState.phase: Succeeded          operationState.phase: Failed / Error
+# sync.status: Synced                      sync.status: OutOfSync
+#             │
+#             ├────────────────────────┐
+#             ▼                        ▼
+#   (Workloads Healthy)      (Workloads Crash / Fail)
+#   health.status: Healthy   health.status: Degraded
+
+    triggers:
+      trigger.on-generally-insufficient-state: |
+        - description: Triggers when an application sync fails, health degrades, or state becomes unknown.
+          send:
+            - app-state-insufficient
+          when: >-
+            not(
+              app.status.health.status in ['Healthy', 'Progressing'] &&
+              app.status.sync.status in ['OutOfSync', 'Synced'] &&
+              (app.status.operationState == nil || app.status.operationState.phase in ['Running', 'Succeeded', 'Terminating'])
+            )
+
+    subscriptions:
+      - recipients:
+          - email:pavlo.tilinin@gmail.com
+        triggers:
+          - on-generally-insufficient-state

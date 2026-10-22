@@ -1,0 +1,5 @@
+---
+dashboards:
+  - filename: textbook-main.yaml
+    spec:
+      title: "DEV: project view"

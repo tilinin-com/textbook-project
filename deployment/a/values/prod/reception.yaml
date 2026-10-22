@@ -1,0 +1,24 @@
+---
+image:
+  tag: 1.6.0
+
+init:
+  image:
+    tag: 1.5.0
+
+deployment:
+  replicas: 1
+
+service:
+  enabled: true
+
+ingress:
+  enabled: false
+
+httproute:
+  enabled: true
+  hostnames:
+    - textbook-prod.aws.tilinin.com
+  parentRefs:
+    - name: default
+      namespace: envoy

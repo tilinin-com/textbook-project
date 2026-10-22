@@ -1,0 +1,31 @@
+---
+image:
+  tag: 1.10.0
+
+init:
+  image:
+    tag: 1.7.0
+
+deployment:
+  terminationGracePeriodSeconds: 60
+  scaledObject: |
+    spec:
+      maxReplicaCount: 2
+      minReplicaCount: 1
+      triggers:
+        # https://keda.sh/docs/2.21/scalers/prometheus/
+        - type: prometheus
+          metadata:
+            serverAddress: http://prometheus-operated.monitoring.svc:9090
+            query: sum (rate(workhorse_computing_seconds_total{namespace="{{- $.Release.Namespace }}"}[3m]))
+            threshold: '0.75'
+            ignoreNullValues: "true"
+            timeout: "1000"
+      advanced:
+        horizontalPodAutoscalerConfig:
+          behavior:
+            scaleDown:
+              stabilizationWindowSeconds: 120
+
+serviceMonitor:
+  interval: 20s

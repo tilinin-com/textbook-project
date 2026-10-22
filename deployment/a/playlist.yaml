@@ -1,0 +1,78 @@
+cluster:
+  registry: registry.p.tilinin.com:8888
+
+charts:
+  path: ../charts
+
+values:
+  path: values
+
+playlist:
+  # TODO: pod-identity external-secrets-controller
+  - {ns: external-secrets, name: external-secrets}
+
+  - {ns: kube-system, name: rbac}
+
+  - {ns: envoy, name: envoy-gateway-crds}
+  - {ns: envoy, name: envoy-gateway-controller}
+  - {ns: envoy, name: envoy-gateway-config}
+
+  - {ns: monitoring, name: secretstores}
+  - {ns: monitoring, name: secrets}
+  - {ns: monitoring, name: prometheus}
+  - {ns: monitoring, name: prometheus-config}
+  - {ns: monitoring, name: grafana}
+  - {ns: monitoring, name: grafana-config}
+
+  - {ns: gha-controller, name: gha-controller}
+
+  # TODO: pod-identity gha-ci
+  - {ns: gha-runners, name: serviceaccounts}
+  - {ns: gha-runners, name: secretstores}
+  - {ns: gha-runners, name: secrets}
+  - ns: gha-runners
+    name: gha-runners-ci-gh-arc-base-default
+    chart: gha-runners
+    f: [all.yaml, gha-runners-ci-gh-arc-base-default.yaml]
+
+  # TODO: pod-identity gha-ci
+  - {ns: gha-runners-ci-cosign, name: serviceaccounts}
+  - {ns: gha-runners-ci-cosign, name: secretstores}
+  - {ns: gha-runners-ci-cosign, name: secrets}
+  - ns: gha-runners-ci-cosign
+    name: gha-runners-ci-cosign
+    chart: gha-runners
+    f: [all.yaml, gha-runners-ci-cosign.yaml]
+
+  # TODO: pod-identity argocd-repo-server
+  - {ns: argocd, name: secretstores}
+  - {ns: argocd, name: secrets}
+  - {ns: argocd, name: argocd}
+  - {ns: argocd, name: argocd-config}
+
+  # TODO: pod-identity kyverno-admission-controller + kyverno-reports-controller
+  - {ns: kyverno, name: kyverno}
+
+  - {ns: keda, name: keda}
+
+  # TODO: rds and credentials -> all.yaml
+  # TODO: rebuild all services and charts and put valid versions
+  - {ns: dev, name: secretstores}
+  - {ns: dev, name: secrets}
+  - {ns: dev, name: rbac}
+  - {ns: dev, name: migrator, f: [all.yaml, migrator.yaml]}
+  - {ns: dev, name: housekeeper, f: [all.yaml, housekeeper.yaml]}
+  - {ns: dev, name: workhorse, f: [all.yaml, workhorse.yaml]}
+  - {ns: dev, name: gate, f: [all.yaml, gate.yaml]}
+  - {ns: dev, name: reception, f: [all.yaml, reception.yaml]}
+  - {ns: dev, name: prometheus-config}
+  - {ns: dev, name: grafana-config}
+  - {ns: dev, name: envoy-gateway-config}
+
+  - {ns: prod, name: serviceaccounts}
+  - {ns: prod, name: secretstores}
+  - {ns: prod, name: secrets}
+  - {ns: prod, name: rbac}
+  - {ns: prod, name: kyverno-config}
+  - {ns: prod, name: textbook-appset}
+  - {ns: prod, name: envoy-gateway-config}

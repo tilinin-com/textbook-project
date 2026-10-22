@@ -1,0 +1,87 @@
+---
+gha-runner-scale-set:
+  maxRunners: 1
+  minRunners: 1
+  runnerScaleSetName: ci-gh-arc-base-default
+  scaleSetLabels:
+    - docker
+
+  containerMode:
+    type: dind-manual # just to set to something valid but non-matching any predefined value
+
+  template:
+    spec:
+      serviceAccountName: gha-ci
+      initContainers:
+      - name: init-dind-externals
+        image: 488741976993.dkr.ecr.eu-central-1.amazonaws.com/ptilin/ci-gh-arc-base-default:3
+        command:
+          - /bin/bash
+          - -xec
+          - |
+            cp -vr /home/runner/externals/. /home/runner/tmpDir/
+            mkdir -p /home/runner/.docker
+            echo '{"credHelpers":{"488741976992.dkr.ecr.eu-central-1.amazonaws.com":"ecr-login"}}' > /home/runner/.docker/config.json
+        volumeMounts:
+          - name: docker-config
+            mountPath: /home/runner/.docker
+          - name: dind-externals
+            mountPath: /home/runner/tmpDir
+      - name: dind
+        image: 488741976992.dkr.ecr.eu-central-1.amazonaws.com/ptilin/ci-dind:1
+        args:
+          - dockerd
+          - --host=unix:///var/run/dind/docker.sock
+          - --group=$(DOCKER_GROUP_GID)
+        env:
+          - name: DOCKER_GROUP_GID
+            value: "123"
+        securityContext:
+          privileged: true
+        restartPolicy: Always
+        startupProbe:
+          exec:
+            command:
+              - docker
+              - --host=unix:///var/run/dind/docker.sock
+              - info
+          initialDelaySeconds: 0
+          failureThreshold: 24
+          periodSeconds: 5
+        volumeMounts:
+          - name: work
+            mountPath: /home/runner/_work
+          - name: dind-sock
+            mountPath: /var/run/dind
+          - name: dind-externals
+            mountPath: /home/runner/externals
+          - name: docker-config
+            mountPath: /root/.docker
+      containers:
+        - name: runner
+          image: 488741976992.dkr.ecr.eu-central-1.amazonaws.com/ptilin/ci-gh-arc-base-default:3
+          env:
+            - name: DOCKER_HOST
+              value: unix:///var/run/dind/docker.sock
+            - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
+              value: "120"
+            - name: AWS_DEFAULT_REGION
+              value: eu-central-1
+            - name: DOCKER_BUILDX_CACHE_AWS_S3_BUCKET_NAME
+              value: tilinin-com-ci-docker-buildx-cache-textbook-project
+          volumeMounts:
+            - name: work
+              mountPath: /home/runner/_work
+            - name: dind-sock
+              mountPath: /var/run/dind
+            - name: docker-config
+              mountPath: /root/runner/.docker
+      volumes:
+        - name: work
+          emptyDir: {}
+        - name: dind-sock
+          emptyDir: {}
+        - name: dind-externals
+          emptyDir: {}
+        - name: docker-config
+          emptyDir: {}

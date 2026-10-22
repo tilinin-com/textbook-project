@@ -1,0 +1,7 @@
+---
+image:
+  tag: 1.11.0
+
+init:
+  image:
+    tag: 1.7.0

@@ -1,0 +1,24 @@
+---
+image:
+  registry: 488741976992.dkr.ecr.eu-central-1.amazonaws.com
+
+env:
+  LOG_FORMAT: json # one of "json" or "plain"
+  LOG_LEVEL: INFO # one of "TRACE", "DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"
+  PGUSER: external=prod/textbook/db/user/PGUSER
+  PGPASSWORD: external=prod/textbook/db/user/PGPASSWORD
+  PGDATABASE: external=prod/textbook/db/user/PGDATABASE
+  PGHOST: external=prod/textbook/db/connection/PGHOST
+  PGPORT: external=prod/textbook/db/connection/PGPORT
+
+job:
+  activeDeadlineSeconds: 30
+  backoffLimit: 0
+
+deployment:
+  progressDeadlineSeconds: 60
+
+serviceMonitor:
+  enabled: true
+  labels:
+    release: prometheus

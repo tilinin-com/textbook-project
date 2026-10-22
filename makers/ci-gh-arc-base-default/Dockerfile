@@ -7,6 +7,7 @@ RUN \
 	sudo apt-get update ;\
 	sudo apt-get install --no-install-recommends -q -y \
 		apt-transport-https gpg ca-certificates openssh-client \
+		amazon-ecr-credential-helper \
 		git curl jq \
 		unzip zip gzip bzip2 xz-utils zstd \
 		postgresql-client ;\

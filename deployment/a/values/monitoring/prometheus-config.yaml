@@ -1,0 +1,16 @@
+---
+commonLabels:
+  release: prometheus
+
+prometheusscrapeconfigs:
+  postgres-exporter:
+    scrapeInterval: 20s
+    metricsPath: /metrics
+    jobName: postgresql
+    staticConfigs:
+      - targets:
+          - 'postgresql.h.tilinin.com:9187'
+        labels:
+          app: postgresql
+
+prometheusrules: {}

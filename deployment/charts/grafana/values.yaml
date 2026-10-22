@@ -72,6 +72,6 @@ grafana:
     notifiers:
       enabled: false
 
-  env:
-    SMTP_USERNAME: ""
-    SMTP_PASSWORD: ""
+  # env:
+  #   SMTP_USERNAME: ""
+  #   SMTP_PASSWORD: ""
