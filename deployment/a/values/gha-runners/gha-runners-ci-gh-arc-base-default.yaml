@@ -21,7 +21,7 @@ gha-runner-scale-set:
           - |
             cp -vr /home/runner/externals/. /home/runner/tmpDir/
             mkdir -p /home/runner/.docker
-            echo '{"credsStore":"ecr-login"}' > /home/runner/.docker/config.json
+            echo '{"credHelpers":{"488741976992.dkr.ecr.eu-central-1.amazonaws.com":"ecr-login"}}' > /home/runner/.docker/config.json
         volumeMounts:
           - name: docker-config
             mountPath: /home/runner/.docker
@@ -65,6 +65,10 @@ gha-runner-scale-set:
               value: unix:///var/run/dind/docker.sock
             - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
               value: "120"
+            - name: AWS_DEFAULT_REGION
+              value: eu-central-1
+            - name: DOCKER_BUILDX_CACHE_AWS_S3_BUCKET_NAME
+              value: tilinin-com-ci-docker-buildx-cache-textbook-project
           volumeMounts:
             - name: work
               mountPath: /home/runner/_work

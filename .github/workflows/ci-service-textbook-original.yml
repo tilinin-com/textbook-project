@@ -145,10 +145,13 @@ jobs:
           cd "${{ inputs.image_chdir }}"
           image_repository="textbook-project/${{ inputs.name }}"
           image="${{ needs.setup.outputs.cluster_registry }}/${image_repository}:${{ needs.version.outputs.version }}"
-          cache_option_base="type=s3,use_path_style=true,"
-          [[ -z "${AWS_DEFAULT_REGION}" ]] || cache_option_base+="region=${AWS_DEFAULT_REGION},"
+          cache_option_base=""
+          [[ -z "${DOCKER_BUILDX_CACHE_AWS_S3_USE_PATH_STYLE}" ]] || cache_option_base+="use_path_style=${DOCKER_BUILDX_CACHE_AWS_S3_USE_PATH_STYLE},"
           [[ -z "${AWS_ENDPOINT_URL_S3}" ]] || cache_option_base+="endpoint_url=${AWS_ENDPOINT_URL_S3},"
-          cache_option_base+="bucket=ci-docker-buildx-cache-textbook-project,prefix=${image_repository}/"
+          [[ -z "${DOCKER_BUILDX_CACHE_AWS_S3_BUCKET_NAME}" ]] || cache_option_base+="bucket=${DOCKER_BUILDX_CACHE_AWS_S3_BUCKET_NAME},"
+          [[ -z "${AWS_DEFAULT_REGION}" ]] || cache_option_base+="region=${AWS_DEFAULT_REGION},"
+          cache_option_base+="type=s3"
+          # cache_option_base+="type=s3,prefix=${image_repository}/"
 
           declare -a cache_options
 
