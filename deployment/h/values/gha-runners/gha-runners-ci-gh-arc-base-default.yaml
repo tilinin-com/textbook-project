@@ -71,7 +71,7 @@ gha-runner-scale-set:
             - name: DOCKER_BUILDX_CACHE_AWS_S3_BUCKET_NAME
               value: ci-docker-buildx-cache-textbook-project
             - name: DOCKER_BUILDX_CACHE_AWS_S3_USE_PATH_STYLE
-              value: true
+              value: "true"
           volumeMounts:
             - name: work
               mountPath: /home/runner/_work

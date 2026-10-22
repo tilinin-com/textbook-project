@@ -17,8 +17,8 @@ spec:
         repoURL: {{ .Values.apps.repoURL | quote }}
         revision: {{ .Values.apps.revision | quote }}
         files:
-          - path: {{ printf "%s/%s/*.yaml" .Values.apps.basePath .Release.Namespace | quote }}
-          - path: {{ printf "%s/%s/*.json" .Values.apps.basePath .Release.Namespace | quote }}
+          - path: {{ printf "%s/apps/%s/*.yaml" .Values.apps.basePath .Release.Namespace | quote }}
+          - path: {{ printf "%s/apps/%s/*.json" .Values.apps.basePath .Release.Namespace | quote }}
   template:
     metadata:
       name: {{ `{{ mustRegexReplaceAll "\\.(yaml|json)$" .path.filename "" }}` | quote }}
@@ -67,7 +67,7 @@ spec:
             {{- with .valueFiles }}
             valueFiles:
             {{- range $f := . }}
-              - "$values/deployment/values/{{ $.path.basename }}/{{ $f }}"
+              - "$values/{{ $.path.path |dir|dir }}/values/{{ $.path.basename }}/{{ $f }}"
             {{- end }}
             {{- end }}
             ignoreMissingValueFiles: false

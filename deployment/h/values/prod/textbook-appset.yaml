@@ -4,4 +4,4 @@ valueFiles:
 
 apps:
   revision: *revision
-  basePath: deployment/h/apps
+  basePath: deployment/h
