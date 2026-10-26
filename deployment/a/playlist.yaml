@@ -27,6 +27,7 @@ playlist:
   - {ns: gha-controller, name: gha-controller}
 
   # TODO: pod-identity gha-ci
+  # runner images on docker.io
   - {ns: gha-runners, name: serviceaccounts}
   - {ns: gha-runners, name: secretstores}
   - {ns: gha-runners, name: secrets}
@@ -36,6 +37,7 @@ playlist:
     f: [all.yaml, gha-runners-ci-gh-arc-base-default.yaml]
 
   # TODO: pod-identity gha-ci
+  # runner images on docker.io
   - {ns: gha-runners-ci-cosign, name: serviceaccounts}
   - {ns: gha-runners-ci-cosign, name: secretstores}
   - {ns: gha-runners-ci-cosign, name: secrets}

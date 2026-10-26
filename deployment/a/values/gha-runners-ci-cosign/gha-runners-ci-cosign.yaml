@@ -9,7 +9,7 @@ gha-runner-scale-set:
       serviceAccountName: gha-ci
       containers:
         - name: runner
-          image: 488741976992.dkr.ecr.eu-central-1.amazonaws.com/ptilin/ci-gh-arc-base-default:2
+          image: docker.io/ptilin/ci-gh-arc-base-default:3
           command:
             - /home/runner/run.sh
           volumeMounts:
