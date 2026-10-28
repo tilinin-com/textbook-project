@@ -5,3 +5,8 @@ gateway-helm:
 
   service:
     type: ClusterIP
+
+  config:
+    envoyGateway:
+      extensionApis:
+        enableBackend: true

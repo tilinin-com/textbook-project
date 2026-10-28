@@ -1,0 +1,26 @@
+aws-load-balancer-controller:
+  replicaCount: 1
+  autoscaling:
+    enabled: false
+
+  serviceAccount:
+    create: true
+    name: aws-load-balancer-controller
+
+  enableCertManager: false
+
+  clusterName: textbook-project
+  vpcTags:
+    Name: textbook-eks
+
+  defaultTargetType: instance # instance or ip
+  defaultLoadBalancerScheme: internal # internal or internet-facing
+
+  nlbGatewayMaxConcurrentReconciles: 1
+
+  serviceMutatorWebhookConfig:
+    operations:
+      - CREATE
+      - UPDATE
+
+  loadBalancerClass: service.k8s.aws/nlb
