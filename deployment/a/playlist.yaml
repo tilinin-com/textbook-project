@@ -13,6 +13,7 @@ playlist:
 
   # - {ns: kube-system, name: rbac}
   - {ns: kube-system, name: aws-load-balancer-controller}
+  - {ns: kube-system, name: external-dns}
 
   - {ns: envoy, name: secretstores}
   - {ns: envoy, name: secrets}

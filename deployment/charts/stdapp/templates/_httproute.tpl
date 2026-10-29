@@ -1,13 +1,20 @@
 {{- define "stdapp.httproute" }}
+{{- $labels := dict "app.kubernetes.io/name" (include "stdapp.name" $) "app.kubernetes.io/instance" .Release.Name }}
+{{- with .Values.httproute.labels }}
+{{- $labels = mustMerge $labels . }}
+{{- end }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: {{ include "stdapp.name" $ | quote }}
   namespace: {{ .Release.Namespace | quote }}
-  labels:
-    app.kubernetes.io/name: {{ include "stdapp.name" $ | quote }}
-    app.kubernetes.io/instance: {{ .Release.Name | quote }}
+  {{- with $labels }}
+  labels: {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.httproute.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
 spec:
   hostnames: {{- toYaml .Values.httproute.hostnames | nindent 4 }}
   parentRefs: {{- toYaml .Values.httproute.parentRefs | nindent 4 }}

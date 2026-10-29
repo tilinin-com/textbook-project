@@ -645,6 +645,24 @@ httproute:
   enabled: false
 
   # @schema
+  # type: object
+  # description: annotations for the HTTPRoute
+  # required: []
+  # additionalProperties:
+  #   type: string
+  # @schema
+  annotations: {}
+
+  # @schema
+  # type: object
+  # description: labels for the HTTPRoute
+  # required: []
+  # additionalProperties:
+  #   type: string
+  # @schema
+  labels: {}
+
+  # @schema
   # description: hostnames to expose for the application
   # type: array
   # minItems: 1

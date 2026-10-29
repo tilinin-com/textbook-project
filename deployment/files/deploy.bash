@@ -22,11 +22,13 @@ function show_usage() {
 		-v|--values <values_dir>      Values directory
 		-p|--playlist <playlist_file> Playlist file
 		-N|--dry-run                  Dry run
-		-F|--force                    Force deployment
+		-F|--force                    Force deployment or removal
 		-d|--helm-debug               Helm debug output
 		-x|--trace                    Trace
 		--diff-context <num>          How many lines of context to show
 		--kube-context <context>      Kubectl context
+		--deploy                      Override action to deploy
+		--rm                          Override action to remove
 		-h|--help                     Show this help message
 	EOF
 }
@@ -47,6 +49,8 @@ while [[ "${#}" -gt 0 ]]; do
 		-x|--trace) set -x; shift 1;;
 		--diff-context) diff_context="${2}"; shift 2;;
 		--kube-context) kube_context="${2}"; shift 2;;
+		--deploy) action_override="deploy"; shift 1;;
+		--rm) action_override="remove"; shift 1;;
 		*) break ;;
 	esac
 done
@@ -124,6 +128,15 @@ declare -a helm_cmd=(helm)
 tmpvar="$(fetch playlist "${config_json}")"
 readarray -t playlist < <(printf '%s' "${tmpvar}")
 
+if [[ "${action_override:-}" == remove ]] && [[ "${#playlist[@]}" -gt 1 ]]; then
+	declare -a playlist_reversed=()
+	for ((i=${#playlist[@]}-1; i>=0; i--)); do
+		playlist_reversed+=("${playlist[${i}]}")
+	done
+	playlist=("${playlist_reversed[@]}")
+	unset playlist_reversed
+fi
+
 for item in "${playlist[@]}"; do
 	components_available["$(fetch name "${item}")"]=1
 	ns_available["$(fetch ns "${item}")"]=1
@@ -164,19 +177,19 @@ for item in "${playlist[@]}"; do
 		continue
 	}
 
-	echo "Processing ${component}@${ns}..."
+	component_displayname="${component}@${ns}"
 
 	chart="$(fetch chart "${item}")"
 	chart="${charts_dir}/${chart:-${component}}"
 
-	action="$(fetch action "${item}")"
+	action="${action_override:-$(fetch action "${item}")}"
 
 	if [[ "${action}" == "remove" ]]; then
 		if [[ -n "${force_deployment}" ]]; then
-			echo "Uninstall enforced for ${component}${dry_run:+ (dry-run)}..."
-			components_removed+=("${component}@${ns}")
+			echo "Remove (enforced) ${component_displayname}${dry_run:+ (dry-run)}..."
+			components_removed+=("${component_displayname}")
 			[[ -n "${dry_run}" ]] ||
-				"${helm_cmd[@]}" uninstall "${component}" -n "${ns}" --ignore-not-found --wait --cascade foreground --keep-history
+				"${helm_cmd[@]}" uninstall "${component}" -n "${ns}" --ignore-not-found --cascade foreground --no-hooks
 		else
 			tmpvar="$(helm get all "${component}" -n "${ns}" 2>&1)" || {
 				ec=$?
@@ -184,18 +197,25 @@ for item in "${playlist[@]}"; do
 					echo "${res}" >&2
 					exit "${ec}"
 				}
+				echo "Remove (nonexisting) ${component_displayname}${dry_run:+ (dry-run)}..."
 				continue
 			}
-			components_removed+=("${component}@${ns}")
+			tmpvar="$(echo "${tmpvar}" | awk '{if ($1 == "STATUS:") print $2}')"
+			! [[ "${tmpvar,,}" == "uninstalled" ]] || {
+				echo "Remove (skipped) ${component_displayname}${dry_run:+ (dry-run)}..."
+				continue
+			}
+			components_removed+=("${component_displayname}")
+			echo "Remove (existing) ${component_displayname}${dry_run:+ (dry-run)}..."
 			[[ -n "${dry_run}" ]] ||
-				"${helm_cmd[@]}" uninstall "${component}" -n "${ns}" --wait --cascade foreground --keep-history
+				"${helm_cmd[@]}" uninstall "${component}" -n "${ns}" --cascade foreground --keep-history
 		fi
 		continue
 	fi
 
 
 	[[ "${action:-deploy}" == "deploy" ]] ||
-		{ echo "Unknown action for ${component}@${ns}: ${action}" >&2; exit 1; }
+		{ echo "Unknown action for ${component_displayname}: ${action}" >&2; exit 1; }
 
 	declare -a arg_value_files=()
 	if has_key "f" "${item}"; then
@@ -210,7 +230,7 @@ for item in "${playlist[@]}"; do
 
 	if [[ -n "${force_deployment}" ]]; then
 		should_deploy=true
-		echo "Deployment enforced for ${component}${dry_run:+ (dry-run)}..."
+		echo "Deploy (enforced) ${component_displayname}${dry_run:+ (dry-run)}..."
 	else
 		should_deploy=false
 	fi
@@ -227,7 +247,7 @@ for item in "${playlist[@]}"; do
 					exit_code=$?
 					if [[ "${exit_code}" -eq 2 ]]; then
 						should_deploy=true
-						echo "Changes detected, deploying ${component}${dry_run:+ (dry-run)}..."
+						echo "Deploy (changed) ${component_displayname}${dry_run:+ (dry-run)}..."
 					else
 						echo 'Error: plugin "diff" exited with error' >&2
 						exit "${exit_code}"
@@ -243,6 +263,8 @@ for item in "${playlist[@]}"; do
 				-e 'level=INFO msg="found symbolic link in path. Contents of linked file included and used" path=' \
 				>&2
 				)
+	else
+		echo "Deploy (skipped) ${component_displayname}${dry_run:+ (dry-run)}..."
 	fi
 done
 
