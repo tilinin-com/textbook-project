@@ -1,5 +1,7 @@
-cluster:
+options:
   registry: registry.p.tilinin.com:8888
+  kube-context: sidecar
+  helm-debug: false
 
 charts:
   path: ../charts
@@ -15,7 +17,7 @@ playlist:
   - {ns: envoy, name: envoy-gateway-crds}
   # - {ns: envoy, name: serviceaccounts}
   # - {ns: envoy, name: secretstores}
-  - {ns: envoy, name: secrets}
+  - {ns: envoy, name: secrets, f: ["secrets://secrets.yaml"]}
   - {ns: envoy, name: envoy-gateway-controller}
   - {ns: envoy, name: envoy-gateway-config}
 

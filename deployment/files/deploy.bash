@@ -4,10 +4,8 @@ set -eo pipefail
 real0="$(realpath -s "${0}")"
 workdir="$(dirname "${real0}")"
 
-playlist_file="${workdir}/playlist.yaml"
-
 function fetch() {
-	jq --arg key "${1}" -r 'if (.[$key]|type == "array") then .[$key][] else .[$key] // empty end' <<< "${2}"
+	jq --arg key "${1}" -r -c 'if (.[$key]|type == "array") then .[$key][] else .[$key] // empty end' <<< "${2}"
 }
 
 function has_key() {
@@ -24,35 +22,46 @@ function show_usage() {
 		-v|--values <values_dir>      Values directory
 		-p|--playlist <playlist_file> Playlist file
 		-N|--dry-run                  Dry run
-		-F|--force                    Force deployment
-		-d|--debug                    Helm debug output
+		-F|--force                    Force deployment or removal
+		-d|--helm-debug               Helm debug output
 		-x|--trace                    Trace
 		--diff-context <num>          How many lines of context to show
+		--kube-context <context>      Kubectl context
+		--deploy                      Override action to deploy
+		--rm                          Override action to remove
 		-h|--help                     Show this help message
 	EOF
 }
 
-declare -a playlist errors changed
+declare -a playlist errors components_deployed components_removed
 declare -A components_available ns_available components_filter ns_filter
-dry_run=
-debug=
-diff_context=10
-force_deployment=
+
 while [[ "${#}" -gt 0 ]]; do
 	case "${1}" in
+		-h|--help) show_usage; exit 0;;
 		-c|--charts) charts_dir="${2}"; shift 2;;
 		-v|--values) values_dir="${2}"; shift 2;;
 		-p|--playlist) playlist_file="${2}"; shift 2;;
 		-n|--namespace) ns_filter["${2}"]=1; shift 2;;
 		-N|--dry-run) dry_run=1; shift 1;;
 		-F|--force) force_deployment=1; shift 1;;
-		-d|--debug) debug=1; shift 1;;
+		-d|--helm-debug) helm_debug=1; shift 1;;
 		-x|--trace) set -x; shift 1;;
 		--diff-context) diff_context="${2}"; shift 2;;
-		-h|--help) show_usage; exit 0;;
+		--kube-context) kube_context="${2}"; shift 2;;
+		--deploy) action_override="deploy"; shift 1;;
+		--rm) action_override="remove"; shift 1;;
 		*) break ;;
 	esac
 done
+
+# Defaults
+playlist_file="${workdir}/playlist.yaml"
+dry_run="${dry_run:-}"
+helm_debug="${helm_debug:-}"
+diff_context="${diff_context:-10}"
+force_deployment="${force_deployment:-}"
+kube_context="${kube_context:-}"
 
 if ! [[ -r "${playlist_file}" ]]; then
 	echo "ERROR: Playlist file not found: ${playlist_file}" >&2
@@ -66,8 +75,32 @@ else
 	exit 1;
 fi
 
+for key in options charts values playlist; do
+	has_key "${key}" "${config_json}" || {
+		echo "Playlist file must have [${key}] section: ${playlist_file}" >&2
+		exit 1
+	}
+done
+
+
+
+tmpvar="$(fetch options "${config_json}")"
+[[ -n "${kube_context}" ]] || kube_context="$(fetch kube-context "${tmpvar}")"
+[[ -n "${helm_debug}" ]] || helm_debug="$(fetch helm-debug "${tmpvar}")"
+
+declare -a helm_cmd=(helm)
+[[ -z "${kube_context}" ]] || helm_cmd+=("--kube-context" "${kube_context}")
+[[ -z "${helm_debug}" ]] || helm_cmd+=("--debug")
+
+
+
 [[ -n "${charts_dir}" ]] || {
-	charts_dir="$(echo "${config_json}" | jq -r '.charts.path')"
+	tmpvar="$(fetch charts "${config_json}")"
+	charts_dir="$(fetch path "${tmpvar}")"
+	[[ -n "${charts_dir}" ]] || {
+		echo "Section [charts] must have non-empty [path] key: ${playlist_file}" >&2
+		exit 1
+	}
 	charts_dir="$(cd "$(dirname "${playlist_file}")"; realpath "${charts_dir}")"
 }
 
@@ -75,8 +108,14 @@ fi
 	! echo "ERROR: Charts directory not found: ${charts_dir}" >&2 ||
 	exit 1
 
+
 [[ -n "${values_dir}" ]] || {
-	values_dir="$(echo "${config_json}" | jq -r '.values.path')"
+	tmpvar="$(fetch values "${config_json}")"
+	values_dir="$(fetch path "${tmpvar}")"
+	[[ -n "${values_dir}" ]] || {
+		echo "Section [values] must have non-empty [path] key: ${playlist_file}" >&2
+		exit 1
+	}
 	values_dir="$(cd "$(dirname "${playlist_file}")"; realpath "${values_dir}")"
 }
 
@@ -84,18 +123,19 @@ fi
 	! echo "ERROR: Values directory not found: ${values_dir}" >&2 ||
 	exit 1
 
-if ! [[ -r "${playlist_file}" ]]; then
-	echo "ERROR: Playlist file not found: ${playlist_file}" >&2
-	exit 1;
-elif [[ "${playlist_file}" =~ \.json$ ]]; then
-	playlist_as_text="$(cat "${playlist_file}" | jq -c '.playlist[]')"
-elif [[ "${playlist_file}" =~ \.yaml$ ]]; then
-	playlist_as_text="$(cat "${playlist_file}" | yq -I0 -ojson '.playlist[]')"
-else
-	echo "ERROR: Playlist file must be a JSON or YAML file: ${playlist_file}" >&2
-	exit 1;
+
+
+tmpvar="$(fetch playlist "${config_json}")"
+readarray -t playlist < <(printf '%s' "${tmpvar}")
+
+if [[ "${action_override:-}" == remove ]] && [[ "${#playlist[@]}" -gt 1 ]]; then
+	declare -a playlist_reversed=()
+	for ((i=${#playlist[@]}-1; i>=0; i--)); do
+		playlist_reversed+=("${playlist[${i}]}")
+	done
+	playlist=("${playlist_reversed[@]}")
+	unset playlist_reversed
 fi
-readarray -t playlist < <(printf '%s' "${playlist_as_text}")
 
 for item in "${playlist[@]}"; do
 	components_available["$(fetch name "${item}")"]=1
@@ -128,12 +168,6 @@ for item in "${playlist[@]}"; do
 	component="$(fetch name "${item}")"
 	ns="$(fetch ns "${item}")"
 
-	if has_key chart "${item}"; then
-		chart="${charts_dir}/$(fetch chart "${item}")"
-	else
-		chart="${charts_dir}/${component}"
-	fi
-
 	[[ "${#ns_filter[@]}" -eq 0 ]] || [[ -n "${ns_filter["${ns}"]}" ]] || {
 		# echo "Filtering out by ns mismatch: ${component}@${ns}"
 		continue
@@ -143,7 +177,45 @@ for item in "${playlist[@]}"; do
 		continue
 	}
 
-	echo "Processing ${component}@${ns}..."
+	component_displayname="${component}@${ns}"
+
+	chart="$(fetch chart "${item}")"
+	chart="${charts_dir}/${chart:-${component}}"
+
+	action="${action_override:-$(fetch action "${item}")}"
+
+	if [[ "${action}" == "remove" ]]; then
+		if [[ -n "${force_deployment}" ]]; then
+			echo "Remove (enforced) ${component_displayname}${dry_run:+ (dry-run)}..."
+			components_removed+=("${component_displayname}")
+			[[ -n "${dry_run}" ]] ||
+				"${helm_cmd[@]}" uninstall "${component}" -n "${ns}" --ignore-not-found --cascade foreground --no-hooks
+		else
+			tmpvar="$(helm get all "${component}" -n "${ns}" 2>&1)" || {
+				ec=$?
+				[[ "${ec}" -eq 1 ]] && [[ "${tmpvar}" == "Error: release: not found" ]] || {
+					echo "${res}" >&2
+					exit "${ec}"
+				}
+				echo "Remove (nonexisting) ${component_displayname}${dry_run:+ (dry-run)}..."
+				continue
+			}
+			tmpvar="$(echo "${tmpvar}" | awk '{if ($1 == "STATUS:") print $2}')"
+			! [[ "${tmpvar,,}" == "uninstalled" ]] || {
+				echo "Remove (skipped) ${component_displayname}${dry_run:+ (dry-run)}..."
+				continue
+			}
+			components_removed+=("${component_displayname}")
+			echo "Remove (existing) ${component_displayname}${dry_run:+ (dry-run)}..."
+			[[ -n "${dry_run}" ]] ||
+				"${helm_cmd[@]}" uninstall "${component}" -n "${ns}" --cascade foreground --keep-history
+		fi
+		continue
+	fi
+
+
+	[[ "${action:-deploy}" == "deploy" ]] ||
+		{ echo "Unknown action for ${component_displayname}: ${action}" >&2; exit 1; }
 
 	declare -a arg_value_files=()
 	if has_key "f" "${item}"; then
@@ -158,13 +230,14 @@ for item in "${playlist[@]}"; do
 
 	if [[ -n "${force_deployment}" ]]; then
 		should_deploy=true
-		echo "Deployment enforced for ${component}${dry_run:+ (dry-run)}..."
+		echo "Deploy (enforced) ${component_displayname}${dry_run:+ (dry-run)}..."
 	else
 		should_deploy=false
 	fi
 
 	if ! ${should_deploy}; then
-		helm diff --detailed-exitcode ${diff_context:+ --context ${diff_context}} upgrade "${component}" "${chart}" \
+		"${helm_cmd[@]}" \
+			diff --detailed-exitcode ${diff_context:+ --context ${diff_context}} upgrade "${component}" "${chart}" \
 			--install -n "${ns}" ${arg_value_files[@]} ${debug:+--debug} \
 			2> >(grep -v \
 				-e 'Error: plugin "diff" exited with error' \
@@ -174,7 +247,7 @@ for item in "${playlist[@]}"; do
 					exit_code=$?
 					if [[ "${exit_code}" -eq 2 ]]; then
 						should_deploy=true
-						echo "Changes detected, deploying ${component}${dry_run:+ (dry-run)}..."
+						echo "Deploy (changed) ${component_displayname}${dry_run:+ (dry-run)}..."
 					else
 						echo 'Error: plugin "diff" exited with error' >&2
 						exit "${exit_code}"
@@ -183,18 +256,26 @@ for item in "${playlist[@]}"; do
 	fi
 
 	if ${should_deploy}; then
-		changed+=("${component}@${ns}")
-		[[ -n "${dry_run}" ]] || helm upgrade "${component}" "${chart}" \
+		components_deployed+=("${component}@${ns}")
+		[[ -n "${dry_run}" ]] || "${helm_cmd[@]}" upgrade "${component}" "${chart}" \
 			--install --timeout=5m -n "${ns}" --create-namespace ${arg_value_files[@]} ${debug:+--debug} \
 			2> >(grep -v \
 				-e 'level=INFO msg="found symbolic link in path. Contents of linked file included and used" path=' \
 				>&2
 				)
+	else
+		echo "Deploy (skipped) ${component_displayname}${dry_run:+ (dry-run)}..."
 	fi
 done
 
-if [[ "${#changed[@]}" -gt 0 ]]; then
-	IFS=,; echo "Components deployed(${#changed[@]}${dry_run:+,dry-run}): ${changed[*]}"
+IFS=,
+if [[ "${#components_deployed[@]}" -gt 0 ]]; then
+	echo "Components deployed(${#components_deployed[@]}${dry_run:+,dry-run}): ${components_deployed[*]}"
 else
 	echo "No components deployed"
+fi
+if [[ "${#components_removed[@]}" -gt 0 ]]; then
+	echo "Components removed(${#components_removed[@]}${dry_run:+,dry-run}): ${components_removed[*]}"
+else
+	echo "No components removed"
 fi

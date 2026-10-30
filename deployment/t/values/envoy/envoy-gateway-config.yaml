@@ -5,10 +5,34 @@ gatewayclasses:
       controllerName: gateway.envoyproxy.io/gatewayclass-controller
       description: "Default Gateway Class (Envoy)"
 
+envoyproxies:
+  elb-default:
+    spec:
+      provider:
+        type: Kubernetes
+        kubernetes:
+          envoyService:
+            annotations:
+              # https://kubernetes-sigs.github.io/aws-load-balancer-controller/v2.16/guide/service/annotations/
+              service.beta.kubernetes.io/aws-load-balancer-name: textbook-project-default
+              service.beta.kubernetes.io/aws-load-balancer-type: external
+              service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip
+              service.beta.kubernetes.io/aws-load-balancer-alpn-policy: HTTP2Preferred
+              service.beta.kubernetes.io/aws-load-balancer-ip-address-type: ipv4
+              service.beta.kubernetes.io/aws-load-balancer-attributes: deletion_protection.enabled=false,load_balancing.cross_zone.enabled=true
+              service.beta.kubernetes.io/aws-load-balancer-backend-protocol: ssl
+              service.beta.kubernetes.io/load-balancer-source-ranges: 77.239.160.0/21,37.57.145.0/24
+              service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+
 gateways:
   default:
     spec:
       gatewayClassName: default
+      infrastructure:
+        parametersRef:
+          group: gateway.envoyproxy.io
+          kind: EnvoyProxy
+          name: elb-default
       listeners:
         - name: default
           protocol: HTTPS

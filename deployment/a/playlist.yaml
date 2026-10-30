@@ -1,5 +1,6 @@
-cluster:
-  registry: registry.p.tilinin.com:8888
+options:
+  registry: 488741976992.dkr.ecr.eu-central-1.amazonaws.com
+  kube-context: eks-admin@textbook-project
 
 charts:
   path: ../charts
@@ -8,11 +9,14 @@ values:
   path: values
 
 playlist:
-  # TODO: pod-identity external-secrets-controller
   - {ns: external-secrets, name: external-secrets}
 
-  - {ns: kube-system, name: rbac}
+  # - {ns: kube-system, name: rbac}
+  - {ns: kube-system, name: aws-load-balancer-controller}
+  - {ns: kube-system, name: external-dns}
 
+  - {ns: envoy, name: secretstores}
+  - {ns: envoy, name: secrets}
   - {ns: envoy, name: envoy-gateway-crds}
   - {ns: envoy, name: envoy-gateway-controller}
   - {ns: envoy, name: envoy-gateway-config}
@@ -26,7 +30,7 @@ playlist:
 
   - {ns: gha-controller, name: gha-controller}
 
-  # TODO: pod-identity gha-ci
+  # TODO: get rid of hard-coded registry.p.tilinin.com:8888 in workflows and actions
   - {ns: gha-runners, name: serviceaccounts}
   - {ns: gha-runners, name: secretstores}
   - {ns: gha-runners, name: secrets}
@@ -35,7 +39,6 @@ playlist:
     chart: gha-runners
     f: [all.yaml, gha-runners-ci-gh-arc-base-default.yaml]
 
-  # TODO: pod-identity gha-ci
   - {ns: gha-runners-ci-cosign, name: serviceaccounts}
   - {ns: gha-runners-ci-cosign, name: secretstores}
   - {ns: gha-runners-ci-cosign, name: secrets}
@@ -44,13 +47,11 @@ playlist:
     chart: gha-runners
     f: [all.yaml, gha-runners-ci-cosign.yaml]
 
-  # TODO: pod-identity argocd-repo-server
   - {ns: argocd, name: secretstores}
   - {ns: argocd, name: secrets}
   - {ns: argocd, name: argocd}
   - {ns: argocd, name: argocd-config}
 
-  # TODO: pod-identity kyverno-admission-controller + kyverno-reports-controller
   - {ns: kyverno, name: kyverno}
 
   - {ns: keda, name: keda}

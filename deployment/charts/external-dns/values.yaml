@@ -1,0 +1,16 @@
+---
+external-dns:
+  serviceAccount:
+    create: true
+    name: external-dns
+  service:
+    ipFamilies:
+      - IPv4
+  rbac:
+    create: true
+
+  # This is a piece of art, actually:
+  # -- Number of replicas of the `external-dns` `Deployment`. external-dns does not
+  # support leader election, so this must be `0` or `1` to avoid duplicate or
+  # conflicting DNS record updates. Set to `0` to scale the `Deployment` down.
+  replicaCount: 1

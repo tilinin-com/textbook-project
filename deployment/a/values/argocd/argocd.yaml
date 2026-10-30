@@ -41,7 +41,7 @@ argo-cd:
         - bash
         - -xec
         - /bin/cp -v -r /helm/bundle/* /var/run/helm/bundle/
-        image: 488741976992.dkr.ecr.eu-central-1.amazonaws.com/ptilin/argocd-textbook-helm-wrapper:10
+        image: docker.io/ptilin/argocd-textbook-helm-wrapper:10
         name: helm-bundle
         volumeMounts:
         - mountPath: /var/run/helm/bundle

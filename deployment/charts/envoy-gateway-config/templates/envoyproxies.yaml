@@ -1,0 +1,16 @@
+{{ range $name, $proxy := .Values.envoyproxies }}
+{{-   $labels := dict "app.kubernetes.io/name" $name "app.kubernetes.io/instance" $.Release.Name }}
+{{-   with $proxy.labels }}
+{{-     $labels = mustMerge $labels . }}
+{{-   end }}
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: {{ $name|quote }}
+  namespace: {{ $.Release.Namespace|quote }}
+  labels: {{ $labels | toYaml | nindent 4 }}
+{{-   with $proxy.spec }}
+spec: {{- toYaml . | nindent 2 }}
+{{-   end }}
+{{ end }}

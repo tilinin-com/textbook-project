@@ -1,5 +1,6 @@
-cluster:
+options:
   registry: registry.p.tilinin.com:8888
+  kube-context: factory-admin@k8s-h
 
 charts:
   path: ../charts

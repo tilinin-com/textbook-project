@@ -512,6 +512,15 @@
         "required": []
       },
       "properties": {
+        "annotations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "annotations for the HTTPRoute",
+          "required": [],
+          "title": "annotations",
+          "type": "object"
+        },
         "enabled": {
           "$ref": "#/definitions/feature_switch",
           "default": false,
@@ -527,6 +536,15 @@
           "minItems": 1,
           "title": "hostnames",
           "type": "array"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "labels for the HTTPRoute",
+          "required": [],
+          "title": "labels",
+          "type": "object"
         },
         "parentRefs": {
           "items": {

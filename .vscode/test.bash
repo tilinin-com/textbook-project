@@ -41,7 +41,7 @@ elif [[ "${fp}" == "${workspace_root_dir}/deployment/charts/stdapp/values.full.y
 	cd "$(dirname "${fp}")"
 	helm schema -f values.full.yaml -o values.full.schema.json
 	cd "${workspace_root_dir}/deployment"
-	./lint.bash
+	files/lint.bash
 elif is_helm_chart_component "${fp}" "${deployment_dir}/charts"; then
 	chart_name="$(basename "$(helm_chart_path)")"
 	cd "${deployment_dir}"

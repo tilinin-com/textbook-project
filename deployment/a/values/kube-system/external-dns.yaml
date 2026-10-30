@@ -1,0 +1,18 @@
+---
+external-dns:
+  txtOwnerId: textbook-project
+  sources:
+    - gateway-httproute
+  registry: txt
+  policy: sync
+  
+  domainFilters:
+    - aws.tilinin.com
+
+  annotationFilter: aws.tilinin.com/external-dns=enabled
+
+  provider:
+    name: aws
+
+  extraArgs:
+    - --exclude-record-types=AAAA
