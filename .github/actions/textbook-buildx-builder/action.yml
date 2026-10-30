@@ -17,7 +17,7 @@ inputs:
     description: The image of the builder
     required: false
     type: string
-    default: registry.p.tilinin.com:8888/docker-hub/moby/buildkit:v0.31.2
+    default: ""
 
 outputs:
   name:
@@ -49,6 +49,8 @@ runs:
         name="${{ inputs.name }}"
         driver="${{ inputs.driver }}"
         image="${{ inputs.image }}"
+        [[ -n "${image}" ]] ||
+          image="${CLUSTER_BUILDX_BUILDER_IMAGE:-registry.p.tilinin.com:8888/docker-hub/moby/buildkit:v0.31.2}"
         version="$(parse version "${image}")"
 
 

@@ -1,12 +1,24 @@
 gha-runner-scale-set:
   maxRunners: 1
-  minRunners: 0
+  minRunners: 1
   runnerScaleSetName: ci-cosign
   scaleSetLabels:
     - cosign
   template:
     spec:
       serviceAccountName: gha-ci
+      initContainers:
+      - name: init-docker-config
+        image: docker.io/ptilin/ci-gh-arc-base-default:3
+        command:
+          - /bin/bash
+          - -xec
+          - |
+            mkdir -p /home/runner/.docker
+            echo '{"credHelpers":{"488741976992.dkr.ecr.eu-central-1.amazonaws.com":"ecr-login"}}' > /home/runner/.docker/config.json
+        volumeMounts:
+          - name: docker-config
+            mountPath: /home/runner/.docker
       containers:
         - name: runner
           image: docker.io/ptilin/ci-gh-arc-base-default:3
@@ -19,6 +31,8 @@ gha-runner-scale-set:
             - name: cosign-pub
               mountPath: /var/run/secrets/cosign/pub
               readOnly: true
+            - name: docker-config
+              mountPath: /home/runner/.docker
       volumes:
         - name: cosign-key
           secret:
@@ -26,3 +40,5 @@ gha-runner-scale-set:
         - name: cosign-pub
           secret:
             secretName: cosign-pub
+        - name: docker-config
+          emptyDir: {}
