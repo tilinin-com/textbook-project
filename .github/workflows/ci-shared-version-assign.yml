@@ -110,7 +110,8 @@ jobs:
           let ++counter
 
           cat <<__ | docker buildx build --platform linux/amd64 --push --no-cache -t ${version_image} -f - .
-          FROM ${registry}/ptilin/version-holder:1
+          FROM ${CLUSTER_VERSION_HOLDER_IMAGE:-"${registry}/ptilin/version-holder:1"}
+
           CMD ["{\"counter\":${counter}}"]
           __
 

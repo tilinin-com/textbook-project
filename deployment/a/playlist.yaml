@@ -12,8 +12,13 @@ playlist:
   - {ns: external-secrets, name: external-secrets}
 
   # - {ns: kube-system, name: rbac}
-  - {ns: kube-system, name: aws-load-balancer-controller}
+  # TODO: Release "external-dns" does not exist. Installing it now.
+  # level=INFO msg="warning: cannot overwrite table with non table for external-dns.external-dns.extraArgs (map[])"
+  # Error: server-side apply failed for object kube-system/external-dns /v1, Kind=Service: Internal error occurred: failed calling webhook "mservice.elbv2.k8s.aws": failed to call webhook: Post "https://aws-load-balancer-webhook-service.kube-system.svc:443/mutate-v1-service?timeout=10s": no endpoints available for service "aws-load-balancer-webhook-service"
   - {ns: kube-system, name: external-dns}
+  # TODO: Generate certificates for webhook
+  # See charts/aws-load-balancer-controller/charts/aws-load-balancer-controller/templates/webhook.yaml
+  - {ns: kube-system, name: aws-load-balancer-controller}
 
   - {ns: envoy, name: secretstores}
   - {ns: envoy, name: secrets}
@@ -47,33 +52,33 @@ playlist:
     chart: gha-runners
     f: [all.yaml, gha-runners-ci-cosign.yaml]
 
-  - {ns: argocd, name: secretstores}
-  - {ns: argocd, name: secrets}
-  - {ns: argocd, name: argocd}
-  - {ns: argocd, name: argocd-config}
+  # - {ns: argocd, name: secretstores}
+  # - {ns: argocd, name: secrets}
+  # - {ns: argocd, name: argocd}
+  # - {ns: argocd, name: argocd-config}
 
-  - {ns: kyverno, name: kyverno}
+  # - {ns: kyverno, name: kyverno}
 
-  - {ns: keda, name: keda}
+  # - {ns: keda, name: keda}
 
-  # TODO: rds and credentials -> all.yaml
-  # TODO: rebuild all services and charts and put valid versions
-  - {ns: dev, name: secretstores}
-  - {ns: dev, name: secrets}
-  - {ns: dev, name: rbac}
-  - {ns: dev, name: migrator, f: [all.yaml, migrator.yaml]}
-  - {ns: dev, name: housekeeper, f: [all.yaml, housekeeper.yaml]}
-  - {ns: dev, name: workhorse, f: [all.yaml, workhorse.yaml]}
-  - {ns: dev, name: gate, f: [all.yaml, gate.yaml]}
-  - {ns: dev, name: reception, f: [all.yaml, reception.yaml]}
-  - {ns: dev, name: prometheus-config}
-  - {ns: dev, name: grafana-config}
-  - {ns: dev, name: envoy-gateway-config}
+  # # TODO: rds and credentials -> all.yaml
+  # # TODO: rebuild all services and charts and put valid versions
+  # - {ns: dev, name: secretstores}
+  # - {ns: dev, name: secrets}
+  # - {ns: dev, name: rbac}
+  # - {ns: dev, name: migrator, f: [all.yaml, migrator.yaml]}
+  # - {ns: dev, name: housekeeper, f: [all.yaml, housekeeper.yaml]}
+  # - {ns: dev, name: workhorse, f: [all.yaml, workhorse.yaml]}
+  # - {ns: dev, name: gate, f: [all.yaml, gate.yaml]}
+  # - {ns: dev, name: reception, f: [all.yaml, reception.yaml]}
+  # - {ns: dev, name: prometheus-config}
+  # - {ns: dev, name: grafana-config}
+  # - {ns: dev, name: envoy-gateway-config}
 
-  - {ns: prod, name: serviceaccounts}
-  - {ns: prod, name: secretstores}
-  - {ns: prod, name: secrets}
-  - {ns: prod, name: rbac}
-  - {ns: prod, name: kyverno-config}
-  - {ns: prod, name: textbook-appset}
-  - {ns: prod, name: envoy-gateway-config}
+  # - {ns: prod, name: serviceaccounts}
+  # - {ns: prod, name: secretstores}
+  # - {ns: prod, name: secrets}
+  # - {ns: prod, name: rbac}
+  # - {ns: prod, name: kyverno-config}
+  # - {ns: prod, name: textbook-appset}
+  # - {ns: prod, name: envoy-gateway-config}

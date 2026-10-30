@@ -1,7 +1,7 @@
 ---
 gha-runner-scale-set:
-  maxRunners: 1
-  minRunners: 1
+  maxRunners: 2
+  minRunners: 0
   runnerScaleSetName: ci-gh-arc-base-default
   scaleSetLabels:
     - docker
@@ -72,15 +72,21 @@ gha-runner-scale-set:
               value: tilinin-com-ci-docker-buildx-cache-textbook-project
             - name: CLUSTER_REGISTRY
               value: 488741976992.dkr.ecr.eu-central-1.amazonaws.com
+            - name: CLUSTER_PIP_INDEX_URL
+              value: https://pypi.org/simple
             - name: CLUSTER_TEST_RUNNER_IMAGE
               value: docker.io/ptilin/python:3.13-slim-trixie
+            - name: CLUSTER_BUILDX_BUILDER_IMAGE
+              value: docker.io/moby/buildkit:latest
+            - name: CLUSTER_VERSION_HOLDER_IMAGE
+              value: docker.io/ptilin/version-holder:1
           volumeMounts:
             - name: work
               mountPath: /home/runner/_work
             - name: dind-sock
               mountPath: /var/run/dind
             - name: docker-config
-              mountPath: /root/runner/.docker
+              mountPath: /home/runner/.docker
       volumes:
         - name: work
           emptyDir: {}
