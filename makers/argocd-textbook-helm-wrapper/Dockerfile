@@ -11,7 +11,7 @@ RUN \
 	test -z "${APT_CACHER_NG_SERVICE}" || \
 		echo 'Acquire::http::Proxy "'"${APT_CACHER_NG_SERVICE}"'";' > /etc/apt/apt.conf.d/00proxy.conf ;\
 	apt-get update ;\
-	apt-get install --no-install-recommends -q -y ca-certificates curl ;\
+	apt-get install --no-install-recommends -q -y ca-certificates curl amazon-ecr-credential-helper ;\
 	rm -fr /var/log/apt /var/log/*.log /var/lib/apt /var/lib/dpkg /etc/apt/apt.conf.d/00proxy.conf ;\
 	mkdir -vp /var/log/apt /var/lib/apt /var/lib/dpkg
 

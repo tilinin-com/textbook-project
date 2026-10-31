@@ -10,6 +10,8 @@ argo-cd:
       - name: cosign-pub
         secret:
           secretName: cosign-pub
+      - name: docker-bundle
+        emptyDir: {}
 
     volumeMounts:
       - mountPath: /var/run/helm/bundle
@@ -21,7 +23,14 @@ argo-cd:
         name: helm-sops-key
       - mountPath: /cosign/pub
         name: cosign-pub
-
+      - mountPath: /home/argocd/.docker/config.json
+        name: docker-bundle
+        subPath: config.json
+      - mountPath: /usr/local/bin/docker-credential-ecr-login
+        name: docker-bundle
+        subPath: docker-credential-ecr-login
+      - mountPath: /home/argocd/.ecr
+        name: docker-bundle
     env:
       - name: SOPS_AGE_SSH_PRIVATE_KEY_FILE
         value: /var/run/helm/sops-key/sops_age_ssh_private_key_file
@@ -40,12 +49,17 @@ argo-cd:
       - command:
         - bash
         - -xec
-        - /bin/cp -v -r /helm/bundle/* /var/run/helm/bundle/
-        image: docker.io/ptilin/argocd-textbook-helm-wrapper:10
+        - |
+            cp -v -r /helm/bundle/* /var/run/helm/bundle/
+            echo '{"credHelpers":{"488741976992.dkr.ecr.eu-central-1.amazonaws.com":"ecr-login"}}' > /var/run/docker/bundle/config.json
+            cp -v /usr/bin/docker-credential-ecr-login /var/run/docker/bundle/docker-credential-ecr-login
+        image: docker.io/ptilin/argocd-textbook-helm-wrapper:11
         name: helm-bundle
         volumeMounts:
         - mountPath: /var/run/helm/bundle
           name: helm-bundle
+        - mountPath: /var/run/docker/bundle
+          name: docker-bundle
 
   applicationSet:
     allowAnyNamespace: true
@@ -114,6 +128,8 @@ argo-cd:
         labels:
           app.kubernetes.io/instance: "{{ $.Release.Name }}"
           app.kubernetes.io/name: argocd
+        annotations:
+          aws.tilinin.com/external-dns: enabled
       spec:
         parentRefs:
           - name: default

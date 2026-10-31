@@ -52,10 +52,10 @@ playlist:
     chart: gha-runners
     f: [all.yaml, gha-runners-ci-cosign.yaml]
 
-  # - {ns: argocd, name: secretstores}
-  # - {ns: argocd, name: secrets}
-  # - {ns: argocd, name: argocd}
-  # - {ns: argocd, name: argocd-config}
+  - {ns: argocd, name: secretstores}
+  - {ns: argocd, name: secrets}
+  - {ns: argocd, name: argocd}
+  - {ns: argocd, name: argocd-config}
 
   # - {ns: kyverno, name: kyverno}
 

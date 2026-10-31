@@ -1,6 +1,6 @@
 ---
 gha-runner-scale-set:
-  maxRunners: 2
+  maxRunners: 5
   minRunners: 0
   runnerScaleSetName: ci-gh-arc-base-default
   scaleSetLabels:
