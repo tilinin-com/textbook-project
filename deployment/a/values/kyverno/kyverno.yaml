@@ -1,0 +1,22 @@
+---
+kyverno:
+  reportsServer:
+    enabled: true
+  reports-server:
+    postgresql:
+      enabled: true
+      primary:
+        persistence:
+          enabled: true
+          storageClass: ebs-delete-on-uninstall
+        persistentVolumeClaimRetentionPolicy:
+          enabled: true
+          whenDeleted: Delete
+          whenScaled: Retain
+      readReplicas:
+        persistence:
+          storageClass: ebs-delete-on-uninstall
+        persistentVolumeClaimRetentionPolicy:
+          enabled: true
+          whenDeleted: Delete
+          whenScaled: Retain

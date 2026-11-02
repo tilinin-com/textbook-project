@@ -15,6 +15,7 @@ playlist:
   # TODO: Release "external-dns" does not exist. Installing it now.
   # level=INFO msg="warning: cannot overwrite table with non table for external-dns.external-dns.extraArgs (map[])"
   # Error: server-side apply failed for object kube-system/external-dns /v1, Kind=Service: Internal error occurred: failed calling webhook "mservice.elbv2.k8s.aws": failed to call webhook: Post "https://aws-load-balancer-webhook-service.kube-system.svc:443/mutate-v1-service?timeout=10s": no endpoints available for service "aws-load-balancer-webhook-service"
+  # TODO: external-dns must go after envoy-gateway-controller
   - {ns: kube-system, name: external-dns}
   # TODO: Generate certificates for webhook
   # See charts/aws-load-balancer-controller/charts/aws-load-balancer-controller/templates/webhook.yaml
@@ -57,9 +58,10 @@ playlist:
   - {ns: argocd, name: argocd}
   - {ns: argocd, name: argocd-config}
 
-  # - {ns: kyverno, name: kyverno}
+  - {ns: kyverno, name: storageclasses}
+  - {ns: kyverno, name: kyverno}
 
-  # - {ns: keda, name: keda}
+  - {ns: keda, name: keda}
 
   # # TODO: rds and credentials -> all.yaml
   # # TODO: rebuild all services and charts and put valid versions

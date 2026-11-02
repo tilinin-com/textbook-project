@@ -1,0 +1,13 @@
+---
+storageclasses:
+  ebs-delete-on-uninstall:
+    allowVolumeExpansion: true
+    provisioner: ebs.csi.aws.com
+    reclaimPolicy: Delete
+    volumeBindingMode: WaitForFirstConsumer
+    parameters:
+      type: gp3
+      iops: "3000"
+      throughput: "125"
+      encrypted: "true"
+      tagSpecification_1: StorageClassName=ebs-delete-on-uninstall
