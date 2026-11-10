@@ -12,5 +12,7 @@ COPY files/requirements.txt "${LAMBDA_TASK_ROOT}/"
 
 RUN pip install --root-user-action=ignore --no-cache-dir -r "${LAMBDA_TASK_ROOT}/requirements.txt"
 
+RUN curl -o /etc/pki/tls/global-bundle.pem https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem
+
 COPY files/lambda_function.py "${LAMBDA_TASK_ROOT}/"
 CMD ["lambda_function.lambda_handler"]

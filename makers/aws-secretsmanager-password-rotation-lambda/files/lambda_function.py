@@ -6,8 +6,8 @@ import boto3
 import json
 import logging
 import os
-import pg
-import pgdb
+import psycopg
+import psycopg.sql as sql
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -196,11 +196,17 @@ def set_secret(service_client, arn, token):
     try:
         with conn.cursor() as cur:
             # Get escaped username via quote_ident
-            cur.execute("SELECT quote_ident(%s)", (pending_dict['username'],))
-            escaped_username = cur.fetchone()[0]
+            # cur.execute("SELECT quote_ident(%s)", (pending_dict['username'],))
+            #escaped_username = cur.fetchone()[0]
 
-            alter_role = "ALTER USER %s" % escaped_username
-            cur.execute(alter_role + " WITH PASSWORD %s", (pending_dict['password'],))
+            query = sql.SQL("ALTER USER {} WITH PASSWORD {}").format(
+                sql.Identifier(pending_dict['username']),
+                pending_dict['password']
+            )
+            cur.execute(query)
+
+            # alter_role = "ALTER USER %s" % escaped_username
+            # cur.execute(alter_role + " WITH PASSWORD %s", (pending_dict['password'],))
             conn.commit()
             logger.info("setSecret: Successfully set password for user %s in PostgreSQL DB for secret arn %s." % (pending_dict['username'], arn))
     finally:
@@ -288,7 +294,7 @@ def get_connection(secret_dict):
         secret_dict (dict): The Secret Dictionary
 
     Returns:
-        Connection: The pgdb.Connection object if successful. None otherwise
+        Connection: The psycopg connection if successful. None otherwise
 
     Raises:
         KeyError: If the secret json does not contain the expected keys
@@ -364,7 +370,7 @@ def connect_and_authenticate(secret_dict, port, dbname, use_ssl):
         - use_ssl (bool): Flag indicating whether connection should use SSL/TLS
 
     Returns:
-        Connection: The pymongo.database.Database object if successful. None otherwise
+        Connection: The psycopg connection if successful. None otherwise
 
     Raises:
         KeyError: If the secret json does not contain the expected keys
@@ -374,19 +380,20 @@ def connect_and_authenticate(secret_dict, port, dbname, use_ssl):
     try:
         if use_ssl:
             # Setting sslmode='verify-full' will verify the server's certificate and check the server's host name
-            conn = pgdb.connect(host=secret_dict['host'], user=secret_dict['username'], password=secret_dict['password'], database=dbname, port=port,
-                                connect_timeout=5, sslrootcert='/etc/pki/tls/cert.pem', sslmode='verify-full')
+            conn = psycopg.connect(host=secret_dict['host'], user=secret_dict['username'], password=secret_dict['password'], dbname=dbname, port=port,
+                                   connect_timeout=5, sslrootcert='/etc/pki/tls/global-bundle.pem', sslmode='verify-full')
         else:
-            conn = pgdb.connect(host=secret_dict['host'], user=secret_dict['username'], password=secret_dict['password'], database=dbname, port=port,
-                                connect_timeout=5, sslmode='disable')
+            conn = psycopg.connect(host=secret_dict['host'], user=secret_dict['username'], password=secret_dict['password'], dbname=dbname, port=port,
+                                   connect_timeout=5, sslmode='disable')
         logger.info("Successfully established %s connection as user '%s' with host: '%s'" % ("SSL/TLS" if use_ssl else "non SSL/TLS", secret_dict['username'], secret_dict['host']))
         return conn
-    except pg.InternalError as e:
-        if "server does not support SSL, but SSL was required" in e.args[0]:
+    except psycopg.OperationalError as e:
+        message = str(e)
+        if "server does not support SSL, but SSL was required" in message:
             logger.error("Unable to establish SSL/TLS handshake, SSL/TLS is not enabled on the host: %s" % secret_dict['host'])
-        elif re.search('server common name ".+" does not match host name ".+"', e.args[0]):
+        elif re.search(r'server (?:common name ".+"|certificate for ".+"(?: \(and \d+ other names?\))?) does not match host name ".+"', message):
             logger.error("Hostname verification failed when estlablishing SSL/TLS Handshake with host: %s" % secret_dict['host'])
-        elif re.search('no pg_hba.conf entry for host ".+", SSL off', e.args[0]):
+        elif re.search(r'no pg_hba.conf entry for host ".+", (?:SSL off|no encryption)', message):
             logger.error("Unable to establish SSL/TLS handshake, SSL/TLS is enforced on the host: %s" % secret_dict['host'])
         return None
 

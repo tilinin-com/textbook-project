@@ -14,16 +14,10 @@ jmespath==1.1.0
     # via
     #   boto3
     #   botocore
-pg==0.1
+psycopg[binary]==3.3.8
     # via -r requirements.in
-pgdb==0.0.11
-    # via -r requirements.in
-pillow==13.0.0
-    # via pg
-psycopg2-binary==2.9.13
-    # via pgdb
-pyopengl==3.1.10
-    # via pg
+psycopg-binary==3.3.8
+    # via psycopg
 python-dateutil==2.9.0.post0
     # via botocore
 s3transfer==0.19.3
