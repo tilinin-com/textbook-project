@@ -1,3 +1,5 @@
+This image serves documentation purpose only. Not used in real solution. Real solution uses Zip packaged lambda maintained in another project (textbook-infra).
+
 # General instruction
 https://docs.aws.amazon.com/lambda/latest/dg/python-image.html
 
