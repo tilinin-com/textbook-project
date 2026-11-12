@@ -19,12 +19,18 @@ RUN \
 RUN \
 	set -xe; \
 	cd /tmp ;\
-	curl --fail --retry 5 --retry-delay 5 --connect-timeout 10 -m 120 -fsSLoaws.zip \
+	curl --fail --retry 5 --retry-delay 5 --connect-timeout 10 -m 120 \
+		-fsSLoaws.zip \
 		https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip ;\
 	unzip -q aws.zip ;\
 	aws/install --bin-dir /usr/local/bin --install-dir /opt/awscli --update ;\
 	aws --version ;\
-	rm -fr aws.zip aws
+	rm -fr aws.zip aws ;\
+	mkdir -vp /opt/aws/rds ;\
+	curl --fail --retry 5 --retry-delay 5 --connect-timeout 10 -m 120 \
+		-fsSLo/opt/aws/rds/global-bundle.pem \
+		https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem
+
 
 RUN \
 	set -xe; \

@@ -40,6 +40,17 @@ PGUSER = get_str("PGUSER", "app")
 PGPASSWORD = get_str("PGPASSWORD", "app")
 PGDATABASE = get_str("PGDATABASE", "textbookproject")
 PG_DSN = f"postgresql://{PGUSER}:{PGPASSWORD}@{PGHOST}:{PGPORT}/{PGDATABASE}"
+
+PGSSLMODE = get_str("PGSSLMODE", None)
+PGSSLROOTCERT = get_str("PGSSLROOTCERT", None)
+pg_dsn_args = []
+if PGSSLMODE:
+    pg_dsn_args.append(f"sslmode={PGSSLMODE}")
+if PGSSLROOTCERT:
+    pg_dsn_args.append(f"sslrootcert={PGSSLROOTCERT}")
+if pg_dsn_args:
+    PG_DSN += f"?{'&'.join(pg_dsn_args)}"
+
 GATE_URL = get_str("GATE_URL", "http://gate:5000")
 HTTP_LISTEN_PORT = get_int("HTTP_LISTEN_PORT", 5000)
 LOG_FORMAT = get_str("LOG_FORMAT", "json")
