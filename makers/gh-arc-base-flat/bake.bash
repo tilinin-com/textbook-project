@@ -8,8 +8,11 @@ echo Squashing...
 echo "FROM ${src}" | buildah build --squash -t "${dst}" -f - .
 
 if ${PUSH:-false}; then
-	buildah push --compression-format=zstd --compression-level=12 "${dst}"
+	# buildah push --compression-format=zstd --compression-level=12 "${dst}"
+	buildah push "${dst}" "docker-daemon:${dst}"
 	buildah rmi "${src}" "${dst}"
+
+	docker push "${dst}"
 fi
 
 exit 0
