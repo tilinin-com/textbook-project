@@ -28,11 +28,12 @@ def get_float(name: str, default: float) -> float:
     return float(value)
 
 
-"""
-ADR-0040: PG_DSN is assembled from discrete PGHOST, PGPORT, PGUSER, PGPASSWORD, and PGDATABASE environment
-variables, rather than being read directly from the environment. For details, see
-docs/adr/00040-assemble-pg-dsn-from-discrete-env-vars.md.
-"""
+# ADR-0040: PG_DSN is assembled from discrete PGHOST, PGPORT, PGUSER, PGPASSWORD, and PGDATABASE
+# environment variables, rather than being read directly from the environment. See
+# docs/adr/00040-assemble-pg-dsn-from-discrete-env-vars.md.
+# ADR-0150: Non-empty PGSSLMODE and PGSSLROOTCERT are appended to that DSN as sslmode and sslrootcert.
+# RDS sets verify-full and /opt/aws/rds/global-bundle.pem. Unset leaves the DSN with no query string. See
+# docs/adr/00150-append-optional-amazon-rds-tls-parameters-to-the-computed-pg-dsn.md.
 # --- Shared across services ---------------------------------------------------
 PGHOST = get_str("PGHOST", "postgres")
 PGPORT = get_int("PGPORT", 5432)

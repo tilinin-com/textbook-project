@@ -1,5 +1,5 @@
 ---
-description: Active env-var contract — discrete PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE, computed PG_DSN (ADR-0040)
+description: Active env-var contract — discrete PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE, computed PG_DSN (ADR-0040), optional PGSSLMODE/PGSSLROOTCERT (ADR-0150)
 globs: ["docker-compose*.yml", "services/project_library/env.py", "services/migrator/env.py"]
 alwaysApply: false
 ---
@@ -10,7 +10,16 @@ alwaysApply: false
 
 - Services configure Postgres via five discrete vars: `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`
 - `PG_DSN` is **computed** in `services/project_library/env.py` — not a settable environment variable
-- `services/migrator/env.py` consumes `project_library.env.PG_DSN` and rewrites to `postgresql+psycopg2://` for Alembic
+- `services/migrator/env.py` consumes `project_library.env.PG_DSN` and rewrites to `postgresql+psycopg2://` for Alembic, preserving any query string
+
+## Optional RDS TLS on the computed DSN ([ADR-0150](../../docs/adr/00150-append-optional-amazon-rds-tls-parameters-to-the-computed-pg-dsn.md))
+
+- `PGSSLMODE` and `PGSSLROOTCERT` default to unset. Empty and unset both mean "do not append"
+- When set, `services/project_library/env.py` appends `sslmode` then `sslrootcert` on `PG_DSN` (`?sslmode=...&sslrootcert=...`)
+- Amazon RDS deployments set `PGSSLMODE=verify-full` and `PGSSLROOTCERT=/opt/aws/rds/global-bundle.pem`
+- `docker-compose.yml` leaves both unset, so local Postgres stays non-TLS
+- Do not pass `ssl=` to `asyncpg.create_pool`. The DSN query string is the TLS switch for runtime services
+- swiss-army-knife's `psql` / `pg_isready` read `PGSSLMODE` and `PGSSLROOTCERT` from the environment (libpq). They do not import `project_library.env`. The PEM must still exist at `PGSSLROOTCERT`
 
 ## Bootstrap vars (compose only, not runtime)
 
@@ -20,6 +29,8 @@ alwaysApply: false
 
 - Do not read `PG_DSN` from `os.environ` anywhere
 - Do not document or wire a single `PG_DSN` connection-string env var (MVP pattern, retired)
+- Do not set `sslmode=require` for Amazon RDS
+- Do not rely on an ambient `PGSSLMODE` without appending it to `PG_DSN` for asyncpg services
 
 ## MVP baseline note
 

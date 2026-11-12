@@ -40,3 +40,4 @@ Every service configures Postgres connectivity via five discrete `PG*` vars; `PG
 
 * Related: [ADR-0030](00030-bootstrap-postgres-role-via-swiss-army-knife.md) for `ROOT_PG*` bootstrap vars
 * Code reference: `# ADR-0040` in `services/project_library/env.py`
+* 2026-11-12: [ADR-0150](00150-append-optional-amazon-rds-tls-parameters-to-the-computed-pg-dsn.md) extends this DSN with optional `PGSSLMODE` and `PGSSLROOTCERT`. The five discrete variables are unchanged.

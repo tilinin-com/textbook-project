@@ -1,5 +1,5 @@
 ---
-description: Active deployment facts — private registry/tagging (ADR-0080, compose-only), create_db_user bootstrap (ADR-0030), tuned stop_grace_period
+description: Active deployment facts — private registry/tagging (ADR-0080, compose-only), create_db_user bootstrap (ADR-0030), RDS global CA baked into Postgres client images (ADR-0150), tuned stop_grace_period
 globs: ["docker-compose*.yml", "services/swiss-army-knife/**", "services/*/Dockerfile"]
 alwaysApply: false
 ---
@@ -21,6 +21,14 @@ Seven compose services (MVP had six): `postgres`, **`create_db_user`** (swiss-ar
 
 Custom service images use `docker.h.tilinin.com:5000/textbook-project/<service>:<integer-tag>`. Tags are hand-incremented per service. Helm values mirror this convention but are governed separately — see `deployment/README.md`.
 
+## Amazon RDS CA bundle ([ADR-0150](../../docs/adr/00150-append-optional-amazon-rds-tls-parameters-to-the-computed-pg-dsn.md))
+
+Postgres client images bake `https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem` at `/opt/aws/rds/global-bundle.pem`. The file must be non-empty.
+
+Images: `services/gate`, `services/housekeeper`, `services/migrator`, `services/reception`, `services/workhorse` (Python `urlretrieve` plus a size assert), and `services/swiss-army-knife` (`curl`).
+
+`deployment/a/values/dev/all.yaml` points `PGSSLROOTCERT` at that path. Any new Postgres-client image needs the same download at the same path. TLS env-var rules live in `environment.mdc`.
+
 ## swiss-army-knife build context exception
 
 `create_db_user` builds from `services/swiss-army-knife` context (not repo root) — the only service with a non-root Dockerfile context.
@@ -34,3 +42,5 @@ Custom service images use `docker.h.tilinin.com:5000/textbook-project/<service>:
 
 - Do not assume registry-less local-only workflow without checking compose `image:` keys
 - Do not recreate `services/postgres/` custom image
+- Do not mount a different CA path while values still say `/opt/aws/rds/global-bundle.pem`
+- Do not copy the reference Lambda path `/etc/pki/tls/global-bundle.pem` into application images
