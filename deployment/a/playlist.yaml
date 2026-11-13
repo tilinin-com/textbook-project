@@ -65,14 +65,15 @@ playlist:
 
   # # TODO: rds and credentials -> all.yaml
   # # TODO: rebuild all services and charts and put valid versions
-  # - {ns: dev, name: secretstores}
-  # - {ns: dev, name: secrets}
-  # - {ns: dev, name: rbac}
+  - {ns: dev, name: secretstores}
+  - {ns: dev, name: secrets}
+  - {ns: dev, name: rbac}
   # - {ns: dev, name: migrator, f: [all.yaml, migrator.yaml]}
   # - {ns: dev, name: housekeeper, f: [all.yaml, housekeeper.yaml]}
   # - {ns: dev, name: workhorse, f: [all.yaml, workhorse.yaml]}
   # - {ns: dev, name: gate, f: [all.yaml, gate.yaml]}
   # - {ns: dev, name: reception, f: [all.yaml, reception.yaml]}
+  - {ns: dev, name: swiss, f: [all.yaml, swiss.yaml]}
   # - {ns: dev, name: prometheus-config}
   # - {ns: dev, name: grafana-config}
   # - {ns: dev, name: envoy-gateway-config}

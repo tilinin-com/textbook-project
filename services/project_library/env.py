@@ -28,11 +28,12 @@ def get_float(name: str, default: float) -> float:
     return float(value)
 
 
-"""
-ADR-0040: PG_DSN is assembled from discrete PGHOST, PGPORT, PGUSER, PGPASSWORD, and PGDATABASE environment
-variables, rather than being read directly from the environment. For details, see
-docs/adr/00040-assemble-pg-dsn-from-discrete-env-vars.md.
-"""
+# ADR-0040: PG_DSN is assembled from discrete PGHOST, PGPORT, PGUSER, PGPASSWORD, and PGDATABASE
+# environment variables, rather than being read directly from the environment. See
+# docs/adr/00040-assemble-pg-dsn-from-discrete-env-vars.md.
+# ADR-0150: Non-empty PGSSLMODE and PGSSLROOTCERT are appended to that DSN as sslmode and sslrootcert.
+# RDS sets verify-full and /opt/aws/rds/global-bundle.pem. Unset leaves the DSN with no query string. See
+# docs/adr/00150-append-optional-amazon-rds-tls-parameters-to-the-computed-pg-dsn.md.
 # --- Shared across services ---------------------------------------------------
 PGHOST = get_str("PGHOST", "postgres")
 PGPORT = get_int("PGPORT", 5432)
@@ -40,6 +41,17 @@ PGUSER = get_str("PGUSER", "app")
 PGPASSWORD = get_str("PGPASSWORD", "app")
 PGDATABASE = get_str("PGDATABASE", "textbookproject")
 PG_DSN = f"postgresql://{PGUSER}:{PGPASSWORD}@{PGHOST}:{PGPORT}/{PGDATABASE}"
+
+PGSSLMODE = get_str("PGSSLMODE", None)
+PGSSLROOTCERT = get_str("PGSSLROOTCERT", None)
+pg_dsn_args = []
+if PGSSLMODE:
+    pg_dsn_args.append(f"sslmode={PGSSLMODE}")
+if PGSSLROOTCERT:
+    pg_dsn_args.append(f"sslrootcert={PGSSLROOTCERT}")
+if pg_dsn_args:
+    PG_DSN += f"?{'&'.join(pg_dsn_args)}"
+
 GATE_URL = get_str("GATE_URL", "http://gate:5000")
 HTTP_LISTEN_PORT = get_int("HTTP_LISTEN_PORT", 5000)
 LOG_FORMAT = get_str("LOG_FORMAT", "json")

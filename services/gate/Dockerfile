@@ -14,6 +14,13 @@ WORKDIR /app
 COPY services/gate/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r /app/requirements.txt
 
+RUN \
+  set -xe ;\
+  mkdir -vp /opt/aws/rds ;\
+  cd /opt/aws/rds ;\
+  python -c "import urllib.request; urllib.request.urlretrieve('https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem', 'global-bundle.pem')" ;\
+  python -c "import os; assert os.path.getsize('global-bundle.pem') > 0"
+
 COPY services/gate /app
 COPY services/project_library /app/project_library
 

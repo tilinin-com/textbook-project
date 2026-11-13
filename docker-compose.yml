@@ -41,6 +41,7 @@ volumes:
 services:
   postgres:
     image: postgres:18.4-trixie
+    # image: docker.p.tilinin.com:8888/docker-hub/postgres:18.4-trixie
     container_name: textbook-postgres
     environment:
       POSTGRES_USER: *ROOT_PGUSER
@@ -51,6 +52,18 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
     restart: unless-stopped
+    command: >-
+      postgres
+      -h 0.0.0.0
+      -p 5432
+      -N 20
+      -c 'track_activities=off'
+      -c 'track_counts=off'
+      -c 'autovacuum=on'
+      -c 'wal_level=minimal'
+      -c 'max_wal_senders=0'
+      -c 'max_logical_replication_workers=0'
+      -c 'max_replication_slots=0'
     healthcheck:
       <<: *x-services-healthcheck
       test: ["CMD", "pg_isready", "-U", *ROOT_PGUSER, "-d", *ROOT_PGDATABASE]
@@ -134,12 +147,13 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:5000/livez', timeout=2); sys.exit(0)"]
 
   workhorse:
-    # No container_name: workhorse must remain scalable (docker-compose.scale.yml).
-    # A fixed container name would force a unique-name collision under --scale.
     image: docker.p.tilinin.com:8888/textbook-project/workhorse:dev
     build:
       context: .
       dockerfile: services/workhorse/Dockerfile
+    # No container_name: workhorse must remain scalable (docker-compose.scale.yml).
+    # A fixed container name would force a unique-name collision under --scale.
+    # comment next line to enable scaling
     container_name: textbook-workhorse
     environment:
       <<:

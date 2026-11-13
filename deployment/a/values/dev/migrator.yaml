@@ -6,9 +6,9 @@ init:
   image:
     tag: 1.7.0
   env:
-    ROOT_PGUSER: external=dev/textbook/db/root/PGUSER
-    ROOT_PGPASSWORD: external=dev/textbook/db/root/PGPASSWORD
-    ROOT_PGDATABASE: external=dev/textbook/db/root/PGDATABASE
+    ROOT_PGUSER: external=dev/textbook/db/root/user
+    ROOT_PGPASSWORD: external=dev/textbook/db/root/password
+    ROOT_PGDATABASE: external=dev/textbook/db/root/dbname
 
 serviceMonitor:
   enabled: false

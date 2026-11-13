@@ -10,6 +10,8 @@ env:
   PGDATABASE: external=dev/textbook/db/user/PGDATABASE
   PGHOST: external=dev/textbook/db/connection/PGHOST
   PGPORT: external=dev/textbook/db/connection/PGPORT
+  PGSSLMODE: verify-full
+  PGSSLROOTCERT: /opt/aws/rds/global-bundle.pem
 
 serviceMonitor:
   enabled: true

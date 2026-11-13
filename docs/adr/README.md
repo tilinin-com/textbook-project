@@ -31,3 +31,4 @@ Architecture Decision Records capture important decisions made after the MVP bas
 - [Replace workhorse numpy/plotly stack with chunked pure-Python DFT](00120-replace-workhorse-numpy-plotly-with-chunked-pure-python-dft.md) (proposed, 2026-07-20; supersedes ADR-0060)
 - [Adopt RED-style DB and pgmq operation metrics across services](00130-adopt-red-style-db-and-pgmq-operation-metrics.md) (proposed, 2026-07-20)
 - [Restrict housekeeper sweep to finalized rows with combined age-and-count retention](00140-restrict-housekeeper-sweep-to-finalized-rows.md) (proposed, 2026-07-20)
+- [Append optional Amazon RDS TLS parameters to the computed PG_DSN](00150-append-optional-amazon-rds-tls-parameters-to-the-computed-pg-dsn.md) (proposed, 2026-11-12; extends ADR-0040)

@@ -1,5 +1,5 @@
 # RUNNER_IMAGE is expected to be a flat image produced by gh-arc-base-flat
-ARG RUNNER_IMAGE=registry.p.tilinin.com:8888/ghcr/actions/actions-runner:2.336.0-flat
+ARG RUNNER_IMAGE=registry.p.tilinin.com:8888/ghcr/actions/actions-runner:2.338.2-flat
 FROM ${RUNNER_IMAGE}
 
 RUN \

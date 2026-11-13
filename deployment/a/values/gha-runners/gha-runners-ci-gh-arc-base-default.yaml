@@ -14,7 +14,7 @@ gha-runner-scale-set:
       serviceAccountName: gha-ci
       initContainers:
       - name: init-dind-externals
-        image: docker.io/ptilin/ci-gh-arc-base-default:3
+        image: docker.io/ptilin/ci-gh-arc-base-default:4
         command:
           - /bin/bash
           - -xec
@@ -59,7 +59,7 @@ gha-runner-scale-set:
             mountPath: /root/.docker
       containers:
         - name: runner
-          image: docker.io/ptilin/ci-gh-arc-base-default:3
+          image: docker.io/ptilin/ci-gh-arc-base-default:4
           command: ["/home/runner/run.sh"]
           env:
             - name: DOCKER_HOST
