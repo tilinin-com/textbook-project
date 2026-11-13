@@ -8,8 +8,8 @@ env:
   PGUSER: external=prod/textbook/db/user/PGUSER
   PGPASSWORD: external=prod/textbook/db/user/PGPASSWORD
   PGDATABASE: external=prod/textbook/db/user/PGDATABASE
-  PGHOST: external=prod/textbook/db/connection/PGHOST
-  PGPORT: external=prod/textbook/db/connection/PGPORT
+  PGHOST: external=dev/textbook/db/connection/PGHOST
+  PGPORT: external=dev/textbook/db/connection/PGPORT
   PGSSLMODE: verify-full
   PGSSLROOTCERT: /opt/aws/rds/global-bundle.pem
 

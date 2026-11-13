@@ -1,14 +1,14 @@
 ---
 image:
-  tag: 1.7.0
+  tag: 1.1.0
 
 init:
   image:
-    tag: 1.5.0
+    tag: 1.1.0
   env:
-    ROOT_PGUSER: external=prod/textbook/db/root/PGUSER
-    ROOT_PGPASSWORD: external=prod/textbook/db/root/PGPASSWORD
-    ROOT_PGDATABASE: external=prod/textbook/db/root/PGDATABASE
+    ROOT_PGUSER: external=dev/textbook/db/connection/PGUSER
+    ROOT_PGPASSWORD: external=dev/textbook/db/connection/PGPASSWORD
+    ROOT_PGDATABASE: external=dev/textbook/db/connection/PGDATABASE
 
 serviceMonitor:
   enabled: false
