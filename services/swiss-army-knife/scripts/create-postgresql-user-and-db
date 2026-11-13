@@ -63,7 +63,9 @@ else
 	changed=true
 	log "Creating database ${d}"
 	cat <<-__ | psql
+	grant ${u} to CURRENT_USER;
 	create database ${d} owner ${u};
+	revoke ${u} from CURRENT_USER;
 	\c ${d}
 	grant all on schema public to ${u};
 	__

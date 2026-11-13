@@ -1,10 +1,10 @@
 ---
 image:
-  tag: 1.10.0
+  tag: 1.1.0
 
 init:
   image:
-    tag: 1.7.0
+    tag: 1.1.0
 
 deployment:
   terminationGracePeriodSeconds: 60

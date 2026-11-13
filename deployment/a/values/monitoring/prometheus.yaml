@@ -14,20 +14,21 @@ kube-prometheus-stack:
         smtp_smarthost: email-smtp.eu-central-1.api.aws:587
         smtp_from: prometheus@aws.tilinin.com
         smtp_auth_username: AKIAXDS2KXOQEQMENORD
-        smtp_auth_password_file: /etc/alertmanager/secrets/smtp-auth-password
+        smtp_auth_password_file: /etc/alertmanager/secrets/smtp/smtp-auth-password
         smtp_require_tls: true
     ingress:
       enabled: false
-    
-    volumes:
-      - name: alertmanager-smtp-auth
-        secret:
-          secretName: alertmanager-smtp-auth
 
-    volumeMounts:
-      - name: alertmanager-smtp-auth
-        mountPath: /etc/alertmanager/secrets
-        readOnly: true
+    alertmanagerSpec:
+      volumes:
+        - name: alertmanager-smtp-auth
+          secret:
+            secretName: alertmanager-smtp-auth
+
+      volumeMounts:
+        - name: alertmanager-smtp-auth
+          mountPath: /etc/alertmanager/secrets/smtp
+          readOnly: true
 
   prometheus:
     ingress:

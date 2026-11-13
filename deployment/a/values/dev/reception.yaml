@@ -1,10 +1,10 @@
 ---
 image:
-  tag: 1.8.0
+  tag: 1.1.0
 
 init:
   image:
-    tag: 1.7.0
+    tag: 1.1.0
 
 deployment:
   replicas: 1
@@ -20,7 +20,7 @@ httproute:
   annotations:
     aws.tilinin.com/external-dns: enabled
   hostnames:
-    - textbook-dev.h.tilinin.com
+    - textbook-dev.aws.tilinin.com
   parentRefs:
     - name: default
       namespace: envoy

@@ -24,7 +24,7 @@ workdir="$(dirname "${real0}")"
 
 playlist_file="${workdir}/playlist.yaml"
 
-registry="$(yq -r '.cluster.registry' "${playlist_file}")"
+registry="$(yq -r '.options.registry' "${playlist_file}")"
 
 wd="$(pwd)"
 tdir="$(mktemp -d)"

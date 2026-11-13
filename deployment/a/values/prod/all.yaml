@@ -10,13 +10,15 @@ env:
   PGDATABASE: external=prod/textbook/db/user/PGDATABASE
   PGHOST: external=prod/textbook/db/connection/PGHOST
   PGPORT: external=prod/textbook/db/connection/PGPORT
+  PGSSLMODE: verify-full
+  PGSSLROOTCERT: /opt/aws/rds/global-bundle.pem
 
 job:
-  activeDeadlineSeconds: 30
+  activeDeadlineSeconds: 120
   backoffLimit: 0
 
 deployment:
-  progressDeadlineSeconds: 60
+  progressDeadlineSeconds: 240
 
 serviceMonitor:
   enabled: true
