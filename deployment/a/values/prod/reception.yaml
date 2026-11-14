@@ -17,6 +17,8 @@ ingress:
 
 httproute:
   enabled: true
+  annotations:
+    aws.tilinin.com/external-dns: enabled
   hostnames:
     - textbook-prod.aws.tilinin.com
   parentRefs:
