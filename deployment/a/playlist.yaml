@@ -23,7 +23,7 @@ playlist:
   - {ns: envoy, name: secrets, tags: [infra]}
   - {ns: envoy, name: envoy-gateway-crds, tags: [infra]}
   - {ns: envoy, name: envoy-gateway-controller, tags: [infra]}
-  - {ns: envoy, name: envoy-gateway-config, post_deploy_pause: 90, tags: [infra]}
+  - {ns: envoy, name: envoy-gateway-config, post_deploy_pause: 90, post_remove_pause: 70, tags: [infra]}
 
   - {ns: kube-system, name: external-dns, tags: [infra]}
 
@@ -62,7 +62,7 @@ playlist:
   - {ns: kyverno, name: storageclasses, tags: [infra]}
   - {ns: kyverno, name: kyverno, tags: [infra]}
 
-  - {ns: keda, name: keda, tags: [infra]}
+  - {ns: keda, name: keda, tags: [infra], post_deploy_pause: 60}
 
   - {ns: dev, name: secretstores}
   - {ns: dev, name: secrets}

@@ -12,14 +12,14 @@ values:
 playlist:
   # - {ns: external-secrets, name: external-secrets}
 
-  - {ns: kube-system, name: rbac, tags: [system]}
+  - {ns: kube-system, name: rbac, tags: [system, infra]}
 
-  - {ns: envoy, name: envoy-gateway-crds, tags: [system]}
+  - {ns: envoy, name: envoy-gateway-crds, tags: [system, infra]}
   # - {ns: envoy, name: serviceaccounts}
   # - {ns: envoy, name: secretstores}
-  - {ns: envoy, name: secrets, f: ["secrets://secrets.yaml"]}
-  - {ns: envoy, name: envoy-gateway-controller}
-  - {ns: envoy, name: envoy-gateway-config}
+  - {ns: envoy, name: secrets, f: ["secrets://secrets.yaml"], tags: [system, infra]}
+  - {ns: envoy, name: envoy-gateway-controller, tags: [infra], post_deploy_pause: 20}
+  - {ns: envoy, name: envoy-gateway-config, tags: [infra], post_deploy_pause: 20}
 
   # - {ns: monitoring, name: serviceaccounts}
   # - {ns: monitoring, name: secretstores}
@@ -68,23 +68,23 @@ playlist:
 
   # - {ns: keda, name: serviceaccounts}
   # - {ns: keda, name: secretstores}
-  - {ns: keda, name: secrets}
-  - {ns: keda, name: keda}
+  - {ns: keda, name: secrets, f: ["secrets://secrets.yaml"], tags: [system, infra]}
+  - {ns: keda, name: keda, tags: [infra], post_deploy_pause: 30}
 
-  # - {ns: dev, name: serviceaccounts}
+  - {ns: dev, name: serviceaccounts, tags: [system]}
   # - {ns: dev, name: secretstores}
-  - {ns: dev, name: secrets}
+  - {ns: dev, name: secrets, tags: [system]}
   # - {ns: dev, name: rbac}
   # - {ns: dev, name: migrator, f: [all.yaml, migrator.yaml]}
   # - {ns: dev, name: housekeeper, f: [all.yaml, housekeeper.yaml]}
   # - {ns: dev, name: workhorse, f: [all.yaml, workhorse.yaml]}
   # - {ns: dev, name: gate, f: [all.yaml, gate.yaml]}
-  - {ns: dev, name: reception}
+  # - {ns: dev, name: reception, tags: [system]}
   # - {ns: dev, name: reception, f: [all.yaml, reception.yaml]}
   # - {ns: dev, name: swiss, f: [all.yaml, swiss.yaml]}
   # - {ns: dev, name: prometheus-config}
   # - {ns: dev, name: grafana-config}
-  - {ns: dev, name: envoy-gateway-config}
+  - {ns: dev, name: envoy-gateway-config, tags: [infra]}
 
   - {ns: qa, name: serviceaccounts, tags: [system]}
   # - {ns: qa, name: secretstores}
