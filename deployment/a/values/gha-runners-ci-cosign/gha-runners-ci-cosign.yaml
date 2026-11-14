@@ -1,6 +1,6 @@
 gha-runner-scale-set:
-  maxRunners: 1
-  minRunners: 0
+  maxRunners: 5
+  minRunners: 1
   runnerScaleSetName: ci-cosign
   scaleSetLabels:
     - cosign
