@@ -12,9 +12,9 @@ values:
 playlist:
   # - {ns: external-secrets, name: external-secrets}
 
-  # - {ns: kube-system, name: rbac}
+  - {ns: kube-system, name: rbac, tags: [system]}
 
-  - {ns: envoy, name: envoy-gateway-crds}
+  - {ns: envoy, name: envoy-gateway-crds, tags: [system]}
   # - {ns: envoy, name: serviceaccounts}
   # - {ns: envoy, name: secretstores}
   - {ns: envoy, name: secrets, f: ["secrets://secrets.yaml"]}
@@ -86,7 +86,7 @@ playlist:
   # - {ns: dev, name: grafana-config}
   - {ns: dev, name: envoy-gateway-config}
 
-  # - {ns: qa, name: serviceaccounts}
+  - {ns: qa, name: serviceaccounts, tags: [system]}
   # - {ns: qa, name: secretstores}
   # - {ns: qa, name: secrets}
   # - {ns: qa, name: rbac}
