@@ -1,4 +1,17 @@
 #!/bin/bash
+tstart="$(date +%s)"
+echo -n "Started at: "
+date --date "@${tstart}"
+
+function finish {
+	tstop="$(date +%s)"
+	echo -n "Finished at: "; date --date "@${tstop}"
+	echo "Exec duration: $((tstop - tstart))"
+}
+
+trap finish EXIT
+
+
 set -eo pipefail
 
 real0="$(realpath -s "${0}")"

@@ -23,7 +23,11 @@ playlist:
   - {ns: envoy, name: secrets, tags: [infra]}
   - {ns: envoy, name: envoy-gateway-crds, tags: [infra]}
   - {ns: envoy, name: envoy-gateway-controller, tags: [infra]}
-  - {ns: envoy, name: envoy-gateway-config, post_deploy_pause: 90, post_remove_pause: 70, tags: [infra]}
+  - ns: envoy
+    name: envoy-gateway-config
+    post_deploy_pause: 90
+    post_remove_pause: 70
+    tags: [infra, destroy-blockers]
 
   - {ns: kube-system, name: external-dns, tags: [infra]}
 
@@ -31,7 +35,7 @@ playlist:
   - {ns: monitoring, name: secrets, tags: [infra]}
   - {ns: monitoring, name: prometheus, tags: [infra]}
   - {ns: monitoring, name: prometheus-config, tags: [infra]}
-  - {ns: monitoring, name: grafana, tags: [infra]}
+  - {ns: monitoring, name: grafana, tags: [infra, destroy-blockers]}
   - {ns: monitoring, name: grafana-config, tags: [infra]}
 
   - {ns: gha-controller, name: gha-controller, tags: [infra]}
@@ -56,7 +60,7 @@ playlist:
 
   - {ns: argocd, name: secretstores, tags: [infra]}
   - {ns: argocd, name: secrets, tags: [infra]}
-  - {ns: argocd, name: argocd, tags: [infra]}
+  - {ns: argocd, name: argocd, tags: [infra, destroy-blockers]}
   - {ns: argocd, name: argocd-config, tags: [infra]}
 
   - {ns: kyverno, name: storageclasses, tags: [infra]}
@@ -71,7 +75,7 @@ playlist:
   - {ns: dev, name: housekeeper, f: [all.yaml, housekeeper.yaml]}
   - {ns: dev, name: workhorse, f: [all.yaml, workhorse.yaml]}
   - {ns: dev, name: gate, f: [all.yaml, gate.yaml]}
-  - {ns: dev, name: reception, f: [all.yaml, reception.yaml]}
+  - {ns: dev, name: reception, f: [all.yaml, reception.yaml], tags: [destroy-blockers]}
   - {ns: dev, name: swiss, f: [all.yaml, swiss.yaml]}
   - {ns: dev, name: prometheus-config}
   - {ns: dev, name: grafana-config}
@@ -80,6 +84,6 @@ playlist:
   - {ns: prod, name: secretstores}
   - {ns: prod, name: secrets}
   - {ns: prod, name: rbac}
-  - {ns: prod, name: kyverno-config}
-  - {ns: prod, name: textbook-appset}
+  - {ns: prod, name: kyverno-config, tags: [destroy-blockers]}
+  - {ns: prod, name: textbook-appset, tags: [destroy-blockers]}
   - {ns: prod, name: envoy-gateway-config}
