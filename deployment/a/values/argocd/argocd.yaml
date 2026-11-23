@@ -87,7 +87,7 @@ argo-cd:
       url: https://argocd.aws.tilinin.com
       oidc.config: |
         name: Okta
-        issuer: https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698
+        issuer: https://integrator-3451969.okta.com/oauth2/aus1a6pk0sbtsGIzV698
         clientID: $argocd-oidc-okta:client_id
         clientSecret: $argocd-oidc-okta:client_secret
         requestedScopes: ["openid", "profile", "argocd"]

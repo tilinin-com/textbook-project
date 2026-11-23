@@ -4,7 +4,7 @@ backends:
     spec:
       endpoints:
         - fqdn:
-            hostname: integrator-8964595.okta.com
+            hostname: integrator-3451969.okta.com
             port: 443
 
 backendtlspolicies:
@@ -15,7 +15,7 @@ backendtlspolicies:
           kind: Backend
           name: okta-jwks-backend
       validation:
-        hostname: integrator-8964595.okta.com
+        hostname: integrator-3451969.okta.com
         wellKnownCACertificates: System
 
 securitypolicies:
@@ -26,13 +26,13 @@ securitypolicies:
           kind: HTTPRoute
           name: reception
       oidc:
-        clientID: 0oa18dso00ntIfg85698
+        clientID: 0oa1a6rwez12tmERM698
         clientSecret:
           group: ""
           kind: Secret
           name: textbook-ui-okta
         provider:
-          issuer: https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698
+          issuer: https://integrator-3451969.okta.com/oauth2/aus1a6pk0sbtsGIzV698
         scopes:
           - openid
           - profile
@@ -47,15 +47,15 @@ securitypolicies:
         optional: false
         providers:
           - name: okta
-            issuer: https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698
+            issuer: https://integrator-3451969.okta.com/oauth2/aus1a6pk0sbtsGIzV698
             audiences:
-              - 0oa18dso00ntIfg85698
+              - 0oa1a6rwez12tmERM698
             remoteJWKS:
               backendRefs:
                 - group: gateway.envoyproxy.io
                   kind: Backend
                   name: okta-jwks-backend
-              uri: https://integrator-8964595.okta.com/oauth2/aus1765bmbrWDH7nX698/v1/keys
+              uri: https://integrator-3451969.okta.com/oauth2/aus1a6pk0sbtsGIzV698/v1/keys
             extractFrom:
               cookies:
                 - IdToken
