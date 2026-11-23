@@ -1,10 +1,13 @@
 gha-runner-scale-set:
-  maxRunners: 5
-  minRunners: 1
+  maxRunners: 4
+  minRunners: 0
   runnerScaleSetName: ci-cosign
   scaleSetLabels:
     - cosign
   template:
+    metadata:
+      labels:
+        aws.tilinin.com/ci-gh-arc-scale-set-name: ci-cosign
     spec:
       serviceAccountName: gha-ci
       initContainers:
@@ -42,3 +45,19 @@ gha-runner-scale-set:
             secretName: cosign-pub
         - name: docker-config
           emptyDir: {}
+
+      topologySpreadConstraints:
+        - maxSkew: 2
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              aws.tilinin.com/ci-gh-arc-scale-set-name: ci-cosign
+          minDomains: 2
+
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              aws.tilinin.com/ci-gh-arc-scale-set-name: ci-cosign
