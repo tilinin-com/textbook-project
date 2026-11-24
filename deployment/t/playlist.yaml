@@ -80,7 +80,7 @@ playlist:
   # - {ns: dev, name: workhorse, f: [all.yaml, workhorse.yaml]}
   # - {ns: dev, name: gate, f: [all.yaml, gate.yaml]}
   # - {ns: dev, name: reception, tags: [system]}
-  # - {ns: dev, name: reception, f: [all.yaml, reception.yaml]}
+  - {ns: dev, name: reception, f: [all.yaml, reception.yaml]}
   # - {ns: dev, name: swiss, f: [all.yaml, swiss.yaml]}
   # - {ns: dev, name: prometheus-config}
   # - {ns: dev, name: grafana-config}

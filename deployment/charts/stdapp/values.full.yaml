@@ -164,6 +164,14 @@
 #     anyOf:
 #       - type: boolean
 #       - type: "null"
+#   arbitrary_object:
+#     anyOf:
+#       - type: "null"
+#       - type: object
+#   arbitrary_array:
+#     anyOf:
+#       - type: "null"
+#       - type: array
 # required:
 #   - env
 #   - image
@@ -880,3 +888,56 @@ livenessProbe:
     path: /livez
     port: http
     scheme: HTTP
+
+# @schema
+# $ref: "#/definitions/arbitrary_object"
+# description: affinity settings
+# @schema
+affinity: {}
+
+# @schema
+# $ref: "#/definitions/arbitrary_object"
+# description: node selector settings
+# @schema
+nodeSelector: {}
+
+# @schema
+# $ref: "#/definitions/arbitrary_array"
+# description: tolerations settings
+# @schema
+tolerations: []
+
+# @schema
+# $ref: "#/definitions/arbitrary_array"
+# description: topology spread settings
+# @schema
+topologySpreadConstraints: []
+
+# @schema
+# type: object
+# description: pdb settings
+# if:
+#   properties:
+#     enabled:
+#       anyOf:
+#         - const: false
+#         - type: "null"
+# then:
+#   required: []
+# else:
+#   required: ["spec"]
+# @schema
+pdb:
+  # @schema
+  # $ref: "#/definitions/feature_switch"
+  # description: whether to create a PDB for the application
+  # default: false
+  # @schema
+  enabled: false
+
+  # @schema
+  # type: object
+  # description: spec for the PDB
+  # additionalProperties: true
+  # @schema
+  spec: {}

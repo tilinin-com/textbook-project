@@ -2,6 +2,29 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": false,
   "definitions": {
+    "arbitrary_array": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array"
+        }
+      ],
+      "required": []
+    },
+    "arbitrary_object": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "required": [],
+          "type": "object"
+        }
+      ],
+      "required": []
+    },
     "dnsname": {
       "$ref": "#/definitions/k8sname",
       "required": []
@@ -304,6 +327,11 @@
     }
   },
   "properties": {
+    "affinity": {
+      "$ref": "#/definitions/arbitrary_object",
+      "description": "affinity settings",
+      "required": []
+    },
     "command": {
       "$ref": "#/definitions/oci_image_command",
       "description": "command to run in the main container",
@@ -928,6 +956,58 @@
       "description": "liveness probe settings",
       "required": []
     },
+    "nodeSelector": {
+      "$ref": "#/definitions/arbitrary_object",
+      "description": "node selector settings",
+      "required": []
+    },
+    "pdb": {
+      "additionalProperties": false,
+      "description": "pdb settings",
+      "else": {
+        "required": [
+          "spec"
+        ]
+      },
+      "if": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "const": false,
+                "required": []
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "required": []
+          }
+        },
+        "required": []
+      },
+      "properties": {
+        "enabled": {
+          "$ref": "#/definitions/feature_switch",
+          "default": false,
+          "description": "whether to create a PDB for the application",
+          "required": []
+        },
+        "spec": {
+          "additionalProperties": true,
+          "description": "spec for the PDB",
+          "required": [],
+          "title": "spec",
+          "type": "object"
+        }
+      },
+      "required": [],
+      "then": {
+        "required": []
+      },
+      "title": "pdb",
+      "type": "object"
+    },
     "ports": {
       "default": [],
       "description": "Assign names to ports used in main container, convenient for later use in `serviceMonitor` and `service` templates.",
@@ -1149,6 +1229,16 @@
       "required": [],
       "title": "stdapp",
       "type": "object"
+    },
+    "tolerations": {
+      "$ref": "#/definitions/arbitrary_array",
+      "description": "tolerations settings",
+      "required": []
+    },
+    "topologySpreadConstraints": {
+      "$ref": "#/definitions/arbitrary_array",
+      "description": "topology spread settings",
+      "required": []
     }
   },
   "required": [

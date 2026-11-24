@@ -20,4 +20,7 @@
 {{-   if (.Values.ingress).enabled -}}
 {{-     include "stdapp.ingress" $ -}}
 {{-   end -}}
+{{-   if (.Values.pdb).enabled -}}
+{{-     include "stdapp.pdb" $ -}}
+{{-   end -}}
 {{- end -}}

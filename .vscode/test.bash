@@ -45,9 +45,11 @@ elif [[ "${fp}" == "${workspace_root_dir}/deployment/charts/stdapp/values.full.y
 elif is_helm_chart_component "${fp}" "${deployment_dir}/charts"; then
 	chart_name="$(basename "$(helm_chart_path)")"
 	cd "${deployment_dir}"
-	cmd=(helm template "${chart_name}" "charts/${chart_name}" -f values/dev/all.yaml --dry-run=client --debug -n dev)
-	! [[ -f values/dev/${chart_name}.yaml ]] || cmd+=(-f values/dev/${chart_name}.yaml)
-	"${cmd[@]}"
+	while read clustername; do
+		cmd=(helm template "${chart_name}" "charts/${chart_name}" -f ${clustername}/values/dev/all.yaml --dry-run=client --debug -n dev)
+		! [[ -f ${clustername}/values/dev/${chart_name}.yaml ]] || cmd+=(-f ${clustername}/values/dev/${chart_name}.yaml)
+		"${cmd[@]}"
+	done < <(find . \( -name playlist.yaml -o -name playlist.json \) -exec dirname '{}'  \; | uniq )
 else
 	echo "Don't know what to do with file: ${FILE_PATH}"
 	exit 1

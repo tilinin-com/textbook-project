@@ -12,31 +12,32 @@ init:
     tag: 1.7.0
 
 deployment:
-  replicas: 1
+  replicas: 3
+  maxUnavailable: 2
   terminationGracePeriodSeconds: 60
-  scaledObject: |
-    spec:
-      maxReplicaCount: 7
-      minReplicaCount: 2
-      triggers:
-        # https://keda.sh/docs/2.21/scalers/prometheus/
-        - type: prometheus
-          metadata:
-            serverAddress: http://prometheus-operated.monitoring.svc:9090
-            query: >
-              sum (
-                rate(
-                  workhorse_computing_seconds_total{namespace="{{- $.Release.Namespace }}"}[3m]
-                )
-              )
-            threshold: '0.75'
-            ignoreNullValues: "true"
-            timeout: "1000"
-      advanced:
-        horizontalPodAutoscalerConfig:
-          behavior:
-            scaleDown:
-              stabilizationWindowSeconds: 120
+  # scaledObject: |
+  #   spec:
+  #     maxReplicaCount: 7
+  #     minReplicaCount: 2
+  #     triggers:
+  #       # https://keda.sh/docs/2.21/scalers/prometheus/
+  #       - type: prometheus
+  #         metadata:
+  #           serverAddress: http://prometheus-operated.monitoring.svc:9090
+  #           query: >
+  #             sum (
+  #               rate(
+  #                 workhorse_computing_seconds_total{namespace="{{- $.Release.Namespace }}"}[3m]
+  #               )
+  #             )
+  #           threshold: '0.75'
+  #           ignoreNullValues: "true"
+  #           timeout: "1000"
+  #     advanced:
+  #       horizontalPodAutoscalerConfig:
+  #         behavior:
+  #           scaleDown:
+  #             stabilizationWindowSeconds: 120
 
 service:
   enabled: true
@@ -74,3 +75,10 @@ env:
   PGDATABASE: db
   PGHOST: host
   PGPORT: port
+
+pdb:
+  enabled: true
+  spec:
+    maxUnavailable: 1
+nodeSelector:
+  kubernetes.io/hostname: master1
