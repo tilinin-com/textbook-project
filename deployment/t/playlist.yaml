@@ -10,7 +10,8 @@ values:
   path: values
 
 playlist:
-  # - {ns: external-secrets, name: external-secrets}
+  - {ns: external-secrets, name: secrets, f: ["secrets://secrets.yaml"], tags: [system, infra]}
+  - {ns: external-secrets, name: external-secrets}
 
   - {ns: kube-system, name: rbac, tags: [system, infra]}
 

@@ -10,12 +10,16 @@
 {{-     if (hasPrefix "internal=" $value) }}
 {{-       $_ := set $internal_secrets $key (trimPrefix "internal=" $value) }}
 {{-     else if (hasPrefix "external=" $value) }}
-{{-       $secretName := mustRegexReplaceAll "^external=(.+)/[^/]+$" $value "${1}" | default nil }}
+{{-       $secretStoreName := mustRegexReplaceAll "^external=([^:/]+):/.+$" $value "${1}" }}
+{{-       if eq $secretStoreName $value }}
+{{-         $secretStoreName = fromJson "null" }}
+{{-       end }}
+{{-       $secretName := mustRegexReplaceAll "^external=([^:/]+:/)?(.+)/[^/]+$" $value "${2}" | default nil }}
 {{-       $keyName := mustRegexReplaceAll "^external=.+/([^/]+)$" $value "${1}" | default $key }}
 {{-       if not $secretName }}
 {{          fail (cat "Invalid external secret reference: " $value) }}
 {{-       end }}
-{{-       $_ := set $external_secrets $key (dict "secret" $secretName "key" $keyName) }}
+{{-       $_ := set $external_secrets $key (dict "secret" $secretName "key" $keyName "secretStore" $secretStoreName) }}
 {{-     end }}
 {{-   end }}
 {{-   if $external_secrets }}
@@ -59,6 +63,12 @@ spec:
         key: {{ $value.secret }}
         property: {{ $value.key }}
         nullBytePolicy: Fail
+      {{- with $value.secretStore }}
+      sourceRef:
+        storeRef:
+          name: {{ . }}
+          kind: SecretStore
+      {{- end }}
     {{- end }}
 {{-   else if $internal_secrets }}
 ---

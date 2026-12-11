@@ -28,7 +28,8 @@ function has_key() {
 function get_release_status() {
 	local ns="${1}"
 	local component="${2}"
-	local msg="$(helm get metadata "${component}" -n "${ns}" 2>&1)" || {
+	local msg
+	msg="$(helm get metadata "${component}" -n "${ns}" 2>&1)" || {
 		ec=$?
 		[[ "${ec}" -eq 1 ]] && [[ "${msg}" == "Error: release: not found" ]] || {
 			echo "${msg}" >&2
