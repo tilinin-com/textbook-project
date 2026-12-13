@@ -11,6 +11,24 @@ envoyproxies:
       provider:
         type: Kubernetes
         kubernetes:
+          envoyDeployment:
+            replicas: 2
+            strategy:
+              type: RollingUpdate
+              rollingUpdate:
+                maxSurge: 1
+                maxUnavailable: 0
+            pod:
+              labels:
+                aws.tilinin.com/envoy-gateway-config-gateway-name: default
+              topologySpreadConstraints:
+                - maxSkew: 1
+                  topologyKey: topology.kubernetes.io/zone
+                  whenUnsatisfiable: ScheduleAnyway
+                  labelSelector:
+                    matchLabels:
+                      aws.tilinin.com/envoy-gateway-config-gateway-name: default
+                  # minDomains: 2
           envoyService:
             annotations:
               # https://kubernetes-sigs.github.io/aws-load-balancer-controller/v2.16/guide/service/annotations/

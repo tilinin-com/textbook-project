@@ -29,7 +29,8 @@ function get_release_status() {
 	local ns="${1}"
 	local component="${2}"
 	local msg
-	msg="$(helm get metadata "${component}" -n "${ns}" 2>&1)" || {
+	[[ "$(declare -p helm_cmd 2>/dev/null)" =~ ^"declare -a helm_cmd" ]] || local -a helm_cmd=(helm)
+	msg="$("${helm_cmd[@]}" get metadata "${component}" -n "${ns}" 2>&1)" || {
 		ec=$?
 		[[ "${ec}" -eq 1 ]] && [[ "${msg}" == "Error: release: not found" ]] || {
 			echo "${msg}" >&2

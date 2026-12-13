@@ -64,7 +64,7 @@ playlist:
   - {ns: argocd, name: argocd-config, tags: [infra]}
 
   - {ns: kyverno, name: storageclasses, tags: [infra]}
-  - {ns: kyverno, name: kyverno, tags: [infra]}
+  - {ns: kyverno, name: kyverno, tags: [infra, destroy-blockers]}
 
   - {ns: keda, name: keda, tags: [infra], post_deploy_pause: 60}
 
@@ -85,5 +85,5 @@ playlist:
   - {ns: prod, name: secrets}
   - {ns: prod, name: rbac}
   - {ns: prod, name: kyverno-config, tags: [destroy-blockers]}
-  - {ns: prod, name: textbook-appset, tags: [destroy-blockers]}
+  - {ns: prod, name: textbook-appset, tags: [destroy-blockers], post_remove_pause: 20 }
   - {ns: prod, name: envoy-gateway-config}
