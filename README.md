@@ -2,6 +2,8 @@
 
 A classic, deliberately-iconic microservices playground for infrastructure learning (docker-compose, Kubernetes, Prometheus, Grafana, AWS). It evaluates textbook math operations (a complex exponent, a Fourier transform) and plots the results with Plotly.
 
+## Screenshot
+![Fourier transform](./screenshot_fourier_transform.png)
 The authoritative specification for MVP lives in [`docs/mvp/requirements/`](./docs/mvp/requirements/) — start at [`docs/mvp/requirements/requirements.md`](./docs/mvp/requirements/requirements.md).
 
 Post-MVP architecture decision records (ADRs) listed in [`docs/adr/README.md`](./docs/adr/README.md).
